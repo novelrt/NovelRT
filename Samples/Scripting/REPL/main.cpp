@@ -4,8 +4,13 @@
 #include <NovelRT/Exceptions/FileNotFoundException.hpp>
 #include <NovelRT/Exceptions/InvalidOperationException.hpp>
 
+#include <NovelRT/Maths/GeoVector2F.hpp>
+#include <NovelRT/Maths/GeoVector3F.hpp>
+#include <NovelRT/Maths/GeoVector4F.hpp>
+
 #include <NovelRT/Scripting/Cues/CompoundCue.hpp>
 #include <NovelRT/Scripting/Cues/PlaySoundEffectCue.hpp>
+#include <NovelRT/Scripting/Cues/AnimateCue.hpp>
 #include <NovelRT/Scripting/Cues/SetPoseCue.hpp>
 #include <NovelRT/Scripting/DecisionTree.hpp>
 #include <NovelRT/Scripting/DecisionTreeStatus.hpp>
@@ -62,6 +67,46 @@ void LogCue(const NovelRT::Scripting::DecisionTreeCue* cue, size_t depth = 0)
     else if (const auto* pose = dynamic_cast<const NovelRT::Scripting::Cues::SetPoseCue*>(cue))
     {
         std::cout << indent << "- " << pose->GetCharacter() << " to pose " << pose->GetPose() << '\n';
+    }
+    else if (const auto* animate = dynamic_cast<const NovelRT::Scripting::Cues::AnimateCue<double>*>(cue))
+    {
+        std::cout << indent
+                  << "- " << animate->GetSpeaker()
+                  << " animating " << animate->GetProperty()
+                  << " to " << animate->GetValue()
+                  << " (" << (animate->GetValueKind() == NovelRT::Scripting::Cues::ValueKind::Target ? "new value)" : "offset)")
+                  << " over " << animate->GetDuration() << 's'
+                  << '\n';
+    }
+    else if (const auto* animate = dynamic_cast<const NovelRT::Scripting::Cues::AnimateCue<NovelRT::Maths::GeoVector2F>*>(cue))
+    {
+        std::cout << indent
+        << "- " << animate->GetSpeaker()
+        << " animating " << animate->GetProperty()
+        << " to " << animate->GetValue().x << "," << animate->GetValue().y
+        << " (" << (animate->GetValueKind() == NovelRT::Scripting::Cues::ValueKind::Target ? "new value)" : "offset)")
+        << " over " << animate->GetDuration() << 's'
+        << '\n';
+    }
+    else if (const auto* animate = dynamic_cast<const NovelRT::Scripting::Cues::AnimateCue<NovelRT::Maths::GeoVector3F>*>(cue))
+    {
+        std::cout << indent
+        << "- " << animate->GetSpeaker()
+        << " animating " << animate->GetProperty()
+        << " to " << animate->GetValue().x << "," << animate->GetValue().y << "," << animate->GetValue().z
+        << " (" << (animate->GetValueKind() == NovelRT::Scripting::Cues::ValueKind::Target ? "new value)" : "offset)")
+        << " over " << animate->GetDuration() << 's'
+        << '\n';
+    }
+    else if (const auto* animate = dynamic_cast<const NovelRT::Scripting::Cues::AnimateCue<NovelRT::Maths::GeoVector4F>*>(cue))
+    {
+        std::cout << indent
+        << "- " << animate->GetSpeaker()
+        << " animating " << animate->GetProperty()
+        << " to " << animate->GetValue().x << "," << animate->GetValue().y << "," << animate->GetValue().z << "," << animate->GetValue().w
+        << " (" << (animate->GetValueKind() == NovelRT::Scripting::Cues::ValueKind::Target ? "new value)" : "offset)")
+        << " over " << animate->GetDuration() << 's'
+        << '\n';
     }
 }
 

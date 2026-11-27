@@ -17,7 +17,16 @@ local shockAndAwe = cue.compound { shock, awe }
 local makeSad = cue.compound{
   shockAndAwe,
   -- TODO: this doesn't actually validate anything yet. It probably should...
-  cue.pose { character = "character", pose = "sad" }
+  cue.pose { character = "character", pose = "sad" },
+  cue.animate {
+    speaker = character,
+    property = "position",
+    easing = "linear",
+    duration = 1,
+    kind = "oneshot",
+    value_kind = "offset",
+    10, 10
+  }
 }
 
 while true do

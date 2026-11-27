@@ -6,6 +6,7 @@
 #include <NovelRT/Scripting/DecisionTreeCue.hpp>
 
 #include <memory>
+#include <optional>
 
 // clang-format off
 // Lua includes operate in this order.
@@ -26,11 +27,14 @@ void RegisterChoice(lua_State* L);
 void RegisterCue(lua_State* L);
 
 int CreateSpeaker(lua_State* L);
+std::optional<std::string> GetSpeaker(lua_State* L, int idx);
+
 int CreateChoice(lua_State* L);
 
 int CreateCue(lua_State* L, std::unique_ptr<NovelRT::Scripting::DecisionTreeCue> action);
 const NovelRT::Scripting::DecisionTreeCue* GetCue(lua_State* L, int idx);
 
+int CreateAnimateCue(lua_State* L);
 int CreateCompoundCue(lua_State* L);
 int CreateSoundEffectCue(lua_State* L);
 //int CreateAnimationCue(lua_State* L);

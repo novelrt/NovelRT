@@ -13,6 +13,7 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Scripting::Core
     Bindings/Actions/Choice.cpp
     Bindings/Actions/Cue.cpp
     Bindings/Actions/Speaker.cpp
+    Bindings/Cues/Animate.cpp
     Bindings/Cues/Compound.cpp
     Bindings/Cues/SetPoseCue.cpp
     Bindings/Cues/SoundEffectCue.cpp
@@ -31,6 +32,7 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Scripting::Core
     ScriptManager.cpp
 
   HEADERS
+    include/NovelRT/Scripting/Cues/AnimateCue.hpp
     include/NovelRT/Scripting/Cues/CompoundCue.hpp
     include/NovelRT/Scripting/Cues/PlaySoundEffectCue.hpp
 

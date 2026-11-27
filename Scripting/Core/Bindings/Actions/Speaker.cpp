@@ -192,6 +192,13 @@ int CreateSpeaker(lua_State* L)
     return 1;
 }
 
+std::optional<std::string> GetSpeaker(lua_State* L, int idx)
+{
+    SpeakerInfo* it = static_cast<SpeakerInfo*>(luaL_testudata(L, idx, "Speaker"));
+    if (it == nullptr) return std::nullopt;
+    return it->name;
+}
+
 int CleanupSpeaker(lua_State* L)
 {
     SpeakerInfo* it = static_cast<SpeakerInfo*>(luaL_checkudata(L, 1, "Speaker"));

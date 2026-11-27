@@ -70,7 +70,7 @@ int CleanupCue(lua_State* L)
 luaL_Reg CueTableFunctions[]{
     {"compound", CreateCompoundCue},
     {"sfx", CreateSoundEffectCue},
-    // {"animate", CreateAnimationCue},
+    {"animate", CreateAnimateCue},
     {"pose", CreateSetPoseCue},
     {nullptr, nullptr}
 };
