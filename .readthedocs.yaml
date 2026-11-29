@@ -17,6 +17,7 @@ build:
 
   jobs:
     pre_build:
+      - python docs/generate-index.py
       - cmake -S . -B build/docs -G Ninja
           -DNOVELRT_BUILD_DOCUMENTATION=ON
           -DNOVELRT_DOCUMENTATION_ONLY=ON
