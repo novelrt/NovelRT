@@ -3,7 +3,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 currentYear = datetime.now().strftime("%Y")
 cmakeText = (REPO_ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
