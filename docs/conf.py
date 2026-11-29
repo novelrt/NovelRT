@@ -55,6 +55,5 @@ breathe_projects = {"NovelRT": str(DOXYGEN_XML)}
 breathe_default_project = "NovelRT"
 
 if not (DOXYGEN_XML / "index.xml").is_file():
-    raise RuntimeError(f"Doxygen XML not found at {DOXYGEN_XML}. 
-        Run the DoxygenXml CMake target before sphinx-build.")
+    raise RuntimeError(f"Doxygen XML not found at {DOXYGEN_XML}. Run the DoxygenXml CMake target before sphinx-build.")
 
