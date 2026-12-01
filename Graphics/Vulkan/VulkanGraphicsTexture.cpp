@@ -303,7 +303,7 @@ namespace NovelRT::Graphics
     void VulkanGraphicsTexture::UnmapBytesAndWrite()
     {
         auto allocationInfo = GetAllocationInfo();
-        UnmapBytesAndWrite(static_cast<size_t>(allocationInfo.offset), static_cast<size_t>(allocationInfo.size));
+        UnmapBytesAndWrite(0ULL, static_cast<size_t>(allocationInfo.size));
     }
 
     void VulkanGraphicsTexture::UnmapBytesAndWrite(size_t writtenRangeOffset, size_t writtenRangeLength)
