@@ -282,8 +282,8 @@ namespace NovelRT::Ecs::Graphics
         }
 
         [[nodiscard]] Maths::GeoMatrix4x4F GetGlobalTransform(Catalogue& catalogue,
-                                                EntityId spriteEntity,
-                                                std::map<EntityId, Maths::GeoMatrix4x4F>& cache)
+                                                              EntityId spriteEntity,
+                                                              std::map<EntityId, Maths::GeoMatrix4x4F>& cache)
         {
             if (cache.contains(spriteEntity))
             {
@@ -291,8 +291,8 @@ namespace NovelRT::Ecs::Graphics
             }
 
             auto [transformView, graphView] =
-                catalogue.GetComponentViews<NovelRT::Ecs::Components::TransformComponent,
-                                            NovelRT::Ecs::Components::EntityGraphComponent>();
+                catalogue
+                    .GetComponentViews<Ecs::Components::TransformComponent, Ecs::Components::EntityGraphComponent>();
 
             auto graphComponent = graphView.GetComponent(spriteEntity);
 
@@ -305,8 +305,7 @@ namespace NovelRT::Ecs::Graphics
 
             auto transformComponent = transformView.GetComponent(spriteEntity);
 
-            transform.Translate(
-                NovelRT::Ecs::Components::TransformComponent::TransformToVector3F(transformComponent, 0.0f));
+            transform.Translate(Ecs::Components::TransformComponent::TransformToVector3F(transformComponent, 0.0f));
             transform.Rotate(transformComponent.rotationInRadians);
             transform.Scale(transformComponent.scale);
 
@@ -333,7 +332,7 @@ namespace NovelRT::Ecs::Graphics
                   viewportView, graphView] =
                 catalogue.GetComponentViews<Components::RenderPass<TGraphicsBackend>,
                                             Components::BuiltCommandList<TGraphicsBackend>, Components::Sprite,
-                                            NovelRT::Ecs::Components::TransformComponent,
+                                            Ecs::Components::TransformComponent,
                                             Components::TrackedSemaphore<TGraphicsBackend>, Components::Camera,
                                             Components::Viewport, NovelRT::Ecs::Components::EntityGraphComponent>();
 
