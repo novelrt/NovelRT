@@ -281,7 +281,7 @@ namespace NovelRT::Ecs::Graphics
             }
         }
 
-        Maths::GeoMatrix4x4F GetGlobalTransform(Catalogue& catalogue,
+        [[nodiscard]] Maths::GeoMatrix4x4F GetGlobalTransform(Catalogue& catalogue,
                                                 EntityId spriteEntity,
                                                 std::map<EntityId, Maths::GeoMatrix4x4F>& cache)
         {
@@ -409,7 +409,7 @@ namespace NovelRT::Ecs::Graphics
 
             _pendingContexts.emplace_back(_frameCounter, context);
 
-            std::map<EntityId, Maths::GeoMatrix4x4F> globalTransforms;
+            std::map<EntityId, Maths::GeoMatrix4x4F> globalTransforms{};
 
             for (auto [entityId, sprite] : spriteView)
             {
