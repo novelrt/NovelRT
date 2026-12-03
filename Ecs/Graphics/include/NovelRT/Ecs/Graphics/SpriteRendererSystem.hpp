@@ -444,20 +444,10 @@ namespace NovelRT::Ecs::Graphics
                 {
                     auto model = GetGlobalTransform(catalogue, entityId, globalTransforms);
 
-                    //                    auto finalScale = Maths::GeoVector2F(
-                    //                        (texture.textureSize.x /
-                    //                        static_cast<float>(cameraData.camera.referenceResolutionWidth)) *
-                    //                            transform.scale.x,
-                    //                        (texture.textureSize.y /
-                    //                        static_cast<float>(cameraData.camera.referenceResolutionHeight)) *
-                    //                            transform.scale.y);
                     auto finalScale = Maths::GeoVector2F(
                         (texture.textureSize.x / static_cast<float>(cameraData.camera.referenceResolutionWidth)),
                         (texture.textureSize.y / static_cast<float>(cameraData.camera.referenceResolutionHeight)));
 
-                    //                    auto model = Maths::GeoMatrix4x4F::GetDefaultIdentity();
-                    //                    model.Translate(NovelRT::Ecs::Components::TransformComponent::TransformToVector3F(transform,
-                    //                    0.0f)); model.Rotate(transform.rotationInRadians);
                     model.Scale(finalScale);
 
                     SpritePushConstant pushConstant{
