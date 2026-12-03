@@ -156,6 +156,8 @@ namespace NovelRT::Ecs::Graphics
         std::shared_ptr<NovelRT::Graphics::GraphicsSemaphore<TGraphicsBackend>> _orchestratorSubmissionSemaphore;
         std::optional<EntityId> _orchestratorSubmissionSemaphoreEntity;
 
+        // FIXME: The fact we need this really bugs me but until we have side-car support I'm not sure how else to
+        //  safely return the data from the completed out-of-scheduler task that we spin up. - Matt J.
         std::unique_ptr<tbb::mutex> _textureUploadMutex;
 
         void HandleNewSpriteTextures(Catalogue catalogue)
