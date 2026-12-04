@@ -297,6 +297,39 @@ namespace NovelRT::Ecs::Graphics
             }
         }
 
+        [[nodiscard]] Maths::GeoMatrix4x4F GetGlobalTransform(Catalogue& catalogue,
+                                                              EntityId spriteEntity,
+                                                              std::map<EntityId, Maths::GeoMatrix4x4F>& cache)
+        {
+            if (cache.contains(spriteEntity))
+            {
+                return cache[spriteEntity];
+            }
+
+            auto [transformView, graphView] =
+                catalogue
+                    .GetComponentViews<Ecs::Components::TransformComponent, Ecs::Components::EntityGraphComponent>();
+
+            auto graphComponent = graphView.GetComponent(spriteEntity);
+
+            auto transform = Maths::GeoMatrix4x4F::GetDefaultIdentity();
+
+            if (graphComponent.parent != std::numeric_limits<EntityId>::max())
+            {
+                transform = GetGlobalTransform(catalogue, graphComponent.parent, cache);
+            }
+
+            auto transformComponent = transformView.GetComponent(spriteEntity);
+
+            transform.Translate(Ecs::Components::TransformComponent::TransformToVector3F(transformComponent, 0.0f));
+            transform.Rotate(transformComponent.rotationInRadians);
+            transform.Scale(transformComponent.scale);
+
+            cache[spriteEntity] = transform;
+
+            return transform;
+        }
+
         void SubmitToOrchestrator(Catalogue& catalogue)
         {
             auto lastSubmittedFrame = _orchestratorSubmissionSemaphore->GetValue();
@@ -312,11 +345,12 @@ namespace NovelRT::Ecs::Graphics
                                    _pendingContexts.end());
 
             auto [renderPassView, cmdListView, spriteView, transformView, trackedSemaphoresView, cameraView,
-                  viewportView] =
-                catalogue.GetComponentViews<
-                    Components::RenderPass<TGraphicsBackend>, Components::BuiltCommandList<TGraphicsBackend>,
-                    Components::Sprite, NovelRT::Ecs::Components::TransformComponent,
-                    Components::TrackedSemaphore<TGraphicsBackend>, Components::Camera, Components::Viewport>();
+                  viewportView, graphView] =
+                catalogue.GetComponentViews<Components::RenderPass<TGraphicsBackend>,
+                                            Components::BuiltCommandList<TGraphicsBackend>, Components::Sprite,
+                                            Ecs::Components::TransformComponent,
+                                            Components::TrackedSemaphore<TGraphicsBackend>, Components::Camera,
+                                            Components::Viewport, NovelRT::Ecs::Components::EntityGraphComponent>();
 
             const Maths::GeoVector2F surfaceSize = _surfaceContext->GetSurface()->GetSize();
 
@@ -387,8 +421,6 @@ namespace NovelRT::Ecs::Graphics
 
                 auto& texture = (*textureCacheIterator).second;
 
-                NovelRT::Ecs::Components::TransformComponent transform = transformView.GetComponent(entityId);
-
                 auto currentCmdList =
                     context->CreateCmdList(std::optional<NovelRT::Graphics::SecondaryCmdListInfo<TGraphicsBackend>>(
                         {_renderPass.RenderPass, 0}));
@@ -409,6 +441,7 @@ namespace NovelRT::Ecs::Graphics
 
                 for (auto& cameraData : worldSpaceCameras)
                 {
+                    auto model = GetGlobalTransform(catalogue, entityId, globalTransforms);
 
                     auto finalScale = Maths::GeoVector2F(
                         (texture.TextureSize.x / static_cast<float>(cameraData.Camera.referenceResolutionWidth)) *
