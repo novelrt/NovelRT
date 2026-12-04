@@ -1,6 +1,7 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include "NovelRT/Ecs/Components/EntityGraphComponent.hpp"
 #include <NovelRT/Ecs/Catalogue.hpp>
 #include <NovelRT/Ecs/ComponentBuffer.hpp>
 #include <NovelRT/Ecs/ComponentView.hpp>
@@ -152,12 +153,13 @@ public:
     void Update(Timestamp /* now */, Timestamp::duration /* delta */, Catalogue catalogue) final
     {
         auto [spritesView, transformsView, decisionTreeLoadRequestView, activeDecisionTreesView,
-              loadedDecisionTreesView] =
+              loadedDecisionTreesView, entityGraphView] =
             catalogue.GetComponentViews<NovelRT::Ecs::Graphics::Components::Sprite,
                                         NovelRT::Ecs::Components::TransformComponent,
                                         NovelRT::Ecs::Scripting::Components::DecisionTreeLoadRequest,
                                         NovelRT::Ecs::Scripting::Components::ActiveDecisionTree,
-                                        NovelRT::Ecs::Scripting::Components::LoadedDecisionTree>();
+                                        NovelRT::Ecs::Scripting::Components::LoadedDecisionTree,
+                                        NovelRT::Ecs::Components::EntityGraphComponent>();
 
         if (!_backgroundSprite.has_value())
         {
@@ -171,6 +173,8 @@ public:
             decisionTreeLoadRequestView.AddComponent(
                 entity.Id,
                 NovelRT::Ecs::Scripting::Components::DecisionTreeLoadRequest{.assetId = _sceneData.at(0).scriptPath});
+
+            entityGraphView.AddComponent(entity.Id);
 
             _backgroundSprite = entity.Id;
         }
