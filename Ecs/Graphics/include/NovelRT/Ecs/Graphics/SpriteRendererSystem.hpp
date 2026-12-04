@@ -410,6 +410,8 @@ namespace NovelRT::Ecs::Graphics
 
             trackedSemaphoresView.AddComponent(_orchestratorSubmissionSemaphoreEntity.value(), signalSemaComponent);
 
+            std::map<EntityId, Maths::GeoMatrix4x4F> globalTransforms{};
+
             for (auto [entityId, sprite] : spriteView)
             {
                 auto textureCacheIterator = _textureCache.find(sprite.assetId);
@@ -444,14 +446,9 @@ namespace NovelRT::Ecs::Graphics
                     auto model = GetGlobalTransform(catalogue, entityId, globalTransforms);
 
                     auto finalScale = Maths::GeoVector2F(
-                        (texture.TextureSize.x / static_cast<float>(cameraData.Camera.referenceResolutionWidth)) *
-                            transform.scale.x,
-                        (texture.TextureSize.y / static_cast<float>(cameraData.Camera.referenceResolutionHeight)) *
-                            transform.scale.y);
+                        (texture.TextureSize.x / static_cast<float>(cameraData.Camera.referenceResolutionWidth)),
+                        (texture.TextureSize.y / static_cast<float>(cameraData.Camera.referenceResolutionHeight)));
 
-                    auto model = Maths::GeoMatrix4x4F::GetDefaultIdentity();
-                    model.Translate(NovelRT::Ecs::Components::TransformComponent::TransformToVector3F(transform, 0.0f));
-                    model.Rotate(transform.rotationInRadians);
                     model.Scale(finalScale);
 
                     SpritePushConstant pushConstant{
