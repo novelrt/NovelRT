@@ -51,7 +51,7 @@ namespace NovelRT::Graphics
 
         void UnmapBytesAndWrite()
         {
-            GetOwningResource()->UnmapBytesAndWrite();
+            GetOwningResource()->UnmapBytesAndWrite(GetOffset(), GetSize());
         }
 
         template<typename T>
