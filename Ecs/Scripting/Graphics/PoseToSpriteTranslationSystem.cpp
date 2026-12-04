@@ -4,6 +4,7 @@
 #include <NovelRT/Ecs/Catalogue.hpp>
 #include <NovelRT/Ecs/ComponentBuffer.hpp>
 #include <NovelRT/Ecs/ComponentView.hpp>
+#include <NovelRT/Ecs/Components/EntityGraphComponent.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
 
 #include <NovelRT/Ecs/Components/TransformComponent.hpp>
@@ -101,8 +102,10 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::UpdateCha
 
 void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::ApplySpriteUpdates(Catalogue& catalogue)
 {
-    auto [sprites, transforms] = catalogue.GetComponentViews<NovelRT::Ecs::Graphics::Components::Sprite,
-                                                             NovelRT::Ecs::Components::TransformComponent>();
+    auto [sprites, transforms, entityGraphView] =
+        catalogue
+            .GetComponentViews<NovelRT::Ecs::Graphics::Components::Sprite, NovelRT::Ecs::Components::TransformComponent,
+                               NovelRT::Ecs::Components::EntityGraphComponent>();
 
     for (const auto& [entity, info] : _activeTrees)
     {
@@ -126,6 +129,8 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::ApplySpri
                     character.sprite, NovelRT::Ecs::Components::TransformComponent{.position = character.position,
                                                                                    .scale = character.scale});
             }
+
+            entityGraphView.TryAddComponent(character.sprite);
         }
     }
 }

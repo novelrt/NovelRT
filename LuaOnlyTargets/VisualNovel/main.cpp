@@ -13,6 +13,7 @@
 #include <NovelRT/Maths/GeoVector2F.hpp>
 #include <nlohmann/json_fwd.hpp>
 
+#include <NovelRT/Ecs/Components/EntityGraphComponent.hpp>
 #include <NovelRT/Ecs/Components/TransformComponent.hpp>
 
 #include <NovelRT/Ecs/Graphics/Components/Camera.hpp>
@@ -152,12 +153,13 @@ public:
     void Update(Timestamp /* now */, Timestamp::duration /* delta */, Catalogue catalogue) final
     {
         auto [spritesView, transformsView, decisionTreeLoadRequestView, activeDecisionTreesView,
-              loadedDecisionTreesView] =
+              loadedDecisionTreesView, entityGraphView] =
             catalogue.GetComponentViews<NovelRT::Ecs::Graphics::Components::Sprite,
                                         NovelRT::Ecs::Components::TransformComponent,
                                         NovelRT::Ecs::Scripting::Components::DecisionTreeLoadRequest,
                                         NovelRT::Ecs::Scripting::Components::ActiveDecisionTree,
-                                        NovelRT::Ecs::Scripting::Components::LoadedDecisionTree>();
+                                        NovelRT::Ecs::Scripting::Components::LoadedDecisionTree,
+                                        NovelRT::Ecs::Components::EntityGraphComponent>();
 
         if (!_backgroundSprite.has_value())
         {
@@ -171,6 +173,8 @@ public:
             decisionTreeLoadRequestView.AddComponent(
                 entity.Id,
                 NovelRT::Ecs::Scripting::Components::DecisionTreeLoadRequest{.assetId = _sceneData.at(0).scriptPath});
+
+            entityGraphView.AddComponent(entity.Id);
 
             _backgroundSprite = entity.Id;
         }
