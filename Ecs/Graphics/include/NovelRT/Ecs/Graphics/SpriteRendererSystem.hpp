@@ -38,7 +38,13 @@
 #include <NovelRT/ResourceManagement/Desktop/DesktopResourceLoader.hpp>
 
 #include <NovelRT/Utilities/Memory.hpp>
+#include <NovelRT/Utilities/ObjectPool.hpp>
 
+#include <tbb/mutex.h>
+
+#include <cstddef>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <unordered_map>
@@ -48,7 +54,7 @@
 namespace NovelRT::Ecs::Graphics
 {
     template<typename TGraphicsBackend>
-    class SpriteRendererSystem : public NovelRT::Ecs::IEcsSystem
+    class SpriteRendererSystem final : public NovelRT::Ecs::IEcsSystem
     {
     public:
         struct SpritePass
@@ -58,16 +64,24 @@ namespace NovelRT::Ecs::Graphics
         };
 
     private:
+        using TextureRegionPtr = std::shared_ptr<
+            NovelRT::Graphics::GraphicsResourceMemoryRegion<NovelRT::Graphics::GraphicsTexture, TGraphicsBackend>>;
+
+        using BufferRegionInnerType =
+            NovelRT::Graphics::GraphicsResourceMemoryRegion<NovelRT::Graphics::GraphicsBuffer, TGraphicsBackend>;
+
+        using BufferRegionPtr = std::shared_ptr<BufferRegionInnerType>;
+
         struct SpritePushConstant
         {
-            Maths::GeoMatrix4x4F model;
-            Maths::GeoVector4F tintColour;
+            Maths::GeoMatrix4x4F Model;
+            Maths::GeoVector4F TintColour;
         };
 
         struct CameraConstantBuffer
         {
-            Maths::GeoMatrix4x4F view;
-            Maths::GeoMatrix4x4F projection;
+            Maths::GeoMatrix4x4F View;
+            Maths::GeoMatrix4x4F Projection;
         };
 
         struct SpriteVertexShaderInputs
@@ -78,45 +92,41 @@ namespace NovelRT::Ecs::Graphics
 
         struct PendingStagingBuffer
         {
-            uint64_t uploadIndex;
-            std::shared_ptr<NovelRT::Graphics::GraphicsBuffer<TGraphicsBackend>> stagingBuffer;
+            uint64_t UploadIndex;
+            std::shared_ptr<NovelRT::Graphics::GraphicsBuffer<TGraphicsBackend>> StagingBuffer;
             std::shared_ptr<
                 NovelRT::Graphics::GraphicsResourceMemoryRegion<NovelRT::Graphics::GraphicsBuffer, TGraphicsBackend>>
-                stagingBufferRegion;
-            std::shared_ptr<NovelRT::Graphics::GraphicsContext<TGraphicsBackend>> uploadContext;
-            std::shared_ptr<NovelRT::Graphics::GraphicsCmdList<TGraphicsBackend>> uploadCmdList;
-        };
-
-        struct PendingGraphicsContext
-        {
-            uint64_t frameIndex;
-            std::shared_ptr<NovelRT::Graphics::GraphicsContext<TGraphicsBackend>> context;
+                StagingBufferRegion;
+            std::shared_ptr<NovelRT::Graphics::GraphicsContext<TGraphicsBackend>> UploadContext;
+            std::shared_ptr<NovelRT::Graphics::GraphicsCmdList<TGraphicsBackend>> UploadCmdList;
         };
 
         struct CameraData
         {
-            EntityId entityId;
-            Components::Camera camera;
-            Components::Viewport viewport;
-            NovelRT::Ecs::Components::TransformComponent transform;
+            NovelRT::Ecs::EntityId EntityId{};
+            Components::Camera Camera;
+            Components::Viewport Viewport;
+            NovelRT::Ecs::Components::TransformComponent Transform;
+            NovelRT::Utilities::ObjectPoolRef<BufferRegionInnerType> BufferRegion;
         };
 
-        using TextureRegion = std::shared_ptr<
-            NovelRT::Graphics::GraphicsResourceMemoryRegion<NovelRT::Graphics::GraphicsTexture, TGraphicsBackend>>;
-
-        using BufferRegion = std::shared_ptr<
-            NovelRT::Graphics::GraphicsResourceMemoryRegion<NovelRT::Graphics::GraphicsBuffer, TGraphicsBackend>>;
+        struct PendingGraphicsContext
+        {
+            uint64_t FrameIndex;
+            std::shared_ptr<NovelRT::Graphics::GraphicsContext<TGraphicsBackend>> Context;
+            std::vector<CameraData> Cameras;
+        };
 
         struct TextureCacheItem
         {
-            TextureRegion textureRegion;
-            Maths::GeoVector2F textureSize;
+            TextureRegionPtr TextureRegion;
+            Maths::GeoVector2F TextureSize;
         };
 
         struct TextureCache
         {
-            NovelRT::ResourceManagement::TextureMetadata textureMetadata;
-            std::shared_ptr<NovelRT::Graphics::GraphicsTexture<TGraphicsBackend>> textureRegion;
+            NovelRT::ResourceManagement::TextureMetadata TextureMetadata;
+            std::shared_ptr<NovelRT::Graphics::GraphicsTexture<TGraphicsBackend>> TextureRegion;
         };
 
         std::shared_ptr<ResourceManagement::Desktop::DesktopResourceLoader> _resourceLoader;
@@ -124,7 +134,7 @@ namespace NovelRT::Ecs::Graphics
         std::shared_ptr<NovelRT::Graphics::GraphicsMemoryAllocator<TGraphicsBackend>> _memoryAllocator;
 
         std::shared_ptr<NovelRT::Graphics::GraphicsBuffer<TGraphicsBackend>> _vertexBuffer;
-        BufferRegion _vertexBufferRegion;
+        BufferRegionPtr _vertexBufferRegion;
         std::shared_ptr<NovelRT::Graphics::GraphicsPipeline<TGraphicsBackend>> _pipeline;
 
         SpritePass _renderPass;
@@ -138,13 +148,17 @@ namespace NovelRT::Ecs::Graphics
         uint64_t _submittedUploads{0};
         std::vector<PendingStagingBuffer> _pendingStagingBuffers;
 
+        NovelRT::Utilities::ObjectPool<BufferRegionInnerType> _cameraBufferPool;
+
         std::vector<PendingGraphicsContext> _pendingContexts;
 
         uint64_t _frameCounter{0};
         std::shared_ptr<NovelRT::Graphics::GraphicsSemaphore<TGraphicsBackend>> _orchestratorSubmissionSemaphore;
         std::optional<EntityId> _orchestratorSubmissionSemaphoreEntity;
 
-        std::unordered_map<EntityId, BufferRegion> _cameraConstantBuffers;
+        // FIXME: The fact we need this really bugs me but until we have side-car support I'm not sure how else to
+        //  safely return the data from the completed out-of-scheduler task that we spin up. - Matt J.
+        std::unique_ptr<tbb::mutex> _textureUploadMutex;
 
         void HandleNewSpriteTextures(Catalogue catalogue)
         {
@@ -152,7 +166,7 @@ namespace NovelRT::Ecs::Graphics
 
             _pendingStagingBuffers.erase(std::remove_if(_pendingStagingBuffers.begin(), _pendingStagingBuffers.end(),
                                                         [lastCompletedUpload](const auto& pending)
-                                                        { return pending.uploadIndex <= lastCompletedUpload; }),
+                                                        { return pending.UploadIndex <= lastCompletedUpload; }),
                                          _pendingStagingBuffers.end());
 
             auto spriteView = catalogue.GetComponentView<Components::Sprite>();
@@ -161,8 +175,7 @@ namespace NovelRT::Ecs::Graphics
 
             for (auto [entityId, sprite] : spriteView)
             {
-                if (_textureCache.find(sprite.assetId) != _textureCache.end() ||
-                    _pendingLoads.find(sprite.assetId) != _pendingLoads.end())
+                if (_textureCache.find(sprite.assetId) != _textureCache.end() || _pendingLoads.contains(sprite.assetId))
                 {
                     continue;
                 }
@@ -198,7 +211,7 @@ namespace NovelRT::Ecs::Graphics
                             totalSize += texture2D->GetSize();
 
                             TextureCache textureCache =
-                                TextureCache{.textureMetadata = texture, .textureRegion = texture2D};
+                                TextureCache{.TextureMetadata = texture, .TextureRegion = texture2D};
                             newTextures.push_back(textureCache);
                         }
 
@@ -217,10 +230,12 @@ namespace NovelRT::Ecs::Graphics
                         auto gfxContext = _graphicsDevice->CreateTransferContext();
                         auto uploadCmdList = gfxContext->CreateCmdList();
 
-                        std::vector<BufferRegion> stagingBufferRegions{};
+                        std::vector<BufferRegionPtr> stagingBufferRegions{};
                         stagingBufferRegions.reserve(newTextures.size());
 
                         uploadCmdList->Begin();
+
+                        std::lock_guard guard(*_textureUploadMutex);
 
                         for (auto [texture, texture2D] : newTextures)
                         {
@@ -255,6 +270,7 @@ namespace NovelRT::Ecs::Graphics
 
                         std::vector<std::shared_ptr<NovelRT::Graphics::GraphicsCmdList<TGraphicsBackend>>> list{
                             uploadCmdList};
+
                         _pendingStagingBuffers.reserve(_pendingStagingBuffers.size() + stagingBufferRegions.size());
                         const auto uploadIndex = ++_submittedUploads;
                         std::vector<std::pair<std::shared_ptr<NovelRT::Graphics::GraphicsSemaphore<TGraphicsBackend>>,
@@ -325,7 +341,7 @@ namespace NovelRT::Ecs::Graphics
 
             _pendingContexts.erase(std::remove_if(_pendingContexts.begin(), _pendingContexts.end(),
                                                   [lastSubmittedFrame](const auto& pending)
-                                                  { return pending.frameIndex <= lastSubmittedFrame; }),
+                                                  { return pending.FrameIndex <= lastSubmittedFrame; }),
                                    _pendingContexts.end());
 
             auto [renderPassView, cmdListView, spriteView, transformView, trackedSemaphoresView, cameraView,
@@ -370,20 +386,8 @@ namespace NovelRT::Ecs::Graphics
                 NovelRT::Ecs::Components::TransformComponent cameraTransform =
                     transformView.GetComponent(cameraEntityId);
 
-                worldSpaceCameras.push_back({cameraEntityId, camera, viewport, cameraTransform});
-
-                if (_cameraConstantBuffers.find(cameraEntityId) == _cameraConstantBuffers.end())
-                {
-                    NovelRT::Graphics::GraphicsBufferCreateInfo bufferCreateInfo{
-                        .bufferKind = NovelRT::Graphics::GraphicsBufferKind::Constant,
-                        .cpuAccessKind = NovelRT::Graphics::GraphicsResourceAccess::Write,
-                        .gpuAccessKind = NovelRT::Graphics::GraphicsResourceAccess::Read,
-                        .size = sizeof(CameraConstantBuffer)};
-
-                    auto constantBuffer = _memoryAllocator->CreateBuffer(bufferCreateInfo);
-                    auto constantBufferRegion = constantBuffer->Allocate(sizeof(CameraConstantBuffer), 16);
-                    _cameraConstantBuffers[cameraEntityId] = constantBufferRegion;
-                }
+                worldSpaceCameras.push_back(
+                    {cameraEntityId, camera, viewport, cameraTransform, _cameraBufferPool.Get()});
             }
 
             if (worldSpaceCameras.empty())
@@ -405,10 +409,6 @@ namespace NovelRT::Ecs::Graphics
             signalSemaComponent.signalValue = ++_frameCounter;
 
             trackedSemaphoresView.AddComponent(_orchestratorSubmissionSemaphoreEntity.value(), signalSemaComponent);
-
-            _pendingContexts.emplace_back(_frameCounter, context);
-
-            std::map<EntityId, Maths::GeoMatrix4x4F> globalTransforms{};
 
             for (auto [entityId, sprite] : spriteView)
             {
@@ -444,14 +444,19 @@ namespace NovelRT::Ecs::Graphics
                     auto model = GetGlobalTransform(catalogue, entityId, globalTransforms);
 
                     auto finalScale = Maths::GeoVector2F(
-                        (texture.textureSize.x / static_cast<float>(cameraData.camera.referenceResolutionWidth)),
-                        (texture.textureSize.y / static_cast<float>(cameraData.camera.referenceResolutionHeight)));
+                        (texture.TextureSize.x / static_cast<float>(cameraData.Camera.referenceResolutionWidth)) *
+                            transform.scale.x,
+                        (texture.TextureSize.y / static_cast<float>(cameraData.Camera.referenceResolutionHeight)) *
+                            transform.scale.y);
 
+                    auto model = Maths::GeoMatrix4x4F::GetDefaultIdentity();
+                    model.Translate(NovelRT::Ecs::Components::TransformComponent::TransformToVector3F(transform, 0.0f));
+                    model.Rotate(transform.rotationInRadians);
                     model.Scale(finalScale);
 
                     SpritePushConstant pushConstant{
-                        .model = model,
-                        .tintColour = Maths::GeoVector4F(sprite.tint.getRScalar(), sprite.tint.getGScalar(),
+                        .Model = model,
+                        .TintColour = Maths::GeoVector4F(sprite.tint.getRScalar(), sprite.tint.getGScalar(),
                                                          sprite.tint.getBScalar(), sprite.tint.getAScalar())};
 
                     currentCmdList->CmdPushConstants(
@@ -459,32 +464,32 @@ namespace NovelRT::Ecs::Graphics
                         NovelRT::Utilities::Span<uint8_t>(reinterpret_cast<uint8_t*>(&pushConstant),
                                                           sizeof(SpritePushConstant)));
 
-                    NovelRT::Graphics::ViewportInfo viewportInfoStruct{.x = cameraData.viewport.x,
-                                                                       .y = cameraData.viewport.y +
-                                                                            cameraData.viewport.height,
-                                                                       .width = cameraData.viewport.width,
-                                                                       .height = -(cameraData.viewport.height),
+                    NovelRT::Graphics::ViewportInfo viewportInfoStruct{.x = cameraData.Viewport.x,
+                                                                       .y = cameraData.Viewport.y +
+                                                                            cameraData.Viewport.height,
+                                                                       .width = cameraData.Viewport.width,
+                                                                       .height = -(cameraData.Viewport.height),
                                                                        .minDepth = 0.0f,
                                                                        .maxDepth = 1.0f};
 
                     currentCmdList->CmdSetViewport(viewportInfoStruct);
                     currentCmdList->CmdSetScissor(
-                        Components::Viewport::ViewportLocationToVector2F(cameraData.viewport),
-                        Components::Viewport::ViewportDimensionsToVector2F(cameraData.viewport));
+                        Components::Viewport::ViewportLocationToVector2F(cameraData.Viewport),
+                        Components::Viewport::ViewportDimensionsToVector2F(cameraData.Viewport));
 
-                    auto view = cameraData.camera.CreateViewMatrix(cameraData.transform);
+                    auto view = cameraData.Camera.CreateViewMatrix(cameraData.Transform);
 
-                    auto projection = cameraData.camera.CreateProjectionMatrix(cameraData.camera);
+                    auto projection = cameraData.Camera.CreateProjectionMatrix(cameraData.Camera);
 
-                    auto& constantBufferRegion = _cameraConstantBuffers.at(cameraData.entityId);
+                    auto constantBufferRegion = cameraData.BufferRegion.GetObject();
                     auto pCameraData = constantBufferRegion->template Map<CameraConstantBuffer>();
-                    pCameraData[0].view = view;
-                    pCameraData[0].projection = projection;
+                    pCameraData[0].View = view;
+                    pCameraData[0].Projection = projection;
                     constantBufferRegion->UnmapBytesAndWrite();
 
                     std::vector<std::shared_ptr<NovelRT::Graphics::GraphicsResourceMemoryRegion<
                         NovelRT::Graphics::GraphicsResource, TGraphicsBackend>>>
-                        inputRegions{texture.textureRegion, constantBufferRegion};
+                        inputRegions{texture.TextureRegion, constantBufferRegion};
 
                     auto descriptorSet = _pipeline->CreateDescriptorSet();
                     descriptorSet->AddMemoryRegionsToInputs(inputRegions);
@@ -512,6 +517,8 @@ namespace NovelRT::Ecs::Graphics
                 renderPassView.AddComponent(entityId, passComponent);
                 cmdListView.AddComponent(entityId, cmdListComp);
             }
+
+            _pendingContexts.emplace_back(_frameCounter, context, std::move(worldSpaceCameras));
         }
 
     public:
@@ -527,12 +534,25 @@ namespace NovelRT::Ecs::Graphics
               _renderPass(std::move(renderPass)),
               _surfaceContext(std::move(surfaceContext)),
               _uploadSemaphore(_graphicsDevice->CreateSemaphore(0)),
-              _orchestratorSubmissionSemaphore(_graphicsDevice->CreateSemaphore(0))
+              _cameraBufferPool(
+                  [this]
+                  {
+                      NovelRT::Graphics::GraphicsBufferCreateInfo info{
+                          .bufferKind = NovelRT::Graphics::GraphicsBufferKind::Constant,
+                          .cpuAccessKind = NovelRT::Graphics::GraphicsResourceAccess::Write,
+                          .gpuAccessKind = NovelRT::Graphics::GraphicsResourceAccess::Read,
+                          .size = sizeof(CameraConstantBuffer)};
+
+                      auto buffer = _memoryAllocator->CreateBuffer(info);
+                      return buffer->Allocate(sizeof(CameraConstantBuffer), 16);
+                  }),
+              _orchestratorSubmissionSemaphore(_graphicsDevice->CreateSemaphore(0)),
+              _textureUploadMutex(std::make_unique<tbb::mutex>())
         {
             NovelRT::Graphics::GraphicsBufferCreateInfo bufferCreateInfo{
                 .cpuAccessKind = NovelRT::Graphics::GraphicsResourceAccess::Write,
                 .gpuAccessKind = NovelRT::Graphics::GraphicsResourceAccess::Read,
-                .size = 64 * 1024};
+                .size = static_cast<size_t>(64 * 1024)};
 
             auto stagingBuffer = _memoryAllocator->CreateBuffer(bufferCreateInfo);
 
@@ -541,7 +561,10 @@ namespace NovelRT::Ecs::Graphics
             bufferCreateInfo.gpuAccessKind = NovelRT::Graphics::GraphicsResourceAccess::Write;
 
             _vertexBuffer = _memoryAllocator->CreateBuffer(bufferCreateInfo);
+
+            // NOLINTNEXTLINE - this is correct, shut up clang-tidy.
             _vertexBufferRegion = _vertexBuffer->Allocate(sizeof(SpriteVertexShaderInputs) * 6, 16);
+
             auto stagingRegion = stagingBuffer->Allocate(sizeof(SpriteVertexShaderInputs) * 6, 16);
 
             auto pVertexBuffer = stagingBuffer->template Map<SpriteVertexShaderInputs>(stagingRegion);
@@ -582,8 +605,10 @@ namespace NovelRT::Ecs::Graphics
                     NovelRT::Graphics::ShaderProgramVisibility::Vertex)};
 
             std::vector<NovelRT::Graphics::GraphicsPushConstantRange> pushConstantRanges{
-                NovelRT::Graphics::GraphicsPushConstantRange{NovelRT::Graphics::ShaderProgramVisibility::All, 0,
-                                                             sizeof(SpritePushConstant)}};
+                NovelRT::Graphics::GraphicsPushConstantRange{.visibilityFlags =
+                                                                 NovelRT::Graphics::ShaderProgramVisibility::All,
+                                                             .offset = 0,
+                                                             .size = sizeof(SpritePushConstant)}};
 
             auto signature = _graphicsDevice->CreatePipelineSignature(
                 NovelRT::Graphics::GraphicsPipelineBlendFactor::SrcAlpha,
@@ -610,7 +635,7 @@ namespace NovelRT::Ecs::Graphics
             _graphicsDevice->WaitForIdle();
         }
 
-        void Update(Timing::Timestamp /* now */, Timing::Timestamp::duration /* delta */, Catalogue catalogue)
+        void Update(Timing::Timestamp /* now */, Timing::Timestamp::duration /* delta */, Catalogue catalogue) final
         {
             HandleNewSpriteTextures(catalogue);
             SubmitToOrchestrator(catalogue);
