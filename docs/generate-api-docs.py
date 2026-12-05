@@ -39,6 +39,7 @@ def loadNamespaces(xmlDirectory: Path, compounds):
             node.text for node in compound.findall("innernamespace")
         ]
         classes = []
+        enums = []
 
         for node in compound.findall("innerclass"):
             className = node.text
@@ -46,10 +47,20 @@ def loadNamespaces(xmlDirectory: Path, compounds):
             if node.get("prot", "public") == "public":
                 classes.append((className, classKind))
 
+        for member in compound.findall("./sectiondef/memberdef"):
+            if member.get("kind") != enum:
+                continue
+            if member.get("prot", "public") != "public":
+                continue
+            enumName = member.findtext("qualifiedname") or f"{name}::{member.findtext('name')}"
+            enums.append(enumName)
+
+
         namespaces[name] = {
             "refid": refid,
             "children": children,
             "classes": classes,
+            "enums": enums
         }
 
     for info in namespaces.values():
@@ -102,6 +113,12 @@ def generateNamespace(outDirectory, name, info, getClassDocuments):
     out = addTableOfContents(out, "Namespaces", doc, [
         getNamespaceDocument(child) for child in sorted(info["children"], key=str.lower)
     ])
+
+    if info["enums"]:
+        out += "## Enums\n\n"
+        for enum in sorted(info["enums"], key=str.lower):
+            out += f":::{{doxygenenum}} {enum}\n"
+            out += ":project: NovelRT\n:::\n\n"
 
     for kind, heading in [
         ("class", "Classes"),
