@@ -48,13 +48,12 @@ def loadNamespaces(xmlDirectory: Path, compounds):
                 classes.append((className, classKind))
 
         for member in compound.findall("./sectiondef/memberdef"):
-            if member.get("kind") != enum:
+            if member.get("kind") != "enum":
                 continue
             if member.get("prot", "public") != "public":
                 continue
             enumName = member.findtext("qualifiedname") or f"{name}::{member.findtext('name')}"
             enums.append(enumName)
-
 
         namespaces[name] = {
             "refid": refid,
