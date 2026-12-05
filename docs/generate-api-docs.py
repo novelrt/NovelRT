@@ -113,12 +113,6 @@ def generateNamespace(outDirectory, name, info, getClassDocuments):
         getNamespaceDocument(child) for child in sorted(info["children"], key=str.lower)
     ])
 
-    if info["enums"]:
-        out += "## Enums\n\n"
-        for enum in sorted(info["enums"], key=str.lower):
-            out += f":::{{doxygenenum}} {enum}\n"
-            out += ":project: NovelRT\n:::\n\n"
-
     for kind, heading in [
         ("class", "Classes"),
         ("struct", "Structs"),
@@ -132,6 +126,12 @@ def generateNamespace(outDirectory, name, info, getClassDocuments):
         out = addTableOfContents(out, heading, doc, [
             getClassDocuments[(name, className)] for className, _ in entries
         ])
+
+    if info["enums"]:
+        out += "## Enums\n\n"
+        for enum in sorted(info["enums"], key=str.lower):
+            out += f":::{{doxygenenum}} {enum}\n"
+            out += ":project: NovelRT\n:::\n\n"
 
     writeFile(outDirectory, doc, out)
 
