@@ -168,3 +168,4 @@ docs/CODE_OF_CONDUCT.md
 docs/LICENCE.md
 docs/LICENCE-DIST.md
 docs/api/*
+!docs/api/.gitkeep
