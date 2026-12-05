@@ -154,3 +154,16 @@ internal/dist*
 ### KDevelop ###
 .kdev4/*
 *.kdev4
+
+## Sphinx and other doc-generated stuffs
+docs/_generated/
+docs/_build/
+__pycache__/
+*.pyc
+.venv/
+docs/index.md
+docs/README.md
+docs/Contributing.md
+docs/CODE_OF_CONDUCT.md
+docs/LICENCE.md
+docs/LICENCE-DIST.md

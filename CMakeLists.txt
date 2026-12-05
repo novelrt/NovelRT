@@ -35,10 +35,21 @@ option(NOVELRT_BUILD_DOCUMENTATION "Build NovelRT documentation" OFF)
 option(NOVELRT_BUILD_TESTS "Build NovelRT tests" ON)
 option(NOVELRT_BUILD_INTEROP "Build NovelRT's Interop library" ON)
 option(NOVELRT_INSTALL "Generate installation targets" ON)
+option(NOVELRT_DOCUMENTATION_ONLY "Build NovelRT documentation ONLY and not engine/test code" OFF)
 
 if(NOVELRT_ENABLE_UBSAN AND WIN32)
   # On Windows, UBSan requires the static release-mode runtime library.
   set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
+endif()
+
+if(NOVELRT_BUILD_DOCUMENTATION)
+  find_package(Doxygen REQUIRED COMPONENTS dot)
+  if(DOXYGEN_FOUND)
+    add_subdirectory(Doxygen)
+    if(NOVELRT_DOCUMENTATION_ONLY)
+      return()
+    endif()
+  endif()
 endif()
 
 add_subdirectory(ThirdParty)
@@ -63,13 +74,6 @@ add_subdirectory(Ecs)
 add_subdirectory(Samples)
 add_subdirectory(LuaOnlyTargets)
 add_subdirectory(Tests)
-
-if(NOVELRT_BUILD_DOCUMENTATION)
-  find_package(Doxygen COMPONENTS dot)
-  if(DOXYGEN_FOUND)
-    add_subdirectory(Doxygen)
-  endif()
-endif()
 
 if(NOVELRT_INSTALL)
   install(
