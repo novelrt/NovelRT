@@ -43,7 +43,7 @@ myst_enable_extensions = [
 ]
 myst_heading_anchors = 3
 
-html_theme = "sphinx_rtd_theme"
+html_theme = "furo"
 html_static_path = []
 
 intersphinx_mapping = {
