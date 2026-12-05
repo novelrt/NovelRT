@@ -193,8 +193,16 @@ def main():
     if ROOT_NAMESPACE not in namespaces:
         raise SystemExit(f"Root namespace {ROOT_NAMESPACE} not found! Exiting...")
 
-    shutil.rmtree(args.out, ignore_errors=True)
-    args.out.mkdir(parents=True, exist_ok=True)
+    if args.out.exists():
+        for child in args.out.iterdir():
+            if child.name == ".gitkeep":
+                continue
+            if child.is_dir():
+                shutil.rmtree(child)
+            else:
+                child.unlink()
+    else:
+        args.out.mkdir(parents=True, exist_ok=True)
 
     used = {getNamespaceDocument(name).as_posix() for name in namespaces}
     getClassDocuments = {}
