@@ -104,10 +104,13 @@ def generateNamespace(outDirectory, name, info, getClassDocuments):
     doc = getNamespaceDocument(name)
     title = "API Reference" if name == ROOT_NAMESPACE else name.rsplit("::", 1)[-1]
 
-    out = f"# {title}\n"
-    out += f"`{name}`\n"
-    out += f":::{{doxygennamespace}} {name}\n"
-    out += ":project: NovelRT\n:desc-only:\n:::\n\n"
+    out = ""
+
+    if not name == ROOT_NAMESPACE:
+        out += f"# {title}\n"
+        out += f"`{name}`\n"
+        out += f":::{{doxygennamespace}} {name}\n"
+        out += ":project: NovelRT\n:desc-only:\n:::\n\n"
 
     out = addTableOfContents(out, "Namespaces", doc, [
         getNamespaceDocument(child) for child in sorted(info["children"], key=str.lower)
