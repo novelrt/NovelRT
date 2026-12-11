@@ -550,3 +550,49 @@ TEST_F(LinkedEntityListViewTest, CanClearAllNodesInListUsingClearAndAddRemoveNod
 
     EXPECT_EQ(view.GetImmutableDataLength(), 0);
 }
+
+TEST_F(LinkedEntityListViewTest, CanMakeLongerListThenRemoveEntryAndGetValidShorterList)
+{
+    std::vector<EntityId> committedEntities{};
+
+    // scope for auto commit/delete.
+    {
+        LinkedEntityListView view(rootListId, *catalogue);
+
+        for (size_t i = 0; i < 10; i++)
+        {
+            EntityId id = catalogue->CreateEntity().Id;
+            ASSERT_NO_THROW(view.AddInsertAtFrontInstruction(id));
+            committedEntities.emplace_back(id);
+        }
+    }
+
+    componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PrepComponentBufferForFrame({});
+
+    delete catalogue;
+    catalogue = new Catalogue(0, systemScheduler);
+    auto bufferView = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
+
+    ASSERT_EQ(bufferView.GetImmutableDataLength(), committedEntities.size() + 1);
+
+    // scope for auto commit/delete.
+    {
+        LinkedEntityListView view(rootListId, *catalogue);
+        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(committedEntities.at(0)));
+    }
+
+    componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PrepComponentBufferForFrame({});
+
+    delete catalogue;
+    catalogue = new Catalogue(0, systemScheduler);
+    auto viewTwo = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
+
+    EXPECT_EQ(viewTwo.GetImmutableDataLength(), committedEntities.size()); // since we have removed 1 this should work
+
+    EXPECT_NO_THROW(for (auto [ent, comp] : viewTwo) {
+        unused(ent);
+        unused(comp);
+    }
+
+    );
+}

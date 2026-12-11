@@ -125,22 +125,24 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
                 info.message, NovelRT::Ecs::UI::Components::UIText{.textValue = new std::string(prompt),
                                                                    .colour = {255, 255, 255, 255}});
 
-            if (info.choices.size() > branch.choices->size())
-            {
-                for (size_t i = branch.choices->size(); i < info.choices.size(); i++)
-                {
-                    catalogue.DeleteEntity(info.choices[i]);
-                }
-
-                info.choices.resize(branch.choices->size());
-            }
-
             NovelRT::Ecs::EntityGraphView choiceRelations =
                 graphComponents.HasComponent(info.choiceContainer)
                     ? NovelRT::Ecs::EntityGraphView{catalogue, info.choiceContainer,
                                                     graphComponents.GetComponent(info.choiceContainer)}
                     : NovelRT::Ecs::EntityGraphView{catalogue, info.choiceContainer,
                                                     NovelRT::Ecs::Components::EntityGraphComponent{}};
+
+            if (info.choices.size() > branch.choices->size())
+            {
+                for (size_t i = branch.choices->size(); i < info.choices.size(); i++)
+                {
+                    choiceRelations.AddRemoveChildInstruction(info.choices[i]);
+                    catalogue.DeleteEntity(info.choices[i]);
+                }
+
+                info.choices.resize(branch.choices->size());
+            }
+
             for (size_t i = 0; i < info.choices.size(); i++)
             {
                 uiElements.PushComponentUpdateInstruction(
