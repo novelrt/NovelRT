@@ -571,9 +571,9 @@ TEST_F(LinkedEntityListViewTest, CanMakeLongerListThenRemoveEntryAndGetValidShor
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
-    auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
+    auto bufferView = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
 
-    ASSERT_EQ(view.GetImmutableDataLength(), committedEntities.size() + 1);
+    ASSERT_EQ(bufferView.GetImmutableDataLength(), committedEntities.size() + 1);
 
     // scope for auto commit/delete.
     {
