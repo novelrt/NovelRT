@@ -372,9 +372,8 @@ int main()
                 std::make_shared<SceneManagementSystem>(resourceLoader, wndProvider)));
         });
 
-    builder.WithThreadCount(1);
     SystemScheduler scheduler = builder.Build();
-    StepTimer timer{60};
+    StepTimer timer{};
     Event<Timestamp, Timestamp::duration> TimerCallback{};
 
     TimerCallback += [&scheduler](auto now, auto delta) { scheduler.ExecuteIteration(now, delta); };
