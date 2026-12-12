@@ -6,6 +6,7 @@
 #include <NovelRT/Ecs/Components/LinkedEntityListNodeComponent.hpp>
 
 #include <NovelRT/Ecs/EcsUtils.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
 #include <NovelRT/Utilities/Macros.hpp>
 
@@ -25,16 +26,16 @@ namespace NovelRT::Ecs
         {
         private:
             // I don't like these inlined initialisations but whatever - Matt J.
-            EntityId _currentEntityNode{};
+            EntityHandle _currentEntityNode{};
             Components::LinkedEntityListNodeComponent _currentComponentNode;
             Catalogue* _catalogue{};
 
         public:
-            using value_type = EntityId;
+            using value_type = EntityHandle;
             using iterator_category = std::bidirectional_iterator_tag;
             using iterator_concept = std::bidirectional_iterator_tag;
             using difference_type = std::ptrdiff_t;
-            ConstIterator(EntityId currentEntityNode, Catalogue& catalogue) noexcept;
+            ConstIterator(EntityHandle currentEntityNode, Catalogue& catalogue) noexcept;
             ConstIterator() noexcept = default;
 
             value_type operator*() const noexcept;
@@ -47,7 +48,7 @@ namespace NovelRT::Ecs
 
             ConstIterator operator++(int) noexcept;
 
-            [[nodiscard]] EntityId GetCurrentEntityNode() const noexcept;
+            [[nodiscard]] EntityHandle GetCurrentEntityNode() const noexcept;
 
             [[nodiscard]] Components::LinkedEntityListNodeComponent GetListNode() const noexcept;
 
@@ -57,26 +58,26 @@ namespace NovelRT::Ecs
         };
 
     private:
-        EntityId _begin;
-        EntityId _end = std::numeric_limits<EntityId>::max();
-        EntityId _tail;
+        EntityHandle _begin;
+        EntityHandle _end = {.Id = std::numeric_limits<EntityId>::max(), .Generation = 0ULL};
+        EntityHandle _tail;
         bool _hasBeenCommitted;
         SparseSet<EntityId, Components::LinkedEntityListNodeComponent> _changes;
-        std::optional<EntityId> _newTailPostDiff;
-        std::optional<EntityId> _newBeginPostDiff;
+        std::optional<EntityHandle> _newTailPostDiff;
+        std::optional<EntityHandle> _newBeginPostDiff;
         Catalogue* _catalogue;
 
-        [[nodiscard]] EntityId& UpdateExistingChangesForAddBeforeOperation(
-            EntityId& newNode,
+        [[nodiscard]] EntityHandle& UpdateExistingChangesForAddBeforeOperation(
+            EntityHandle& newNode,
             ConstIterator& nextIt,
             const ComponentView<Components::LinkedEntityListNodeComponent>& nodeView,
-            EntityId& existingNextNode);
+            EntityHandle& existingNextNode);
 
-        [[nodiscard]] EntityId& UpdateExistingChangesForAddAfterOperation(
-            EntityId& newNode,
+        [[nodiscard]] EntityHandle& UpdateExistingChangesForAddAfterOperation(
+            EntityHandle& newNode,
             ConstIterator& previousIt,
             const ComponentView<Components::LinkedEntityListNodeComponent>& nodeView,
-            EntityId& existingPreviousNode);
+            EntityHandle& existingPreviousNode);
 
     public:
         LinkedEntityListView(const LinkedEntityListView&) = delete;
@@ -94,17 +95,17 @@ namespace NovelRT::Ecs
         // NOLINTNEXTLINE - stdlib compatibility
         [[nodiscard]] ConstIterator end() const noexcept;
 
-        [[nodiscard]] EntityId operator[](size_t index) const noexcept;
+        [[nodiscard]] EntityHandle operator[](size_t index) const noexcept;
 
-        [[nodiscard]] bool ContainsNode(EntityId target) const noexcept;
+        [[nodiscard]] bool ContainsNode(EntityHandle target) const noexcept;
 
         [[nodiscard]] size_t GetLength() const noexcept;
 
-        void AddInsertBeforeIndexInstruction(size_t index, EntityId newNode);
-        void AddInsertAfterIndexInstruction(size_t index, EntityId newNode);
+        void AddInsertBeforeIndexInstruction(size_t index, EntityHandle newNode);
+        void AddInsertAfterIndexInstruction(size_t index, EntityHandle newNode);
 
         [[nodiscard]] bool TryGetComposedDiffInstruction(
-            EntityId node,
+            EntityHandle node,
             Components::LinkedEntityListNodeComponent& outNodeComponent) const noexcept;
 
         [[nodiscard]] bool TryGetComposedDiffInstructionAtBeginning(
@@ -117,13 +118,13 @@ namespace NovelRT::Ecs
 
         [[nodiscard]] bool TryGetNewNodeAtEnd(EntityId& outEntityId) const noexcept;
 
-        [[nodiscard]] EntityId GetOriginalBeginning() const noexcept;
+        [[nodiscard]] EntityHandle GetOriginalBeginning() const noexcept;
 
-        [[nodiscard]] EntityId GetOriginalEnd() const noexcept;
+        [[nodiscard]] EntityHandle GetOriginalEnd() const noexcept;
 
-        void AddInsertAtBackInstruction(EntityId newNode);
-        void AddInsertAtFrontInstruction(EntityId newNode);
-        void AddRemoveNodeInstruction(EntityId nodeToRemove);
+        void AddInsertAtBackInstruction(EntityHandle newNode);
+        void AddInsertAtFrontInstruction(EntityHandle newNode);
+        void AddRemoveNodeInstruction(EntityHandle nodeToRemove);
         void ClearAndAddRemoveNodeInstructionForAll();
         void Commit();
     };

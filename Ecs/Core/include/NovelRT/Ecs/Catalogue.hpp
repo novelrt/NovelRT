@@ -129,6 +129,8 @@ namespace NovelRT::Ecs
          */
         void DeleteEntity(const EntityHandle& entity);
 
+        [[nodiscard]] EntityHandle GetEntityHandleForAllocated(EntityId entity) const;
+
         /**
          * @brief Schedules a unit of work to be executed outside of the ECS context, with a completion
          * callback that is executed on the next iteration of the ECS once the work is done.

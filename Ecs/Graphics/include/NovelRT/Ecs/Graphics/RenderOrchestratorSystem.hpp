@@ -63,7 +63,7 @@ namespace NovelRT::Ecs::Graphics
                                 Catalogue& catalogue,
                                 EntityId entity)
         {
-            EntityGraphView it{catalogue, entity, view.GetComponent(entity)};
+            EntityGraphView it{catalogue, catalogue.GetEntityHandleForAllocated(entity), view.GetComponent(entity)};
             if (!it.HasParent())
             {
                 return it;
@@ -78,7 +78,7 @@ namespace NovelRT::Ecs::Graphics
         {
             if (view.HasComponent(graph.GetRawEntityId()))
             {
-                inOrder.push_back(graph.GetRawEntityId());
+                inOrder.push_back(graph.GetRawEntityId().Id);
             }
 
             if (!graph.HasChildren())
@@ -140,7 +140,7 @@ namespace NovelRT::Ecs::Graphics
                 if (graph.HasComponent(entity))
                 {
                     auto root = GetRoot(graph, catalogue, entity);
-                    auto [it, insertedTwo] = rootEntities.insert(root.GetRawEntityId());
+                    auto [it, insertedTwo] = rootEntities.insert(root.GetRawEntityId().Id);
 
                     if (insertedTwo)
                     {

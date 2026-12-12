@@ -45,6 +45,11 @@ namespace NovelRT::Ecs
         _entityCache.RemoveEntity(_poolId, entity);
     }
 
+    EntityHandle Catalogue::GetEntityHandleForAllocated(EntityId entity) const
+    {
+        return _entityAllocator.CreateHandleForAllocated(entity);
+    }
+
     UnsafeComponentView Catalogue::GetComponentViewById(ComponentTypeId componentTypeId)
     {
         return {_poolId, _componentCache.GetComponentBufferById(componentTypeId)};

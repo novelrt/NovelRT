@@ -79,11 +79,11 @@ void NovelRT::Ecs::Scripting::UI::SpokenLineTranslationSystem::IdentifyNewTrees(
             it->second.next, NovelRT::Ecs::Components::TransformComponent{
                                  .position = {1180.0f, 150.0f}, .scale = {80.0f, 30.0f}, .rotationInRadians = 0.0f});
 
-        NovelRT::Ecs::EntityGraphView relations{catalogue, it->second.container,
+        NovelRT::Ecs::EntityGraphView relations{catalogue, catalogue.GetEntityHandleForAllocated(it->second.container),
                                                 NovelRT::Ecs::Components::EntityGraphComponent{}};
-        relations.AddInsertChildInstruction(it->second.speaker);
-        relations.AddInsertChildInstruction(it->second.message);
-        relations.AddInsertChildInstruction(it->second.next);
+        relations.AddInsertChildInstruction(catalogue.GetEntityHandleForAllocated(it->second.speaker));
+        relations.AddInsertChildInstruction(catalogue.GetEntityHandleForAllocated(it->second.message));
+        relations.AddInsertChildInstruction(catalogue.GetEntityHandleForAllocated(it->second.next));
         relations.Commit();
     }
 }

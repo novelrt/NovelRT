@@ -16,5 +16,20 @@ namespace NovelRT::Ecs
         {
             return Id == other.Id && Generation == other.Generation;
         }
+
+        [[nodiscard]] bool operator==(const EntityId& other) const noexcept
+        {
+            return Id == other;
+        }
+
+        [[nodiscard]] bool operator<(const EntityHandle& other) const noexcept
+        {
+            if (Id != other.Id)
+            {
+                return Id < other.Id;
+            }
+
+            return Generation < other.Generation;
+        }
     };
 }

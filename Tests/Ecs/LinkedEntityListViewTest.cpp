@@ -13,6 +13,7 @@
 #include <NovelRT/Ecs/SparseSet.hpp>
 #include <NovelRT/Ecs/SparseSetMemoryContainer.hpp>
 #include <NovelRT/Ecs/SystemScheduler.hpp>
+#include <algorithm>
 #include <gtest/gtest.h>
 
 using namespace NovelRT::Ecs;
@@ -56,7 +57,7 @@ TEST_F(LinkedEntityListViewTest, CanCreateInstance)
 
 TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertAtBackInstruction)
 {
-    EntityId nextId = catalogue->CreateEntity().Id;
+    auto nextId = catalogue->CreateEntity();
 
     // scope for auto commit/delete.
     {
@@ -79,7 +80,7 @@ TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertAtBackInstruction)
 
 TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertAtFrontInstruction)
 {
-    EntityId newPreviousId = catalogue->CreateEntity().Id;
+    auto newPreviousId = catalogue->CreateEntity();
     // scope for auto commit/delete.
     {
         LinkedEntityListView view(rootListId, *catalogue);
@@ -101,7 +102,7 @@ TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertAtFrontInstruction)
 
 TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertBeforeIndexInstruction)
 {
-    EntityId newPreviousId = catalogue->CreateEntity().Id;
+    auto newPreviousId = catalogue->CreateEntity();
     // scope for auto commit/delete.
     {
         LinkedEntityListView view(rootListId, *catalogue);
@@ -123,7 +124,7 @@ TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertBeforeIndexInstruction)
 
 TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertAfterIndexInstruction)
 {
-    EntityId nextId = catalogue->CreateEntity().Id;
+    auto nextId = catalogue->CreateEntity();
     // scope for auto commit/delete.
     {
         LinkedEntityListView view(rootListId, *catalogue);
@@ -148,7 +149,7 @@ TEST_F(LinkedEntityListViewTest, CanRemoveNodeUsingNodeId)
     // scope for auto commit/delete.
     {
         LinkedEntityListView view(rootListId, *catalogue);
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
+        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
     }
 
     componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
@@ -162,13 +163,13 @@ TEST_F(LinkedEntityListViewTest, CanRemoveNodeUsingNodeId)
 
 TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertBeforeIndex)
 {
-    EntityId previousId = catalogue->CreateEntity().Id;
+    auto previousId = catalogue->CreateEntity();
 
     // scope for auto commit/delete.
     {
         LinkedEntityListView view(rootListId, *catalogue);
         ASSERT_NO_THROW(view.AddInsertBeforeIndexInstruction(0, previousId));
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
+        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
     }
 
     componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
@@ -184,12 +185,12 @@ TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertBeforeInd
 
 TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertBeforeIndex)
 {
-    EntityId previousId = catalogue->CreateEntity().Id;
+    auto previousId = catalogue->CreateEntity();
 
     // scope for auto commit/delete.
     {
         LinkedEntityListView view(rootListId, *catalogue);
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
+        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
         ASSERT_NO_THROW(view.AddInsertBeforeIndexInstruction(0, previousId));
     }
 
@@ -206,13 +207,13 @@ TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertBeforeInd
 
 TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertAfterIndex)
 {
-    EntityId nextId = catalogue->CreateEntity().Id;
+    auto nextId = catalogue->CreateEntity();
 
     // scope for auto commit/delete.
     {
         LinkedEntityListView view(rootListId, *catalogue);
         ASSERT_NO_THROW(view.AddInsertAfterIndexInstruction(0, nextId));
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
+        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
     }
 
     componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
@@ -228,12 +229,12 @@ TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertAfterInde
 
 TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAfterIndex)
 {
-    EntityId nextId = catalogue->CreateEntity().Id;
+    auto nextId = catalogue->CreateEntity();
 
     // scope for auto commit/delete.
     {
         LinkedEntityListView view(rootListId, *catalogue);
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
+        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
         ASSERT_NO_THROW(view.AddInsertAfterIndexInstruction(0, nextId));
     }
 
@@ -250,13 +251,13 @@ TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAfterInde
 
 TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertAtBack)
 {
-    EntityId nextId = catalogue->CreateEntity().Id;
+    auto nextId = catalogue->CreateEntity();
 
     // scope for auto commit/delete.
     {
         LinkedEntityListView view(rootListId, *catalogue);
         ASSERT_NO_THROW(view.AddInsertAtBackInstruction(nextId));
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
+        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
     }
 
     componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
@@ -272,12 +273,12 @@ TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertAtBack)
 
 TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAtBack)
 {
-    EntityId nextId = catalogue->CreateEntity().Id;
+    auto nextId = catalogue->CreateEntity();
 
     // scope for auto commit/delete.
     {
         LinkedEntityListView view(rootListId, *catalogue);
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
+        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
         ASSERT_NO_THROW(view.AddInsertAtBackInstruction(nextId));
     }
 
@@ -294,12 +295,12 @@ TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAtBack)
 
 TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertAtFront)
 {
-    EntityId previousId = catalogue->CreateEntity().Id;
+    auto previousId = catalogue->CreateEntity();
     // scope for auto commit/delete.
     {
         LinkedEntityListView view(rootListId, *catalogue);
         ASSERT_NO_THROW(view.AddInsertAtFrontInstruction(previousId));
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
+        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
     }
 
     componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
@@ -315,12 +316,11 @@ TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertAtFront)
 
 TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAtFront)
 {
-    EntityId previousId = catalogue->CreateEntity().Id;
     // scope for auto commit/delete.
     {
         LinkedEntityListView view(rootListId, *catalogue);
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
-        ASSERT_NO_THROW(view.AddInsertAtFrontInstruction(previousId));
+        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
+        ASSERT_NO_THROW(view.AddInsertAtFrontInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
     }
 
     componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
@@ -330,13 +330,32 @@ TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAtFront)
     auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
 
     EXPECT_EQ(1, view.GetImmutableDataLength());
-    EXPECT_EQ(view.GetComponent(previousId).previous, max);
-    EXPECT_EQ(view.GetComponent(previousId).next, max);
+    EXPECT_EQ(view.GetComponent(rootListId).previous, max);
+    EXPECT_EQ(view.GetComponent(rootListId).next, max);
+
+    auto other = catalogue->CreateEntity();
+    {
+        LinkedEntityListView list(rootListId, *catalogue);
+        ASSERT_NO_THROW(list.AddInsertAtBackInstruction(other));
+        auto root = catalogue->GetEntityHandleForAllocated(rootListId);
+        ASSERT_NO_THROW(list.AddRemoveNodeInstruction(root));
+        ASSERT_NO_THROW(list.AddInsertAtFrontInstruction(root));
+    }
+
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    delete catalogue;
+    catalogue = new Catalogue(0, systemScheduler);
+    auto updatedView = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
+    EXPECT_EQ(2, updatedView.GetImmutableDataLength());
+    EXPECT_EQ(updatedView.GetComponent(rootListId).previous, max);
+    EXPECT_EQ(updatedView.GetComponent(rootListId).next, other.Id);
+    EXPECT_EQ(updatedView.GetComponent(other).previous, rootListId);
+    EXPECT_EQ(updatedView.GetComponent(other).next, max);
 }
 
 TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtTheBack)
 {
-    std::vector<EntityId> committedEntities{};
+    std::vector<EntityHandle> committedEntities{};
 
     // scope for auto commit/delete.
     {
@@ -344,7 +363,7 @@ TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtTheBack)
 
         for (size_t i = 0; i < 10; i++)
         {
-            EntityId id = catalogue->CreateEntity().Id;
+            auto id = catalogue->CreateEntity();
             ASSERT_NO_THROW(view.AddInsertAtBackInstruction(id));
             committedEntities.emplace_back(id);
         }
@@ -377,7 +396,7 @@ TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtTheBack)
 
 TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtTheFront)
 {
-    std::vector<EntityId> committedEntities{};
+    std::vector<EntityHandle> committedEntities{};
 
     // scope for auto commit/delete.
     {
@@ -385,13 +404,13 @@ TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtTheFront)
 
         for (size_t i = 0; i < 10; i++)
         {
-            EntityId id = catalogue->CreateEntity().Id;
+            auto id = catalogue->CreateEntity();
             ASSERT_NO_THROW(view.AddInsertAtFrontInstruction(id));
             committedEntities.emplace_back(id);
         }
     }
 
-    std::reverse(committedEntities.begin(), committedEntities.end());
+    std::ranges::reverse(committedEntities);
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -420,7 +439,7 @@ TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtTheFront)
 
 TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtFrontAndRemoveEntities)
 {
-    std::vector<EntityId> committedEntities{};
+    std::vector<EntityHandle> committedEntities{};
 
     // scope for auto commit/delete.
     {
@@ -428,17 +447,17 @@ TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtFrontAndRemoveEntities)
 
         for (size_t i = 0; i < 10; i++)
         {
-            EntityId id = catalogue->CreateEntity().Id;
+            auto id = catalogue->CreateEntity();
             ASSERT_NO_THROW(view.AddInsertAtFrontInstruction(id));
             committedEntities.emplace_back(id);
         }
 
-        view.AddRemoveNodeInstruction(rootListId);
+        view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId));
         view.AddRemoveNodeInstruction(committedEntities[2]);
-        static_cast<void>(std::remove(committedEntities.begin(), committedEntities.end(), committedEntities[2]));
+        static_cast<void>(std::ranges::remove(committedEntities, committedEntities[2]));
     }
 
-    std::reverse(committedEntities.begin(), committedEntities.end());
+    std::ranges::reverse(committedEntities);
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -467,7 +486,7 @@ TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtFrontAndRemoveEntities)
 
 TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtBackAndRemoveEntities)
 {
-    std::vector<EntityId> committedEntities{};
+    std::vector<EntityHandle> committedEntities{};
 
     // scope for auto commit/delete.
     {
@@ -475,14 +494,14 @@ TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtBackAndRemoveEntities)
 
         for (size_t i = 0; i < 10; i++)
         {
-            EntityId id = catalogue->CreateEntity().Id;
+            auto id = catalogue->CreateEntity();
             ASSERT_NO_THROW(view.AddInsertAtBackInstruction(id));
             committedEntities.emplace_back(id);
         }
 
-        view.AddRemoveNodeInstruction(rootListId);
+        view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId));
         view.AddRemoveNodeInstruction(committedEntities[2]);
-        static_cast<void>(std::remove(committedEntities.begin(), committedEntities.end(), committedEntities[2]));
+        static_cast<void>(std::ranges::remove(committedEntities, committedEntities[2]));
     }
 
     delete catalogue;
@@ -534,7 +553,7 @@ TEST_F(LinkedEntityListViewTest, CanClearAllNodesInListUsingClearAndAddRemoveNod
 
         for (size_t i = 0; i < 10; i++)
         {
-            EntityId id = catalogue->CreateEntity().Id;
+            auto id = catalogue->CreateEntity();
             ASSERT_NO_THROW(view.AddInsertAtBackInstruction(id));
         }
 
@@ -553,7 +572,7 @@ TEST_F(LinkedEntityListViewTest, CanClearAllNodesInListUsingClearAndAddRemoveNod
 
 TEST_F(LinkedEntityListViewTest, CanMakeLongerListThenRemoveEntryAndGetValidShorterList)
 {
-    std::vector<EntityId> committedEntities{};
+    std::vector<EntityHandle> committedEntities{};
 
     // scope for auto commit/delete.
     {
@@ -561,7 +580,7 @@ TEST_F(LinkedEntityListViewTest, CanMakeLongerListThenRemoveEntryAndGetValidShor
 
         for (size_t i = 0; i < 10; i++)
         {
-            EntityId id = catalogue->CreateEntity().Id;
+            auto id = catalogue->CreateEntity();
             ASSERT_NO_THROW(view.AddInsertAtFrontInstruction(id));
             committedEntities.emplace_back(id);
         }
@@ -599,8 +618,8 @@ TEST_F(LinkedEntityListViewTest, CanMakeLongerListThenRemoveEntryAndGetValidShor
 
 TEST_F(LinkedEntityListViewTest, BidirectionalIteratorTraversesFromEnd)
 {
-    const auto second = catalogue->CreateEntity().Id;
-    const auto third = catalogue->CreateEntity().Id;
+    auto second = catalogue->CreateEntity();
+    auto third = catalogue->CreateEntity();
 
     {
         LinkedEntityListView view(rootListId, *catalogue);
@@ -612,7 +631,7 @@ TEST_F(LinkedEntityListViewTest, BidirectionalIteratorTraversesFromEnd)
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
 
-    LinkedEntityListView view(second, *catalogue);
+    LinkedEntityListView view(second.Id, *catalogue);
     auto it = view.end();
 
     EXPECT_EQ(*--it, third);

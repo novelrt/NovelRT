@@ -45,9 +45,9 @@ namespace NovelRT::Ecs::UI
             _uiProvider;
         std::shared_ptr<NovelRT::Graphics::GraphicsDevice<TGraphicsBackend>> _gfxDevice;
         NovelRT::Ecs::Graphics::Components::RenderPassId _renderPassId;
-        std::optional<EntityId> _uploadSemaphoreEntity;
-        std::optional<EntityId> _drawEntity;
-        std::optional<EntityId> _drawSemaphoreEntity;
+        std::optional<EntityHandle> _uploadSemaphoreEntity;
+        std::optional<EntityHandle> _drawEntity;
+        std::optional<EntityHandle> _drawSemaphoreEntity;
         bool _firstSpin = true;
         std::shared_ptr<NovelRT::Graphics::GraphicsSemaphore<TGraphicsBackend>> _uploadSemaphore;
         std::shared_ptr<NovelRT::Graphics::GraphicsSemaphore<TGraphicsBackend>> _drawSemaphore;
@@ -58,7 +58,7 @@ namespace NovelRT::Ecs::UI
                                 Catalogue& catalogue,
                                 EntityId entity)
         {
-            EntityGraphView it{catalogue, entity, view.GetComponent(entity)};
+            EntityGraphView it{catalogue, catalogue.GetEntityHandleForAllocated(entity), view.GetComponent(entity)};
             if (!it.HasParent())
             {
                 return it;
@@ -111,7 +111,7 @@ namespace NovelRT::Ecs::UI
                                int32_t currentDepth = 0)
         {
             if (view.HasComponent(graph.GetRawEntityId()))
-                inOrder.emplace_back(graph.GetRawEntityId(), currentDepth);
+                inOrder.emplace_back(graph.GetRawEntityId().Id, currentDepth);
 
             if (!graph.HasChildren())
                 return;
@@ -242,7 +242,7 @@ namespace NovelRT::Ecs::UI
                 // Reuse bookkeeping entities; the orchestrator consumes their components each frame.
                 if (!_uploadSemaphoreEntity.has_value())
                 {
-                    _uploadSemaphoreEntity = catalogue.CreateEntity().Id;
+                    _uploadSemaphoreEntity = catalogue.CreateEntity();
                 }
                 auto uploadId = _uploadSemaphoreEntity.value();
 
@@ -250,13 +250,13 @@ namespace NovelRT::Ecs::UI
 
                 if (!_drawEntity.has_value())
                 {
-                    _drawEntity = catalogue.CreateEntity().Id;
+                    _drawEntity = catalogue.CreateEntity();
                 }
                 auto entityId = _drawEntity.value();
 
                 if (!_drawSemaphoreEntity.has_value())
                 {
-                    _drawSemaphoreEntity = catalogue.CreateEntity().Id;
+                    _drawSemaphoreEntity = catalogue.CreateEntity();
                 }
 
                 // create the tracked (signal) semaphore component for the draw semaphore
@@ -317,9 +317,11 @@ namespace NovelRT::Ecs::UI
                 if (graph.HasComponent(entity))
                 {
                     auto root = GetRoot(graph, catalogue, entity);
-                    auto [it, insertedTwo] = rootEntities.insert(root.GetRawEntityId());
+                    auto [it, insertedTwo] = rootEntities.insert(root.GetRawEntityId().Id);
                     if (insertedTwo)
+                    {
                         roots.emplace_back(std::move(root));
+                    }
                 }
             }
 

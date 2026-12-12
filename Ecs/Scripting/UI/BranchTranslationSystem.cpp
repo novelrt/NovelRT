@@ -77,9 +77,10 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::IdentifyNewTrees(Cata
                                                                                      .scale = {1280.0f, 820.0f},
                                                                                      .rotationInRadians = 0.0f});
 
-        NovelRT::Ecs::EntityGraphView messageRelations{catalogue, it->second.messageContainer,
-                                                       NovelRT::Ecs::Components::EntityGraphComponent{}};
-        messageRelations.AddInsertChildInstruction(it->second.message);
+        NovelRT::Ecs::EntityGraphView messageRelations{
+            catalogue, catalogue.GetEntityHandleForAllocated(it->second.messageContainer),
+            NovelRT::Ecs::Components::EntityGraphComponent{}};
+        messageRelations.AddInsertChildInstruction(catalogue.GetEntityHandleForAllocated(it->second.message));
         messageRelations.Commit();
     }
 }
@@ -127,9 +128,11 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
 
             NovelRT::Ecs::EntityGraphView choiceRelations =
                 graphComponents.HasComponent(info.choiceContainer)
-                    ? NovelRT::Ecs::EntityGraphView{catalogue, info.choiceContainer,
+                    ? NovelRT::Ecs::EntityGraphView{catalogue,
+                                                    catalogue.GetEntityHandleForAllocated(info.choiceContainer),
                                                     graphComponents.GetComponent(info.choiceContainer)}
-                    : NovelRT::Ecs::EntityGraphView{catalogue, info.choiceContainer,
+                    : NovelRT::Ecs::EntityGraphView{catalogue,
+                                                    catalogue.GetEntityHandleForAllocated(info.choiceContainer),
                                                     NovelRT::Ecs::Components::EntityGraphComponent{}};
 
             if (info.choices.size() > branch.choices->size())
@@ -165,7 +168,7 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
             for (size_t i = info.choices.size(); i < branch.choices->size(); i++)
             {
                 auto button = catalogue.CreateEntity();
-                info.choices.push_back(button.Id);
+                info.choices.push_back(button);
 
                 uiElements.PushComponentUpdateInstruction(
                     button, NovelRT::Ecs::UI::Components::UIElement{.Type = NovelRT::Ecs::UI::UIComponentType::Button});
@@ -185,7 +188,7 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
                                                                          .scale = {1240.0f, 30.0f},
                                                                          .rotationInRadians = 0.0f});
 
-                choiceRelations.AddInsertChildInstruction(button.Id);
+                choiceRelations.AddInsertChildInstruction(button);
             }
 
             choiceRelations.Commit();

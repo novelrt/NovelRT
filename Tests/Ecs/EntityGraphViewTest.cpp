@@ -25,25 +25,25 @@ public:
     ComponentCache& componentCache = systemScheduler.GetComponentCache();
     EntityCache& entityCache = systemScheduler.GetEntityCache();
     Catalogue* catalogue = nullptr;
-    EntityId parentId = 0;
-    EntityId childId = 0;
-    EntityId max = std::numeric_limits<EntityId>::max();
+    EntityHandle parentId = {.Id = 0ULL, .Generation = 0ULL};
+    EntityHandle childId = {.Id = 0ULL, .Generation = 0ULL};
+    EntityHandle max = {.Id = std::numeric_limits<EntityId>::max(), .Generation = 0ULL};
 
 protected:
     void SetUp() override
     {
         componentCache = ComponentCache(1);
-        componentCache.RegisterComponentType(LinkedEntityListNodeComponent{false}, "THROW_AWAY");
-        componentCache.RegisterComponentType(EntityGraphComponent{false}, "THROW_AWAY_AGAIN");
-        parentId = systemScheduler.GetEntityAllocator().Allocate().Id;
-        childId = systemScheduler.GetEntityAllocator().Allocate().Id;
+        componentCache.RegisterComponentType(LinkedEntityListNodeComponent{.IsValid = false}, "THROW_AWAY");
+        componentCache.RegisterComponentType(EntityGraphComponent{.isValid = false}, "THROW_AWAY_AGAIN");
+        parentId = systemScheduler.GetEntityAllocator().Allocate();
+        childId = systemScheduler.GetEntityAllocator().Allocate();
         entityCache = EntityCache(1);
         componentCache.GetComponentBuffer<EntityGraphComponent>().PushComponentUpdateInstruction(
-            0, parentId, EntityGraphComponent{true, max, childId});
+            0, parentId.Id, EntityGraphComponent{.isValid = true, .parent = max.Id, .childrenStartNode = childId.Id});
         componentCache.GetComponentBuffer<EntityGraphComponent>().PushComponentUpdateInstruction(
-            0, childId, EntityGraphComponent{true, parentId, max});
+            0, childId.Id, EntityGraphComponent{.isValid = true, .parent = parentId.Id, .childrenStartNode = max.Id});
         componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PushComponentUpdateInstruction(
-            0, childId, LinkedEntityListNodeComponent());
+            0, childId.Id, LinkedEntityListNodeComponent());
 
         componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
         catalogue = new Catalogue(0, systemScheduler);
@@ -64,7 +64,7 @@ TEST_F(EntityGraphViewTest, CanCreateEntityGraphView)
 
 TEST_F(EntityGraphViewTest, CanAddNewEntityAsChild)
 {
-    EntityId newChild = catalogue->CreateEntity().Id;
+    auto newChild = catalogue->CreateEntity();
 
     {
         EntityGraphView view(*catalogue, parentId,
@@ -108,7 +108,7 @@ TEST_F(EntityGraphViewTest, CanRemoveExistingChild)
 
 TEST_F(EntityGraphViewTest, CanAddAndRemoveChildren)
 {
-    EntityId newChild = catalogue->CreateEntity().Id;
+    auto newChild = catalogue->CreateEntity();
 
     {
         EntityGraphView view(*catalogue, parentId,
@@ -132,7 +132,7 @@ TEST_F(EntityGraphViewTest, CanAddAndRemoveChildren)
 
 TEST_F(EntityGraphViewTest, CanRemoveAndAddChildren)
 {
-    EntityId newChild = catalogue->CreateEntity().Id;
+    auto newChild = catalogue->CreateEntity();
 
     {
         EntityGraphView view(*catalogue, parentId,
