@@ -276,7 +276,13 @@ public:
 
         for (const auto& [entity, tree] : loadedTrees)
         {
-            if (activeTrees.HasComponent(entity))
+            if (activeTrees.HasComponent(entity) || !loadRequests.HasComponent(entity))
+            {
+                continue;
+            }
+
+            const auto& request = loadRequests.GetComponent(entity);
+            if (request.assetId != tree.assetId)
             {
                 continue;
             }
