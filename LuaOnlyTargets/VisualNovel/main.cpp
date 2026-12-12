@@ -276,7 +276,13 @@ public:
 
         for (const auto& [entity, tree] : loadedTrees)
         {
-            if (activeTrees.HasComponent(entity))
+            if (activeTrees.HasComponent(entity) || !loadRequests.HasComponent(entity))
+            {
+                continue;
+            }
+
+            const auto& request = loadRequests.GetComponent(entity);
+            if (request.assetId != tree.assetId)
             {
                 continue;
             }
@@ -366,8 +372,9 @@ int main()
                 std::make_shared<SceneManagementSystem>(resourceLoader, wndProvider)));
         });
 
+    builder.WithThreadCount(1);
     SystemScheduler scheduler = builder.Build();
-    StepTimer timer{};
+    StepTimer timer{60};
     Event<Timestamp, Timestamp::duration> TimerCallback{};
 
     TimerCallback += [&scheduler](auto now, auto delta) { scheduler.ExecuteIteration(now, delta); };
