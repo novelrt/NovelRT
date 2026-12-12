@@ -24,100 +24,36 @@ namespace NovelRT::Ecs
         class ConstIterator
         {
         private:
-            EntityId _currentEntityNode;
+            // I don't like these inlined initialisations but whatever - Matt J.
+            EntityId _currentEntityNode{};
             Components::LinkedEntityListNodeComponent _currentComponentNode;
-            Catalogue* _catalogue;
+            Catalogue* _catalogue{};
 
         public:
-            using value = EntityId;
-            using iterator_category = std::forward_iterator_tag;
+            using value_type = EntityId;
+            using iterator_category = std::bidirectional_iterator_tag;
+            using iterator_concept = std::bidirectional_iterator_tag;
             using difference_type = std::ptrdiff_t;
-            ConstIterator(EntityId currentEntityNode, Catalogue& catalogue) noexcept
-                : _currentEntityNode(currentEntityNode),
-                  _currentComponentNode(
-                      currentEntityNode != std::numeric_limits<EntityId>::max()
-                          ? catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>().GetComponentUnsafe(
-                                currentEntityNode)
-                          : catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>()
-                                .GetDeleteInstructionState()),
-                  _catalogue(&catalogue)
-            {
-            }
+            ConstIterator(EntityId currentEntityNode, Catalogue& catalogue) noexcept;
+            ConstIterator() noexcept = default;
 
-            inline value operator*() const noexcept
-            {
-                return _currentEntityNode;
-            }
+            value_type operator*() const noexcept;
 
-            inline ConstIterator& operator++() noexcept
-            {
-                _currentEntityNode = _currentComponentNode.next;
+            ConstIterator& operator++() noexcept;
 
-                if (_currentEntityNode == std::numeric_limits<EntityId>::max())
-                {
-                    _currentComponentNode = _catalogue->GetComponentView<Components::LinkedEntityListNodeComponent>()
-                                                .GetDeleteInstructionState();
-                }
-                else
-                {
-                    _currentComponentNode =
-                        _catalogue->GetComponentView<Components::LinkedEntityListNodeComponent>().GetComponentUnsafe(
-                            _currentEntityNode);
-                }
+            ConstIterator& operator--() noexcept;
 
-                return *this;
-            }
+            ConstIterator operator--(int) noexcept;
 
-            inline ConstIterator& operator--() noexcept
-            {
-                _currentEntityNode = _currentComponentNode.previous;
+            ConstIterator operator++(int) noexcept;
 
-                if (_currentEntityNode == std::numeric_limits<EntityId>::max())
-                {
-                    _currentComponentNode = _catalogue->GetComponentView<Components::LinkedEntityListNodeComponent>()
-                                                .GetDeleteInstructionState();
-                }
-                else
-                {
-                    _currentComponentNode =
-                        _catalogue->GetComponentView<Components::LinkedEntityListNodeComponent>().GetComponentUnsafe(
-                            _currentEntityNode);
-                }
+            [[nodiscard]] EntityId GetCurrentEntityNode() const noexcept;
 
-                return *this;
-            }
+            [[nodiscard]] Components::LinkedEntityListNodeComponent GetListNode() const noexcept;
 
-            inline ConstIterator& operator--(int) noexcept
-            {
-                this->operator--();
-                return *this;
-            }
+            [[nodiscard]] bool operator==(const ConstIterator& other) const noexcept;
 
-            inline ConstIterator& operator++(int) noexcept
-            {
-                this->operator++();
-                return *this;
-            }
-
-            [[nodiscard]] inline EntityId GetCurrentEntityNode() const noexcept
-            {
-                return _currentEntityNode;
-            }
-
-            [[nodiscard]] inline Components::LinkedEntityListNodeComponent GetListNode() const noexcept
-            {
-                return _currentComponentNode;
-            }
-
-            [[nodiscard]] inline bool operator==(const ConstIterator& other) const noexcept
-            {
-                return _currentEntityNode == other._currentEntityNode;
-            }
-
-            [[nodiscard]] inline bool operator!=(const ConstIterator& other) const noexcept
-            {
-                return !(*this == other);
-            }
+            [[nodiscard]] bool operator!=(const ConstIterator& other) const noexcept;
         };
 
     private:
@@ -143,6 +79,8 @@ namespace NovelRT::Ecs
             EntityId& existingPreviousNode);
 
     public:
+        LinkedEntityListView(const LinkedEntityListView&) = delete;
+        LinkedEntityListView& operator=(const LinkedEntityListView&) = delete;
         LinkedEntityListView(EntityId node, Catalogue& catalogue) noexcept;
 
         LinkedEntityListView(LinkedEntityListView&& other) noexcept = default;
@@ -150,131 +88,38 @@ namespace NovelRT::Ecs
 
         ~LinkedEntityListView();
 
-        [[nodiscard]] inline ConstIterator begin() const noexcept
-        {
-            return ConstIterator(_begin, *_catalogue);
-        }
+        // NOLINTNEXTLINE - stdlib compatibility
+        [[nodiscard]] ConstIterator begin() const noexcept;
 
-        [[nodiscard]] inline ConstIterator end() const noexcept
-        {
-            return ConstIterator(_end, *_catalogue);
-        }
+        // NOLINTNEXTLINE - stdlib compatibility
+        [[nodiscard]] ConstIterator end() const noexcept;
 
-        [[nodiscard]] inline EntityId operator[](size_t index) const noexcept
-        {
-            auto it = begin();
-            for (size_t i = 0; i < index; i++)
-            {
-                it++;
-            }
+        [[nodiscard]] EntityId operator[](size_t index) const noexcept;
 
-            return it.GetCurrentEntityNode();
-        }
+        [[nodiscard]] bool ContainsNode(EntityId target) const noexcept;
 
-        [[nodiscard]] inline bool ContainsNode(EntityId target) const noexcept
-        {
-            for (auto&& node : *this)
-            {
-                if (node == target)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        [[nodiscard]] inline size_t GetLength() const noexcept
-        {
-            size_t returnCount = 0;
-
-            for (auto&& item : *this)
-            {
-                unused(item);
-                returnCount++;
-            }
-
-            return returnCount;
-        }
+        [[nodiscard]] size_t GetLength() const noexcept;
 
         void AddInsertBeforeIndexInstruction(size_t index, EntityId newNode);
         void AddInsertAfterIndexInstruction(size_t index, EntityId newNode);
 
-        [[nodiscard]] inline bool TryGetComposedDiffInstruction(
+        [[nodiscard]] bool TryGetComposedDiffInstruction(
             EntityId node,
-            Components::LinkedEntityListNodeComponent& outNodeComponent) const noexcept
-        {
-            if (_changes.ContainsKey(node))
-            {
-                outNodeComponent = _changes[node];
-                return true;
-            }
+            Components::LinkedEntityListNodeComponent& outNodeComponent) const noexcept;
 
-            return false;
-        }
+        [[nodiscard]] bool TryGetComposedDiffInstructionAtBeginning(
+            Components::LinkedEntityListNodeComponent& outNodeComponent) const noexcept;
 
-        [[nodiscard]] inline bool TryGetComposedDiffInstructionAtBeginning(
-            Components::LinkedEntityListNodeComponent& outNodeComponent) const noexcept
-        {
-            if (_newBeginPostDiff.has_value())
-            {
-                outNodeComponent = _changes[_newBeginPostDiff.value()];
-                return true;
-            }
+        [[nodiscard]] bool TryGetComposedDiffInstructionAtEnd(
+            Components::LinkedEntityListNodeComponent& outNodeComponent) const noexcept;
 
-            return false;
-        }
+        [[nodiscard]] bool TryGetNewNodeAtBeginning(EntityId& outEntityId) const noexcept;
 
-        [[nodiscard]] inline bool TryGetComposedDiffInstructionAtEnd(
-            Components::LinkedEntityListNodeComponent& outNodeComponent) const noexcept
-        {
-            if (_newTailPostDiff.has_value())
-            {
-                outNodeComponent = _changes[_newTailPostDiff.value()];
-                return true;
-            }
+        [[nodiscard]] bool TryGetNewNodeAtEnd(EntityId& outEntityId) const noexcept;
 
-            return false;
-        }
+        [[nodiscard]] EntityId GetOriginalBeginning() const noexcept;
 
-        [[nodiscard]] inline bool TryGetNewNodeAtBeginning(EntityId& outEntityId) const noexcept
-        {
-            if (_newBeginPostDiff.has_value())
-            {
-                outEntityId = _newBeginPostDiff.value();
-                return true;
-            }
-
-            return false;
-        }
-
-        [[nodiscard]] inline bool TryGetNewNodeAtEnd(EntityId& outEntityId) const noexcept
-        {
-            if (_newTailPostDiff.has_value())
-            {
-                outEntityId = _newTailPostDiff.value();
-                return true;
-            }
-
-            return false;
-        }
-
-        [[nodiscard]] inline EntityId GetOriginalBeginning() const noexcept
-        {
-            return _begin;
-        }
-
-        [[nodiscard]] inline EntityId GetOriginalEnd() const noexcept
-        {
-            if (_tail == std::numeric_limits<EntityId>::max())
-            {
-                return _begin;
-            }
-            else
-            {
-                return _end;
-            }
-        }
+        [[nodiscard]] EntityId GetOriginalEnd() const noexcept;
 
         void AddInsertAtBackInstruction(EntityId newNode);
         void AddInsertAtFrontInstruction(EntityId newNode);

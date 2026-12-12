@@ -596,3 +596,30 @@ TEST_F(LinkedEntityListViewTest, CanMakeLongerListThenRemoveEntryAndGetValidShor
 
     );
 }
+
+TEST_F(LinkedEntityListViewTest, BidirectionalIteratorTraversesFromEnd)
+{
+    const auto second = catalogue->CreateEntity().Id;
+    const auto third = catalogue->CreateEntity().Id;
+
+    {
+        LinkedEntityListView view(rootListId, *catalogue);
+        view.AddInsertAtBackInstruction(second);
+        view.AddInsertAtBackInstruction(third);
+    }
+
+    componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PrepComponentBufferForFrame({});
+    delete catalogue;
+    catalogue = new Catalogue(0, systemScheduler);
+
+    LinkedEntityListView view(second, *catalogue);
+    auto it = view.end();
+
+    EXPECT_EQ(*--it, third);
+    EXPECT_EQ(*it--, third);
+    EXPECT_EQ(*it, second);
+    EXPECT_EQ(*--it, rootListId);
+    EXPECT_EQ(it, view.begin());
+    EXPECT_EQ(*it++, rootListId);
+    EXPECT_EQ(*it, second);
+}

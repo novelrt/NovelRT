@@ -12,6 +12,9 @@
 #include <NovelRT/Exceptions/KeyNotFoundException.hpp>
 #include <NovelRT/Utilities/Macros.hpp>
 
+#include <algorithm>
+#include <limits>
+
 namespace NovelRT::Ecs
 {
     EntityId& LinkedEntityListView::UpdateExistingChangesForAddBeforeOperation(
@@ -22,7 +25,7 @@ namespace NovelRT::Ecs
     {
         auto nextDiffInstruction = _changes[existingNextNode];
 
-        while (nextDiffInstruction == nodeView.GetDeleteInstructionState() || nextIt != begin())
+        while (nextIt != begin() && nextDiffInstruction == nodeView.GetDeleteInstructionState())
         {
             nextIt--;
             existingNextNode = nextIt.GetCurrentEntityNode();
@@ -53,13 +56,14 @@ namespace NovelRT::Ecs
         while (existingPreviousNode != finalDiffInstructionForNext.previous && previousIt != end())
         {
             previousIt++;
+            existingPreviousNode = previousIt.GetCurrentEntityNode();
         }
 
         if (_changes.ContainsKey(existingPreviousNode))
         {
             auto previousDiffInstruction = _changes[existingPreviousNode];
 
-            while (previousDiffInstruction == nodeView.GetDeleteInstructionState() || previousIt != end())
+            while (previousIt != end() && previousDiffInstruction == nodeView.GetDeleteInstructionState())
             {
                 previousIt++;
                 existingPreviousNode = previousIt.GetCurrentEntityNode();
@@ -129,8 +133,9 @@ namespace NovelRT::Ecs
 
         _changes.Insert(newNode,
                         Components::LinkedEntityListNodeComponent{
-                            true, hasPrevious ? existingNextNode : EntityId(std::numeric_limits<EntityId>::max()),
-                            hasNext ? existingNextNode : EntityId(std::numeric_limits<EntityId>::max())});
+                            .IsValid = true,
+                            .previous = hasPrevious ? existingNextNode : EntityId(std::numeric_limits<EntityId>::max()),
+                            .next = hasNext ? existingNextNode : EntityId(std::numeric_limits<EntityId>::max())});
         return existingNextNode;
     }
 
@@ -142,9 +147,9 @@ namespace NovelRT::Ecs
     {
         auto previousDiffInstruction = _changes[existingPreviousNode];
 
-        while (previousDiffInstruction == nodeView.GetDeleteInstructionState() || previousIt != begin())
+        while (previousIt != begin() && previousDiffInstruction == nodeView.GetDeleteInstructionState())
         {
-            previousIt--;
+            --previousIt;
             existingPreviousNode = previousIt.GetCurrentEntityNode();
 
             if (_changes.ContainsKey(existingPreviousNode))
@@ -170,18 +175,19 @@ namespace NovelRT::Ecs
         auto nextIt = begin();
         EntityId existingNextNode = nextIt.GetCurrentEntityNode();
 
-        while (existingNextNode != finalDiffInstructionForPrevious.next && nextIt != end())
+        while (nextIt != end() && existingNextNode != finalDiffInstructionForPrevious.next)
         {
-            nextIt++;
+            ++nextIt;
+            existingNextNode = nextIt.GetCurrentEntityNode();
         }
 
         if (_changes.ContainsKey(existingNextNode))
         {
             auto nextDiffInstruction = _changes[existingNextNode];
 
-            while (nextDiffInstruction == nodeView.GetDeleteInstructionState() || nextIt != end())
+            while (nextIt != end() && nextDiffInstruction == nodeView.GetDeleteInstructionState())
             {
-                nextIt++;
+                ++nextIt;
                 existingNextNode = nextIt.GetCurrentEntityNode();
 
                 if (_changes.ContainsKey(existingNextNode))
@@ -247,10 +253,13 @@ namespace NovelRT::Ecs
             }
         }
 
-        _changes.Insert(newNode,
-                        Components::LinkedEntityListNodeComponent{
-                            true, hasPrevious ? existingPreviousNode : EntityId(std::numeric_limits<EntityId>::max()),
-                            hasNext ? existingNextNode : EntityId(std::numeric_limits<EntityId>::max())});
+        _changes.Insert(
+            newNode,
+            Components::LinkedEntityListNodeComponent{
+                .IsValid = true,
+                .previous = hasPrevious ? existingPreviousNode : EntityId(std::numeric_limits<EntityId>::max()),
+                .next = hasNext ? existingNextNode : EntityId(std::numeric_limits<EntityId>::max())});
+
         return existingPreviousNode;
     }
 
@@ -277,9 +286,10 @@ namespace NovelRT::Ecs
                 currentBeginComponent = view.GetComponentUnsafe(_begin);
             }
 
-            currentBeginComponent = view.GetComponentUnsafe(node);
+            currentBeginComponent = view.GetComponentUnsafe(_begin);
             if (currentBeginComponent.next != std::numeric_limits<EntityId>::max())
             {
+                _tail = currentBeginComponent.next;
                 auto currentEndComponent = view.GetComponentUnsafe(currentBeginComponent.next);
 
                 while (currentEndComponent.next != std::numeric_limits<EntityId>::max())
@@ -297,6 +307,60 @@ namespace NovelRT::Ecs
         {
             Commit();
         }
+    }
+
+    [[nodiscard]] LinkedEntityListView::ConstIterator LinkedEntityListView::begin() const noexcept
+    {
+        return {_begin, *_catalogue};
+    }
+
+    [[nodiscard]] LinkedEntityListView::ConstIterator LinkedEntityListView::end() const noexcept
+    {
+        auto iterator = ConstIterator{_tail == _end ? _begin : _tail, *_catalogue};
+
+        if (iterator.GetCurrentEntityNode() != _end)
+        {
+            ++iterator;
+        }
+
+        return iterator;
+    }
+
+    [[nodiscard]] EntityId LinkedEntityListView::operator[](size_t index) const noexcept
+    {
+        auto it = begin();
+        for (size_t i = 0; i < index; i++)
+        {
+            it++;
+        }
+
+        return it.GetCurrentEntityNode();
+    }
+
+    [[nodiscard]] bool LinkedEntityListView::ContainsNode(EntityId target) const noexcept
+    {
+
+        static_assert(std::ranges::range<decltype(*this)>);
+        static_assert(std::ranges::bidirectional_range<decltype(*this)>);
+        using Iterator = decltype(begin());
+
+        static_assert(std::input_or_output_iterator<Iterator>);
+        static_assert(std::indirectly_readable<Iterator>);
+        static_assert(std::bidirectional_iterator<Iterator>);
+        return std::ranges::any_of(*this, [&](auto&& node) { return node == target; });
+    }
+
+    [[nodiscard]] size_t LinkedEntityListView::GetLength() const noexcept
+    {
+        size_t returnCount = 0;
+
+        for (auto&& item : *this)
+        {
+            unused(item);
+            returnCount++;
+        }
+
+        return returnCount;
     }
 
     void LinkedEntityListView::AddInsertBeforeIndexInstruction(size_t index, EntityId newNode)
@@ -323,26 +387,27 @@ namespace NovelRT::Ecs
         }
         else
         {
-            auto max = std::numeric_limits<EntityId>::max();
+            constexpr auto max = std::numeric_limits<EntityId>::max();
+
             auto nextNodeComponent = nextIt.GetListNode();
             auto nextEntityId = nextIt.GetCurrentEntityNode();
-            nextIt--;
-            auto previousNodeComponent = nextIt.GetListNode();
-            auto previousEntityId = nextIt.GetCurrentEntityNode();
+            auto previousEntityId = nextNodeComponent.previous;
 
-            Components::LinkedEntityListNodeComponent newInstruction{true, previousEntityId, nextEntityId};
+            Components::LinkedEntityListNodeComponent newInstruction{
+                .IsValid = true, .previous = previousEntityId, .next = nextEntityId};
+
             _changes.Insert(newNode, newInstruction);
-
-            previousNodeComponent.next = newNode;
-            nextNodeComponent.previous = newNode;
 
             if (previousEntityId != max)
             {
+                auto previousNodeComponent = nodeView.GetComponentUnsafe(previousEntityId);
+                previousNodeComponent.next = newNode;
                 _changes.Insert(previousEntityId, previousNodeComponent);
             }
 
             if (nextEntityId != max)
             {
+                nextNodeComponent.previous = newNode;
                 _changes.Insert(nextEntityId, nextNodeComponent);
             }
         }
@@ -384,7 +449,8 @@ namespace NovelRT::Ecs
             auto nextNodeComponent = previousIt.GetListNode();
             auto nextEntityId = previousIt.GetCurrentEntityNode();
 
-            Components::LinkedEntityListNodeComponent newInstruction{true, previousEntityId, nextEntityId};
+            Components::LinkedEntityListNodeComponent newInstruction{
+                .IsValid = true, .previous = previousEntityId, .next = nextEntityId};
             _changes.Insert(newNode, newInstruction);
 
             previousNodeComponent.next = newNode;
@@ -406,12 +472,81 @@ namespace NovelRT::Ecs
             _newTailPostDiff = newNode;
         }
     }
+    [[nodiscard]] bool LinkedEntityListView::TryGetComposedDiffInstruction(
+        EntityId node,
+        Components::LinkedEntityListNodeComponent& outNodeComponent) const noexcept
+    {
+        if (_changes.ContainsKey(node))
+        {
+            outNodeComponent = _changes[node];
+            return true;
+        }
+
+        return false;
+    }
+    [[nodiscard]] bool LinkedEntityListView::TryGetComposedDiffInstructionAtBeginning(
+        Components::LinkedEntityListNodeComponent& outNodeComponent) const noexcept
+    {
+        if (_newBeginPostDiff.has_value())
+        {
+            outNodeComponent = _changes[_newBeginPostDiff.value()];
+            return true;
+        }
+
+        return false;
+    }
+    [[nodiscard]] bool LinkedEntityListView::TryGetComposedDiffInstructionAtEnd(
+        Components::LinkedEntityListNodeComponent& outNodeComponent) const noexcept
+    {
+        if (_newTailPostDiff.has_value() && _newTailPostDiff.value() != std::numeric_limits<EntityId>::max())
+        {
+            outNodeComponent = _changes[_newTailPostDiff.value()];
+            return true;
+        }
+
+        return false;
+    }
+    [[nodiscard]] bool LinkedEntityListView::TryGetNewNodeAtBeginning(EntityId& outEntityId) const noexcept
+    {
+        if (_newBeginPostDiff.has_value())
+        {
+            outEntityId = _newBeginPostDiff.value();
+            return true;
+        }
+
+        return false;
+    }
+    [[nodiscard]] bool LinkedEntityListView::TryGetNewNodeAtEnd(EntityId& outEntityId) const noexcept
+    {
+        if (_newTailPostDiff.has_value())
+        {
+            outEntityId = _newTailPostDiff.value();
+            return true;
+        }
+
+        return false;
+    }
+    [[nodiscard]] EntityId LinkedEntityListView::GetOriginalBeginning() const noexcept
+    {
+        return _begin;
+    }
+    [[nodiscard]] EntityId LinkedEntityListView::GetOriginalEnd() const noexcept
+    {
+        if (_tail == std::numeric_limits<EntityId>::max())
+        {
+            return _begin;
+        }
+        else
+        {
+            return _tail;
+        }
+    }
 
     void LinkedEntityListView::AddInsertAtBackInstruction(EntityId newNode)
     {
         auto nodeView = _catalogue->GetComponentView<Components::LinkedEntityListNodeComponent>();
 
-        if (_newTailPostDiff.has_value())
+        if (_newTailPostDiff.has_value() && _newTailPostDiff.value() != std::numeric_limits<EntityId>::max())
         {
             auto& tailDiffComponent = _changes[_newTailPostDiff.value()];
             tailDiffComponent.next = newNode;
@@ -424,14 +559,19 @@ namespace NovelRT::Ecs
         {
             EntityId finalPrevious = 0;
 
-            if (_tail != std::numeric_limits<EntityId>::max())
+            if (_newTailPostDiff.has_value() && _newTailPostDiff.value() == std::numeric_limits<EntityId>::max())
+            {
+                finalPrevious = std::numeric_limits<EntityId>::max();
+                _newBeginPostDiff = newNode;
+            }
+            else if (_tail != std::numeric_limits<EntityId>::max())
             {
                 auto last = nodeView.GetComponentUnsafe(_tail);
                 last.next = newNode;
                 _changes.Insert(_tail, last);
                 finalPrevious = _tail;
             }
-            else if (_newBeginPostDiff.has_value())
+            else if (_newBeginPostDiff.has_value() && _newBeginPostDiff.value() != std::numeric_limits<EntityId>::max())
             {
                 auto& newBeginComponent = _changes[_newBeginPostDiff.value()];
                 newBeginComponent.next = newNode;
@@ -460,8 +600,9 @@ namespace NovelRT::Ecs
             }
 
             _newTailPostDiff = newNode;
-            _changes.Insert(newNode, Components::LinkedEntityListNodeComponent{true, finalPrevious,
-                                                                               std::numeric_limits<EntityId>::max()});
+            _changes.Insert(
+                newNode, Components::LinkedEntityListNodeComponent{
+                             .IsValid = true, .previous = finalPrevious, .next = std::numeric_limits<EntityId>::max()});
         }
     }
 
@@ -469,7 +610,7 @@ namespace NovelRT::Ecs
     {
         auto nodeView = _catalogue->GetComponentView<Components::LinkedEntityListNodeComponent>();
 
-        if (_newBeginPostDiff.has_value())
+        if (_newBeginPostDiff.has_value() && _newBeginPostDiff.value() != std::numeric_limits<EntityId>::max())
         {
             auto& beginDiffComponent = _changes[_newBeginPostDiff.value()];
             beginDiffComponent.previous = newNode;
@@ -482,13 +623,7 @@ namespace NovelRT::Ecs
         {
             EntityId finalNext = 0;
 
-            if (_newBeginPostDiff.has_value())
-            {
-                auto& begin = _changes[_newBeginPostDiff.value()];
-                begin.previous = newNode;
-                finalNext = _newBeginPostDiff.value();
-            }
-            else if (_changes.ContainsKey(_begin))
+            if (_changes.ContainsKey(_begin))
             {
                 auto& beginComponent = _changes[_begin];
 
@@ -512,148 +647,87 @@ namespace NovelRT::Ecs
             }
 
             _newBeginPostDiff = newNode;
-            _changes.Insert(newNode, Components::LinkedEntityListNodeComponent{
-                                         true, std::numeric_limits<EntityId>::max(), finalNext});
+            if (finalNext == std::numeric_limits<EntityId>::max())
+            {
+                _newTailPostDiff = newNode;
+            }
+            _changes.Insert(newNode,
+                            Components::LinkedEntityListNodeComponent{
+                                .IsValid = true, .previous = std::numeric_limits<EntityId>::max(), .next = finalNext});
         }
     }
 
     void LinkedEntityListView::AddRemoveNodeInstruction(EntityId nodeToRemove)
     {
-        auto nodeView = _catalogue->GetComponentView<Components::LinkedEntityListNodeComponent>();
+        using Node = Components::LinkedEntityListNodeComponent;
 
-        if (_changes.ContainsKey(nodeToRemove))
+        constexpr auto invalid = std::numeric_limits<EntityId>::max();
+
+        auto nodeView = _catalogue->GetComponentView<Node>();
+        const auto deletionState = nodeView.GetDeleteInstructionState();
+
+        auto getNode = [&](EntityId id) -> Node
         {
-            auto& component = _changes[nodeToRemove];
-            std::optional<std::reference_wrapper<Components::LinkedEntityListNodeComponent>> previous;
-            std::optional<std::reference_wrapper<Components::LinkedEntityListNodeComponent>> next;
-
-            if (component.previous != std::numeric_limits<EntityId>::max() && _changes.ContainsKey(component.previous))
+            if (_changes.ContainsKey(id))
             {
-                previous = _changes[component.previous];
+                return _changes[id];
             }
 
-            if (component.next != std::numeric_limits<EntityId>::max() && _changes.ContainsKey(component.next))
-            {
-                next = _changes[component.next];
-            }
+            return nodeView.GetComponentUnsafe(id);
+        };
 
-            if (previous.has_value())
-            {
-                previous.value().get().next = component.next;
-            }
-            else if (component.previous != std::numeric_limits<EntityId>::max())
-            {
-                auto previousComponent = nodeView.GetComponentUnsafe(component.previous);
-                _changes.Insert(component.previous, Components::LinkedEntityListNodeComponent{
-                                                        true, previousComponent.previous, component.next});
-            }
-
-            if (next.has_value())
-            {
-                next.value().get().previous = component.previous;
-            }
-            else if (component.next != std::numeric_limits<EntityId>::max())
-            {
-                auto nextComponent = nodeView.GetComponentUnsafe(component.next);
-                _changes.Insert(component.next, Components::LinkedEntityListNodeComponent{true, component.previous,
-                                                                                          nextComponent.next});
-            }
-
-            if (_newBeginPostDiff.has_value() && _newBeginPostDiff.value() == nodeToRemove)
-            {
-                _newBeginPostDiff = component.next;
-            }
-
-            if (_newTailPostDiff.has_value() && _newTailPostDiff.value() == nodeToRemove)
-            {
-                _newTailPostDiff = component.previous;
-            }
-
-            if (!_newBeginPostDiff.has_value() && nodeToRemove == _begin)
-            {
-                if (component.next == std::numeric_limits<EntityId>::max() && _newTailPostDiff.has_value())
-                {
-                    _newBeginPostDiff = _newTailPostDiff;
-                }
-                else
-                {
-                    EntityId nextBeginCandidate = component.next;
-                    EntityId currentBeginCandidate = 0;
-                    while (nextBeginCandidate != std::numeric_limits<EntityId>::max())
-                    {
-                        currentBeginCandidate = nextBeginCandidate;
-                        Components::LinkedEntityListNodeComponent testComponent{};
-                        if (_changes.ContainsKey(currentBeginCandidate))
-                        {
-                            testComponent = _changes[currentBeginCandidate];
-                        }
-                        else
-                        {
-                            unused(nodeView.TryGetComponent(currentBeginCandidate, testComponent));
-                        }
-                        nextBeginCandidate = testComponent.next;
-                    }
-
-                    _newBeginPostDiff = currentBeginCandidate;
-                }
-            }
-
-            component = nodeView.GetDeleteInstructionState();
-        }
-        else if (nodeView.HasComponent(nodeToRemove) && ContainsNode(nodeToRemove))
+        auto setNode = [&](EntityId id, const Node& component)
         {
-            auto component = nodeView.GetComponent(nodeToRemove);
-            std::optional<std::reference_wrapper<Components::LinkedEntityListNodeComponent>> previous;
-            std::optional<std::reference_wrapper<Components::LinkedEntityListNodeComponent>> next;
+            if (_changes.ContainsKey(id))
+            {
+                _changes[id] = component;
+            }
+            else
+            {
+                _changes.Insert(id, component);
+            }
+        };
 
-            if (component.previous != std::numeric_limits<EntityId>::max() && _changes.ContainsKey(component.previous))
-            {
-                previous = _changes[component.previous];
-            }
-
-            if (component.next != std::numeric_limits<EntityId>::max() && _changes.ContainsKey(component.next))
-            {
-                next = _changes[component.next];
-            }
-
-            if (previous.has_value())
-            {
-                previous.value().get().next = component.next;
-            }
-            else if (component.previous != std::numeric_limits<EntityId>::max())
-            {
-                auto previousComponent = nodeView.GetComponentUnsafe(component.previous);
-                _changes.Insert(component.previous, Components::LinkedEntityListNodeComponent{
-                                                        true, previousComponent.previous, component.next});
-            }
-
-            if (next.has_value())
-            {
-                next.value().get().previous = component.previous;
-            }
-            else if (component.next != std::numeric_limits<EntityId>::max())
-            {
-                auto nextComponent = nodeView.GetComponentUnsafe(component.next);
-                _changes.Insert(component.next, Components::LinkedEntityListNodeComponent{true, component.previous,
-                                                                                          nextComponent.next});
-            }
-
-            if (_newBeginPostDiff.has_value() && _newBeginPostDiff.value() == nodeToRemove)
-            {
-                _newBeginPostDiff = component.next;
-            }
-
-            if (_newTailPostDiff.has_value() && _newTailPostDiff.value() == nodeToRemove)
-            {
-                _newTailPostDiff = component.previous;
-            }
-
-            _changes.Insert(nodeToRemove, nodeView.GetDeleteInstructionState());
-        }
-        else
+        if (!_changes.ContainsKey(nodeToRemove) &&
+            (!nodeView.HasComponent(nodeToRemove) || !ContainsNode(nodeToRemove)))
         {
             throw Exceptions::KeyNotFoundException();
         }
+
+        const auto component = getNode(nodeToRemove);
+
+        if (component == deletionState)
+        {
+            throw Exceptions::KeyNotFoundException();
+        }
+
+        if (component.previous != invalid)
+        {
+            auto previous = getNode(component.previous);
+            previous.next = component.next;
+
+            setNode(component.previous, previous);
+        }
+
+        if (component.next != invalid)
+        {
+            auto next = getNode(component.next);
+            next.previous = component.previous;
+
+            setNode(component.next, next);
+        }
+
+        if (nodeToRemove == _newBeginPostDiff.value_or(_begin))
+        {
+            _newBeginPostDiff = component.next;
+        }
+
+        if (nodeToRemove == _newTailPostDiff.value_or(_tail == invalid ? _begin : _tail))
+        {
+            _newTailPostDiff = component.previous;
+        }
+
+        setNode(nodeToRemove, deletionState);
     }
 
     void LinkedEntityListView::ClearAndAddRemoveNodeInstructionForAll()
@@ -677,5 +751,101 @@ namespace NovelRT::Ecs
         {
             nodeView.PushComponentUpdateInstruction(entity, diffInstruction);
         }
+    }
+
+    LinkedEntityListView::ConstIterator::ConstIterator(EntityId currentEntityNode, Catalogue& catalogue) noexcept
+        : _currentEntityNode(currentEntityNode),
+          _currentComponentNode(
+              currentEntityNode != std::numeric_limits<EntityId>::max()
+                  ? catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>().GetComponentUnsafe(
+                        currentEntityNode)
+                  : catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>()
+                        .GetDeleteInstructionState()),
+          _catalogue(&catalogue)
+    {
+    }
+
+    LinkedEntityListView::ConstIterator::value_type LinkedEntityListView::ConstIterator::operator*() const noexcept
+    {
+        return _currentEntityNode;
+    }
+
+    LinkedEntityListView::ConstIterator& LinkedEntityListView::ConstIterator::operator++() noexcept
+    {
+        constexpr auto invalid = std::numeric_limits<EntityId>::max();
+
+        // we want this because of the bidirectional policy support that we sort-of-used-to-support-but-didnt-officially
+        // so I figured we should do it properly. - Matt J.
+        assert_message(_currentEntityNode != invalid, "Cannot increment a non-incrementable iterator");
+
+        auto nextLocal = _currentComponentNode.next;
+
+        if (nextLocal == invalid)
+        {
+            _currentComponentNode.previous = _currentEntityNode;
+            _currentComponentNode.next = invalid;
+            _currentEntityNode = invalid;
+        }
+        else
+        {
+            _currentEntityNode = nextLocal;
+
+            _currentComponentNode =
+                _catalogue->GetComponentView<Components::LinkedEntityListNodeComponent>().GetComponentUnsafe(
+                    _currentEntityNode);
+        }
+
+        return *this;
+    }
+
+    LinkedEntityListView::ConstIterator& LinkedEntityListView::ConstIterator::operator--() noexcept
+    {
+        constexpr auto invalid = std::numeric_limits<EntityId>::max();
+        auto previousLocal = _currentComponentNode.previous;
+
+        assert_message(previousLocal != invalid, "Cannot decrement a non-decrementable iterator");
+
+        _currentEntityNode = previousLocal;
+
+        _currentComponentNode =
+            _catalogue->GetComponentView<Components::LinkedEntityListNodeComponent>().GetComponentUnsafe(
+                _currentEntityNode);
+
+        return *this;
+    }
+
+    LinkedEntityListView::ConstIterator LinkedEntityListView::ConstIterator::operator--(int) noexcept
+    {
+        auto original = *this;
+        this->operator--();
+        return original;
+    }
+
+    LinkedEntityListView::ConstIterator LinkedEntityListView::ConstIterator::operator++(int) noexcept
+    {
+        auto original = *this;
+        this->operator++();
+        return original;
+    }
+
+    [[nodiscard]] EntityId LinkedEntityListView::ConstIterator::GetCurrentEntityNode() const noexcept
+    {
+        return _currentEntityNode;
+    }
+
+    [[nodiscard]] Components::LinkedEntityListNodeComponent LinkedEntityListView::ConstIterator::GetListNode()
+        const noexcept
+    {
+        return _currentComponentNode;
+    }
+
+    [[nodiscard]] bool LinkedEntityListView::ConstIterator::operator==(const ConstIterator& other) const noexcept
+    {
+        return _currentEntityNode == other._currentEntityNode;
+    }
+
+    [[nodiscard]] bool LinkedEntityListView::ConstIterator::operator!=(const ConstIterator& other) const noexcept
+    {
+        return !(*this == other);
     }
 }
