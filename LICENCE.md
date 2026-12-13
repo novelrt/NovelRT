@@ -1,4 +1,4 @@
-NovelRT License
+NovelRT Licence
 ===============
 
 MIT Licence

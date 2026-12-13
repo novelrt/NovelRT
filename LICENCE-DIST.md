@@ -2,7 +2,7 @@ Third-Party Licences
 ===============
 
 
-## NovelRT licence
+## NovelRT Licence
 
 MIT Licence
 
