@@ -185,7 +185,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise sum of this GeoMatrix4x4F and another GeoMatrix4x4F.
          *
          * @details
-         * An example of a matrix that would be constructed from an entrywise sum: \f{align*}{
+         * An example of a matrix that would be constructed from an entrywise sum: \f[\begin{aligned}
          *      \begin{bmatrix}
          *      1 & 7 & 6 & 5\\
          *      2 & 1 & 4 & 3\\
@@ -213,7 +213,7 @@ namespace NovelRT::Maths
          *      11 & 8 & 3 & 4\\
          *      10 & 13 & 13 & 9
          *      \end{bmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -232,7 +232,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise difference of this GeoMatrix4x4F and another GeoMatrix4x4F.
          *
          * @details
-         * An example of a matrix that would be constructed from an entrywise difference: \f{align*}{
+         * An example of a matrix that would be constructed from an entrywise difference: \f[\begin{aligned}
          *      \begin{bmatrix}
          *      1 & 7 & 6 & 5\\
          *      2 & 1 & 4 & 3\\
@@ -260,7 +260,7 @@ namespace NovelRT::Maths
          *      -5 & 2 & -1 & 0\\
          *      -2 & -1 & 1 & -7
          *      \end{bmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -279,7 +279,7 @@ namespace NovelRT::Maths
          * @brief Calculates the product of this GeoMatrix4x4F and another GeoMatrix4x4F.
          *
          * @details
-         * An example of a matrix that would be constructed from multiplying two matrices: \f{align*}{
+         * An example of a matrix that would be constructed from multiplying two matrices: \f[\begin{aligned}
          *      \begin{bmatrix}
          *      4 & 7 & 2 & 5\\
          *      5 & 1 & 8 & 4\\
@@ -307,7 +307,7 @@ namespace NovelRT::Maths
          *      57 & 43 & 60 & 53\\
          *      108 & 62 & 76 & 66
          *      \end{bmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -327,7 +327,7 @@ namespace NovelRT::Maths
          * instance with the result.
          *
          * @details
-         * An example of a matrix that would be constructed from an entrywise sum: \f{align*}{
+         * An example of a matrix that would be constructed from an entrywise sum: \f[\begin{aligned}
          *      \begin{bmatrix}
          *      1 & 7 & 6 & 5\\
          *      2 & 1 & 4 & 3\\
@@ -355,7 +355,7 @@ namespace NovelRT::Maths
          *      11 & 8 & 3 & 4\\
          *      10 & 13 & 13 & 9
          *      \end{bmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other matrix whose components get added together with this matrix.
          * @return This matrix where the components consist of the entrywise sum of this GeoMatrix4x4F and another
@@ -372,7 +372,7 @@ namespace NovelRT::Maths
          * this instance with the result.
          *
          * @details
-         * An example of a matrix that would be constructed from an entrywise difference: \f{align*}{
+         * An example of a matrix that would be constructed from an entrywise difference: \f[\begin{aligned}
          *      \begin{bmatrix}
          *      1 & 7 & 6 & 5\\
          *      2 & 1 & 4 & 3\\
@@ -400,7 +400,7 @@ namespace NovelRT::Maths
          *      -5 & 2 & -1 & 0\\
          *      -2 & -1 & 1 & -7
          *      \end{bmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other matrix whose components get subtracted from this matrix.
          * @return This matrix where the components consist of the entrywise difference of this GeoMatrix4x4F and
@@ -417,7 +417,7 @@ namespace NovelRT::Maths
          * with the result.
          *
          * @details
-         * An example of a matrix that would be constructed from multiplying two matrices: \f{align*}{
+         * An example of a matrix that would be constructed from multiplying two matrices: \f[\begin{aligned}
          *      \begin{bmatrix}
          *      4 & 7 & 2 & 5\\
          *      5 & 1 & 8 & 4\\
@@ -445,7 +445,7 @@ namespace NovelRT::Maths
          *      57 & 43 & 60 & 53\\
          *      108 & 62 & 76 & 66
          *      \end{bmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other matrix whose columns are multiplied and summed up by this matrix's rows.
          * @return This matrix where the components consist of the sum of the products of this GeoMatrix4x4F's rows and
@@ -461,7 +461,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise sum of this GeoMatrix4x4F and the provided scalar.
          *
          * @details
-         * An example of a matrix that would be constructed from an entrywise sum with a scalar: \f{align*}{
+         * An example of a matrix that would be constructed from an entrywise sum with a scalar: \f[\begin{aligned}
          *      \begin{bmatrix}
          *      1 & 7 & 6 & 5\\
          *      2 & 1 & 4 & 3\\
@@ -497,7 +497,7 @@ namespace NovelRT::Maths
          *      9 & 11 & 7 & 8\\
          *      10& 12 & 13 & 7
          *      \end{bmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -515,7 +515,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise difference of this GeoMatrix4x4F and the provided scalar.
          *
          * @details
-         * An example of a matrix that would be constructed from an entrywise difference with a scalar: \f{align*}{
+         * An example of a matrix that would be constructed from an entrywise difference with a scalar: \f[\begin{aligned}
          *      \begin{bmatrix}
          *      1 & 7 & 6 & 5\\
          *      2 & 1 & 4 & 3\\
@@ -551,7 +551,7 @@ namespace NovelRT::Maths
          *      -3 & -1 & -5 & -4\\
          *      -2 & 0 & 1 & -5\\
          *      \end{bmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -569,7 +569,7 @@ namespace NovelRT::Maths
          * @brief Calculates the product of this GeoMatrix4x4F and the provided scalar.
          *
          * @details
-         * An example of a matrix that would be constructed from multiplying a matrix by a scalar: \f{align*}{
+         * An example of a matrix that would be constructed from multiplying a matrix by a scalar: \f[\begin{aligned}
          *      \begin{bmatrix}
          *      1 & 7 & 6 & 5\\
          *      2 & 1 & 4 & 3\\
@@ -605,7 +605,7 @@ namespace NovelRT::Maths
          *      18 & 30 & 6 & 12\\
          *      24 & 36 & 42 & 6
          *      \end{bmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -623,7 +623,7 @@ namespace NovelRT::Maths
          * instance with the result.
          *
          * @details
-         * An example of a matrix that would be constructed from an entrywise sum with a scalar: \f{align*}{
+         * An example of a matrix that would be constructed from an entrywise sum with a scalar: \f[\begin{aligned}
          *      \begin{bmatrix}
          *      1 & 7 & 6 & 5\\
          *      2 & 1 & 4 & 3\\
@@ -659,7 +659,7 @@ namespace NovelRT::Maths
          *      9 & 11 & 7 & 8\\
          *      10& 12 & 13 & 7
          *      \end{bmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other scalar that gets added together with this matrix.
          * @return This matrix where the components consist of the entrywise sum of this GeoMatrix4x4F and the provided
@@ -676,7 +676,7 @@ namespace NovelRT::Maths
          * instance with the result.
          *
          * @details
-         * An example of a matrix that would be constructed from an entrywise difference with a scalar: \f{align*}{
+         * An example of a matrix that would be constructed from an entrywise difference with a scalar: \f[\begin{aligned}
          *      \begin{bmatrix}
          *      1 & 7 & 6 & 5\\
          *      2 & 1 & 4 & 3\\
@@ -712,7 +712,7 @@ namespace NovelRT::Maths
          *      -3 & -1 & -5 & -4\\
          *      -2 & 0 & 1 & -5\\
          *      \end{bmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other scalar that gets subtracted from this matrix.
          * @return This matrix where the components consist of the entrywise difference of this GeoMatrix4x4F and the
@@ -729,7 +729,7 @@ namespace NovelRT::Maths
          * the result.
          *
          * @details
-         * An example of a matrix that would be constructed from multiplying a matrix by a scalar: \f{align*}{
+         * An example of a matrix that would be constructed from multiplying a matrix by a scalar: \f[\begin{aligned}
          *      \begin{bmatrix}
          *      1 & 7 & 6 & 5\\
          *      2 & 1 & 4 & 3\\
@@ -765,7 +765,7 @@ namespace NovelRT::Maths
          *      18 & 30 & 6 & 12\\
          *      24 & 36 & 42 & 6
          *      \end{bmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other scalar that gets multiplied by this matrix.
          * @return This matrix where the components consist of the product of this GeoMatrix4x4F and the provided
