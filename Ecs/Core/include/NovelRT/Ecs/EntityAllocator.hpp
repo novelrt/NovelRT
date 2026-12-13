@@ -37,7 +37,7 @@ namespace NovelRT::Ecs
         /**
          * @brief Allocates a brand new entity and begins internal tracking.
          *
-         * @detail If a previously freed entity is available, the entity
+         * @details If a previously freed entity is available, the entity
          * will be recycled here.
          *
          * @exception std::bad_alloc if it fails to allocate. This should not be occuring unless
@@ -50,7 +50,7 @@ namespace NovelRT::Ecs
         /**
          * @brief Frees the EntityId associated with this EntityHandle, if valid.
          *
-         * @detail If the provided EntityHandle is invalid, it will simply abort silently.
+         * @details If the provided EntityHandle is invalid, it will simply abort silently.
          *
          * @exception std::bad_alloc if it fails to reorganise allocated memory during the Free attempt.
          * This should not be occuring unless the computer ran out of memory.
@@ -70,7 +70,7 @@ namespace NovelRT::Ecs
         /**
          * @brief Checks if a given EntityHandle is currently valid or not.
          *
-         * @detail The EntityAllocator currently will recycle generations if it loops from SIZE_MAX to 0ULL.
+         * @details The EntityAllocator currently will recycle generations if it loops from SIZE_MAX to 0ULL.
          * If you have handles that you are still storing that were previously invalid, they will become valid
          * again should the relevant generation be reached.
          *

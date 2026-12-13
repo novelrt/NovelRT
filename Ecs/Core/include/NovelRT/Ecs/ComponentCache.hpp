@@ -138,7 +138,7 @@ namespace NovelRT::Ecs
          * @tparam T The component type that the returned ComponentBuffer manages.
          * @return The ComponentBuffer for type T mapped to the correct memory container.
          *
-         * @exceptions std::out_of_range if the specified component type has not been registered.
+         * @exception std::out_of_range if the specified component type has not been registered.
          */
         template<typename T>
         [[nodiscard]] ComponentBuffer<T> GetComponentBuffer()
