@@ -2,10 +2,7 @@ Third-Party Licences
 ===============
 
 
-
-
-NovelRT licence
-===============
+## NovelRT licence
 
 MIT Licence
 
@@ -30,15 +27,15 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-FLAC - Free Lossless Audio Codec Library
-------------------------
-(macOS)
-lib/libFLAC.*
-lib/libFLAC++.*
-(Windows)
-bin/FLAC.dll (Windows)
-bin/FLAC++.dll (Windows)
-========================
+## FLAC - Free Lossless Audio Codec Library
+> (macOS)
+> - lib/libFLAC.*
+> - lib/libFLAC++.*
+
+> (Windows)
+> - bin/FLAC.dll (Windows)
+> - bin/FLAC++.dll (Windows)
+
 Copyright (C) 2000-2009  Josh Coalson
 Copyright (C) 2011-2016  Xiph.Org Foundation
 
@@ -70,23 +67,22 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-FreeType
-------------------------
-(macOS)
-lib/libfreetype.*
-lib/libfreetyped.*
-(Windows)
-bin/freetype.dll
-========================
+## FreeType
+> (macOS)
+> - lib/libfreetype.*
+> - lib/libfreetyped.*
+
+> (Windows)
+> - bin/freetype.dll
+
 Portions of this software are copyright © 2006-2020 The FreeType Project (www.freetype.org).  All rights reserved.
 
 
-MoltenVK
-------------------------
-(macOS)
-lib/libMoltenVK.dylib
-bin/MoltenVK_icd.json
-========================
+## MoltenVK
+> (macOS)
+> - lib/libMoltenVK.dylib
+> - bin/MoltenVK_icd.json
+
 Copyright (c) 2015-2022 The Brenwill Workshop Ltd. (http://www.brenwill.com)
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -102,11 +98,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 
-Ogg
-------------------------
-(Windows)
-bin/ogg.dll
-========================
+## Ogg
+> (Windows)
+> - bin/ogg.dll
+
 Copyright (c) 2002, Xiph.org Foundation
 
 Redistribution and use in source and binary forms, with or without
@@ -137,11 +132,10 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-Opus
-------------------------
-(Windows)
-bin/opus.dll
-========================
+## Opus
+> (Windows)
+> - bin/opus.dll
+
 Copyright 2001-2011 Xiph.Org, Skype Limited, Octasic,
                     Jean-Marc Valin, Timothy B. Terriberry,
                     CSIRO, Gregory Maxwell, Mark Borgerding,
@@ -188,13 +182,13 @@ Broadcom Corporation:
 https://datatracker.ietf.org/ipr/1526/
 
 
-oneAPI Threading Building Blocks
-------------------------
-(macOS)
-lib/libtbb*.dylib
-(Windows)
-bin/tbb*.dll
-========================
+## oneAPI Threading Building Blocks
+> (macOS)
+> - lib/libtbb*.dylib
+
+> (Windows)
+> - bin/tbb*.dll
+
 Copyright (c) 2005-2022 Intel Corporation
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -210,11 +204,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 
-Vorbis
-------------------------
-(Windows)
-bin/vorbis*.dll
-========================
+## Vorbis
+> (Windows)
+> - bin/vorbis*.dll
+
 Copyright (c) 2002-2020 Xiph.org Foundation
 
 Redistribution and use in source and binary forms, with or without
@@ -245,13 +238,13 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-Vulkan Loader
-------------------------
-(macOS)
-lib/libvulkan*.dylib
-(Windows)
-bin/vulkan-1.dll
-========================
+## Vulkan Loader
+> (macOS)
+> - lib/libvulkan*.dylib
+
+> (Windows)
+> - bin/vulkan-1.dll
+
 Copyright (c) 2019-2021 The Khronos Group Inc.
 Copyright (c) 2019-2021 Valve Corporation
 Copyright (c) 2019-2021 LunarG, Inc.
@@ -269,15 +262,15 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 
-OpenAL-Soft / Libsndfile
-------------------------
-(macOS)
-lib/libopenal.*
-lib/libsndfile.*
-(Windows)
-bin/OpenAL32.dll
-bin/sndfile.dll
-========================
+## OpenAL-Soft / Libsndfile
+> (macOS)
+> - lib/libopenal.*
+> - lib/libsndfile.*
+
+> (Windows)
+> - bin/OpenAL32.dll
+> - bin/sndfile.dll
+
             GNU LESSER GENERAL PUBLIC LICENSE
               Version 2.1, February 1999
 
@@ -739,10 +732,9 @@ DAMAGES.
 
 
 
-Raleway-Regular.ttf
-------------------------
-Resources/Fonts/Raleway-Regular.ttf
-========================
+## Raleway-Regular Font
+> Resources/Fonts/Raleway-Regular.ttf
+
 Copyright 2010 The Raleway Project Authors (impallari@gmail.com), 
 with Reserved Font Name "Raleway".
 
@@ -751,9 +743,7 @@ This license is copied below, and is also available with a FAQ at:
 https://openfontlicense.org
 
 
------------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
------------------------------------------------------------
 
 PREAMBLE
 The goals of the Open Font License (OFL) are to stimulate worldwide
@@ -839,11 +829,10 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
-Dear ImGui
-------------------------
-Resources/Shaders/imgui_frag.spv -> glsl_shader.frag
-Resources/Shaders/imgui_vert.spv -> glsl_shader.vert
-========================
+## Dear ImGui
+> Resources/Shaders/imgui_frag.spv -> glsl_shader.frag
+> Resources/Shaders/imgui_vert.spv -> glsl_shader.vert
+
 The MIT License (MIT)
 
 Copyright (c) 2014-2026 Omar Cornut
@@ -867,9 +856,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-Light Rain
-------------------------
-Resources/Sounds/light-rain.wav
-========================
+## Light Rain
+> Resources/Sounds/light-rain.wav
+
 Sound Effect: [Light rain loop] via [Mixkit](https://mixkit.co/)
 under the [Mixkit Sound Effects Free License](https://mixkit.co/license/#sfxFree)

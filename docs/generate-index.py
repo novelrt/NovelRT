@@ -5,27 +5,36 @@ DOCS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = DOCS_DIR.parent
 
 FILES = [
-    "README.md",
-    "Contributing.md",
-    "CODE_OF_CONDUCT.md",
     "LICENCE.md",
     "LICENCE-DIST.md",
 ]
 
 LINK_MAP = {
     "README.md": "index.md",
+    "LICENCE.md": "Licence.md",
+    "LICENCE-DIST.md": "Licence-dist.md"
 }
 
 TOC = """
 :::{toctree}
-:maxdepth: 2
-:caption: Contents
+:hidden:
+:maxdepth: 1
+:caption: Getting Started
 
-Contributing
+Building NovelRT <Build>
+Contributing Guide <Contributing>
+NovelRT's Licence <Licence>
+Third-Party Licences <Licence-dist>
+:::
+
+:::{toctree}
+:hidden:
+:maxdepth: 1
+:caption: API Reference
+
 api/index
-CODE_OF_CONDUCT
-LICENCE
-LICENCE-DIST
+:::
+
 """
 
 def rewriteLinks(text: str) -> str:
@@ -50,9 +59,12 @@ def main() -> None:
     for name in FILES:
         source = REPO_ROOT / name
         text = source.read_text(encoding="utf-8")
-        (DOCS_DIR / name).write_text(rewriteLinks(text), encoding="utf-8")
+        filePath = Path(source)
+        newName = f"{filePath.stem.capitalize()}{filePath.suffix.lower()}"
+        (DOCS_DIR / newName).write_text(rewriteLinks(text), encoding="utf-8")
     
-    readme = (DOCS_DIR / "README.md").read_text(encoding="utf-8")
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    readme = rewriteLinks(readme)
     (DOCS_DIR / "index.md").write_text(readme.rstrip() + "\n\n" + TOC, encoding="utf-8")
 
 if __name__ == "__main__":
