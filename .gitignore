@@ -169,3 +169,6 @@ docs/LICENCE.md
 docs/LICENCE-DIST.md
 docs/api/*
 !docs/api/.gitkeep
+!docs/Build.md
+!docs/Contributing.md
+!docs/CODE_OF_CONDUCT.md
