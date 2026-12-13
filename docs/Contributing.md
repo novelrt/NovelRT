@@ -114,7 +114,7 @@ Both issue lists are sorted by total number of comments. While not perfect, numb
 
 #### Local development
 
-For instructions on how to get started with local development of NovelRT, see the following sections in [the engine's README](https://github.com/novelrt/NovelRT#getting-started-with-novelrt).
+For instructions on how to get started with local development of NovelRT, see the following sections in [the engine's build guide](Build.md).
 
 ### Pull Requests
 

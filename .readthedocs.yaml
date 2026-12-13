@@ -17,12 +17,14 @@ build:
 
   jobs:
     pre_build:
+      - rm -rf _build/
       - python docs/generate-index.py
       - cmake -S . -B build/docs -G Ninja
           -DNOVELRT_BUILD_DOCUMENTATION=ON
           -DNOVELRT_DOCUMENTATION_ONLY=ON
           -DDOXYGEN_OUTPUT_DIRECTORY=$PWD/build/docs/doxygen
       - cmake --build build/docs --target DoxygenXml
+      - python docs/generate-api-docs.py
 
 # Build documentation in the "docs/" directory with Sphinx
 sphinx:
