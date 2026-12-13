@@ -91,7 +91,7 @@ namespace NovelRT::Maths
          * calculating the vector's length.
          *
          * @details
-         * To find a vector's magnitude you can use the Pythagorean theorem:\f\begin{aligned}
+         * To find a vector's magnitude you can use the Pythagorean theorem:\f[\begin{aligned}
          *      \vec{v}&= \begin{pmatrix}
          *      4\\
          *      3
@@ -117,7 +117,7 @@ namespace NovelRT::Maths
          * vector's magnitude.
          *
          * @details
-         * To find a vector's length you can use the Pythagorean theorem:\f\begin{aligned}
+         * To find a vector's length you can use the Pythagorean theorem:\f[\begin{aligned}
          *      \vec{v}&= \begin{pmatrix}
          *      4\\
          *      3
@@ -143,7 +143,7 @@ namespace NovelRT::Maths
          * calculating the vector's squared length.
          *
          * @details
-         * To find a vector's squared magnitude you can use the Pythagorean theorem:\f\begin{aligned}
+         * To find a vector's squared magnitude you can use the Pythagorean theorem:\f[\begin{aligned}
          *      \vec{v} &= \begin{pmatrix}
          *      4\\
          *      3
@@ -168,7 +168,7 @@ namespace NovelRT::Maths
          * calculating the vector's squared magnitude.
          *
          * @details
-         * To find a vector's squared length you can use the Pythagorean theorem:\f\begin{aligned}
+         * To find a vector's squared length you can use the Pythagorean theorem:\f[\begin{aligned}
          *      \vec{v} &= \begin{pmatrix}
          *      4\\
          *      3
@@ -292,7 +292,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise sum of this GeoVector2F and another GeoVector2F.
          *
          * @details
-         * An example of an entrywise addition using two-dimensional vectors: \f\begin{aligned}
+         * An example of an entrywise addition using two-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3
@@ -331,7 +331,7 @@ namespace NovelRT::Maths
          * @brief Returns the negation of this GeoVector2F.
          *
          * @details
-         * An example of an entrywise subtraction using two-dimensional dimensional vectors: \f\begin{aligned}
+         * An example of an entrywise subtraction using two-dimensional dimensional vectors: \f[\begin{aligned}
          *      -
          *      \begin{pmatrix}
          *      4\\
@@ -358,7 +358,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise difference of this GeoVector2F and another GeoVector2F.
          *
          * @details
-         * An example of an entrywise subtraction using two-dimensional dimensional vectors: \f\begin{aligned}
+         * An example of an entrywise subtraction using two-dimensional dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3
@@ -397,7 +397,7 @@ namespace NovelRT::Maths
          * @brief Calculates the Hadamard product of this GeoVector2F and another GeoVector2F.
          *
          * @details
-         * An example of a Hadamard product of two two-dimensional vectors: \f\begin{aligned}
+         * An example of a Hadamard product of two two-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3
@@ -436,7 +436,7 @@ namespace NovelRT::Maths
          * @brief Calculates the quotients of a Hadamard division using this GeoVector2F and another GeoVector2F.
          *
          * @details
-         * An example of a Hadamard division of two two-dimensional vectors: \f\begin{aligned}
+         * An example of a Hadamard division of two two-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -475,7 +475,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise sum of this GeoVector2F and the provided scalar.
          *
          * @details
-         * An example of summing up a two-dimensional vector and a scalar: \f\begin{aligned}
+         * An example of summing up a two-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -520,7 +520,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise difference of this GeoVector2F and the provided scalar.
          *
          * @details
-         * An example of subtracting a scalar from a two-dimensional vector: \f\begin{aligned}
+         * An example of subtracting a scalar from a two-dimensional vector: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -565,7 +565,7 @@ namespace NovelRT::Maths
          * @brief Calculates the Hadamard product of this GeoVector2F and the provided scalar.
          *
          * @details
-         * An example of a multiplication between a two-dimensional vector and a scalar: \f\begin{aligned}
+         * An example of a multiplication between a two-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -610,7 +610,7 @@ namespace NovelRT::Maths
          * @brief Calculates the quotients of a Hadamard division using this GeoVector2F and the provided scalar.
          *
          * @details
-         * An example of a division between a two-dimensional vector and a scalar: \f\begin{aligned}
+         * An example of a division between a two-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      16\\
          *      12
@@ -656,7 +656,7 @@ namespace NovelRT::Maths
          * with the result.
          *
          * @details
-         * An example of an entrywise addition using two-dimensional vectors: \f\begin{aligned}
+         * An example of an entrywise addition using two-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3
@@ -694,7 +694,7 @@ namespace NovelRT::Maths
          * instance with the result.
          *
          * @details
-         * An example of an entrywise subtraction using two-dimensional vectors: \f\begin{aligned}
+         * An example of an entrywise subtraction using two-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3
@@ -732,7 +732,7 @@ namespace NovelRT::Maths
          * instance with the result.
          *
          * @details
-         * An example of a Hadamard product of two two-dimensional vectors: \f\begin{aligned}
+         * An example of a Hadamard product of two two-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3
@@ -770,7 +770,7 @@ namespace NovelRT::Maths
          * overwrites this instance with the result.
          *
          * @details
-         * An example of a Hadamard division of two two-dimensional vectors: \f\begin{aligned}
+         * An example of a Hadamard division of two two-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -808,7 +808,7 @@ namespace NovelRT::Maths
          * with the result.
          *
          * @details
-         * An example of summing up a two-dimensional vector and a scalar: \f\begin{aligned}
+         * An example of summing up a two-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -852,7 +852,7 @@ namespace NovelRT::Maths
          * instance with the result.
          *
          * @details
-         * An example of subtracting a scalar from a two-dimensional vector: \f\begin{aligned}
+         * An example of subtracting a scalar from a two-dimensional vector: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -896,7 +896,7 @@ namespace NovelRT::Maths
          * the result.
          *
          * @details
-         * An example of a multiplication between a two-dimensional vector and a scalar: \f\begin{aligned}
+         * An example of a multiplication between a two-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -940,7 +940,7 @@ namespace NovelRT::Maths
          * this instance with the result.
          *
          * @details
-         * An example of a division between a two-dimensional vector and a scalar: \f\begin{aligned}
+         * An example of a division between a two-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      16\\
          *      12
@@ -1028,7 +1028,7 @@ namespace NovelRT::Maths
          * @brief Returns the sum of products of this GeoVector2Fs components and the other GeoVector2Fs components.
          *
          * @details
-         * An example of a dot product between two two-dimensional vectors: \f\begin{aligned}
+         * An example of a dot product between two two-dimensional vectors: \f[\begin{aligned}
          *      \vec{u} &= \begin{pmatrix}
          *      2\\
          *      3
@@ -1059,7 +1059,7 @@ namespace NovelRT::Maths
          * @brief Calculates the distance between this GeoVector2F and another GeoVector2F.
          *
          * @details
-         * The calculation used to obtain the distance can be seen in this example: \f\begin{aligned}
+         * The calculation used to obtain the distance can be seen in this example: \f[\begin{aligned}
          *      \vec{v}_{1} &= \begin{pmatrix}
          *      1\\
          *      2
@@ -1099,7 +1099,7 @@ namespace NovelRT::Maths
          * @brief Calculates the squared distance between this GeoVector2F and another GeoVector2F.
          *
          * @details
-         * The calculation used to obtain the squared distance can be seen in this example: \f\begin{aligned}
+         * The calculation used to obtain the squared distance can be seen in this example: \f[\begin{aligned}
          *      \vec{v}_{1} &= \begin{pmatrix}
          *      1\\
          *      2
@@ -1181,7 +1181,7 @@ namespace NovelRT::Maths
      * @brief Calculates the product of the provided GeoVector2F and the provided scalar.
      *
      * @details
-     * An example of a multiplication between a two-dimensional vector and a scalar: \f\begin{aligned}
+     * An example of a multiplication between a two-dimensional vector and a scalar: \f[\begin{aligned}
      *      4
      *      \times
      *      \begin{pmatrix}
