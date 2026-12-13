@@ -50,6 +50,10 @@ intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
 }
 
+mathjax3_config = {
+    "output": {"displayOverflow": "scroll"},
+}
+
 DOXYGEN_XML = REPO_ROOT / "build" / "docs" / "doxygen" / "xml"
 breathe_projects = {"NovelRT": str(DOXYGEN_XML)}
 breathe_default_project = "NovelRT"
