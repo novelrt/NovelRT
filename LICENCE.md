@@ -1,3 +1,6 @@
+NovelRT Licence
+===============
+
 MIT Licence
 
 Copyright (c) 2026 Matt Jones and Contributors

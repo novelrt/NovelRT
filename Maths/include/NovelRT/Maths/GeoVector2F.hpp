@@ -58,7 +58,7 @@ namespace NovelRT::Maths
          *
          * @details
          * To normalise a vector you need to divide its components by its magnitude. As a result, a vector with the
-         * resulting components will have a magnitude of 1, also known as a unit vector. \f{align*}{
+         * resulting components will have a magnitude of 1, also known as a unit vector. \f[\begin{aligned}
          *      \vec{v}&= \begin{pmatrix}
          *      4\\
          *      3
@@ -74,7 +74,7 @@ namespace NovelRT::Maths
          *      \end{pmatrix}\\
          *      \left \| \hat{v} \right \| &= \sqrt{\tfrac{4}{5}^{2} + \tfrac{3}{5}^{2}} = \sqrt{\tfrac{16}{25} +
          *      \tfrac{9}{25}} \rightarrow \sqrt{\tfrac{25}{25}} \rightarrow \sqrt{1} = 1
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -91,7 +91,7 @@ namespace NovelRT::Maths
          * calculating the vector's length.
          *
          * @details
-         * To find a vector's magnitude you can use the Pythagorean theorem:\f{align*}{
+         * To find a vector's magnitude you can use the Pythagorean theorem:\f[\begin{aligned}
          *      \vec{v}&= \begin{pmatrix}
          *      4\\
          *      3
@@ -100,7 +100,7 @@ namespace NovelRT::Maths
          *      &= \sqrt{4^{2} + 3^{2}} \rightarrow \sqrt{16 + 9}\\
          *      &= \sqrt{25}\\
          *      &= 5
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -117,7 +117,7 @@ namespace NovelRT::Maths
          * vector's magnitude.
          *
          * @details
-         * To find a vector's length you can use the Pythagorean theorem:\f{align*}{
+         * To find a vector's length you can use the Pythagorean theorem:\f[\begin{aligned}
          *      \vec{v}&= \begin{pmatrix}
          *      4\\
          *      3
@@ -126,7 +126,7 @@ namespace NovelRT::Maths
          *      &= \sqrt{4^{2} + 3^{2}} \rightarrow \sqrt{16 + 9}\\
          *      &= \sqrt{25}\\
          *      &= 5
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -143,7 +143,7 @@ namespace NovelRT::Maths
          * calculating the vector's squared length.
          *
          * @details
-         * To find a vector's squared magnitude you can use the Pythagorean theorem:\f{align*}{
+         * To find a vector's squared magnitude you can use the Pythagorean theorem:\f[\begin{aligned}
          *      \vec{v} &= \begin{pmatrix}
          *      4\\
          *      3
@@ -151,7 +151,7 @@ namespace NovelRT::Maths
          *      \left \| \vec{v} \right \|^{2} &= v_{x}^{2} + v_{y}^{2}\\
          *      &= 4^{2} + 3^{2} \rightarrow 16 + 9\\
          *      &= 25
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -168,7 +168,7 @@ namespace NovelRT::Maths
          * calculating the vector's squared magnitude.
          *
          * @details
-         * To find a vector's squared length you can use the Pythagorean theorem:\f{align*}{
+         * To find a vector's squared length you can use the Pythagorean theorem:\f[\begin{aligned}
          *      \vec{v} &= \begin{pmatrix}
          *      4\\
          *      3
@@ -176,7 +176,7 @@ namespace NovelRT::Maths
          *      \left \| \vec{v} \right \|^{2} &= v_{x}^{2} + v_{y}^{2}\\
          *      &= 4^{2} + 3^{2} \rightarrow 16 + 9\\
          *      &= 25
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -292,7 +292,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise sum of this GeoVector2F and another GeoVector2F.
          *
          * @details
-         * An example of an entrywise addition using two-dimensional vectors: \f{align*}{
+         * An example of an entrywise addition using two-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3
@@ -312,7 +312,7 @@ namespace NovelRT::Maths
          *      6\\
          *      8
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -331,7 +331,7 @@ namespace NovelRT::Maths
          * @brief Returns the negation of this GeoVector2F.
          *
          * @details
-         * An example of an entrywise subtraction using two-dimensional dimensional vectors: \f{align*}{
+         * An example of an entrywise subtraction using two-dimensional dimensional vectors: \f[\begin{aligned}
          *      -
          *      \begin{pmatrix}
          *      4\\
@@ -342,7 +342,7 @@ namespace NovelRT::Maths
          *      -4\\
          *      -7
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -358,7 +358,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise difference of this GeoVector2F and another GeoVector2F.
          *
          * @details
-         * An example of an entrywise subtraction using two-dimensional dimensional vectors: \f{align*}{
+         * An example of an entrywise subtraction using two-dimensional dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3
@@ -378,7 +378,7 @@ namespace NovelRT::Maths
          *      -2\\
          *      -4
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -397,7 +397,7 @@ namespace NovelRT::Maths
          * @brief Calculates the Hadamard product of this GeoVector2F and another GeoVector2F.
          *
          * @details
-         * An example of a Hadamard product of two two-dimensional vectors: \f{align*}{
+         * An example of a Hadamard product of two two-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3
@@ -417,7 +417,7 @@ namespace NovelRT::Maths
          *      8\\
          *      15
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -436,7 +436,7 @@ namespace NovelRT::Maths
          * @brief Calculates the quotients of a Hadamard division using this GeoVector2F and another GeoVector2F.
          *
          * @details
-         * An example of a Hadamard division of two two-dimensional vectors: \f{align*}{
+         * An example of a Hadamard division of two two-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -456,7 +456,7 @@ namespace NovelRT::Maths
          *      4\\
          *      2
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -475,7 +475,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise sum of this GeoVector2F and the provided scalar.
          *
          * @details
-         * An example of summing up a two-dimensional vector and a scalar: \f{align*}{
+         * An example of summing up a two-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -502,7 +502,7 @@ namespace NovelRT::Maths
          *      14\\
          *      12
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -520,7 +520,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise difference of this GeoVector2F and the provided scalar.
          *
          * @details
-         * An example of subtracting a scalar from a two-dimensional vector: \f{align*}{
+         * An example of subtracting a scalar from a two-dimensional vector: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -547,7 +547,7 @@ namespace NovelRT::Maths
          *      5\\
          *      3
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -565,7 +565,7 @@ namespace NovelRT::Maths
          * @brief Calculates the Hadamard product of this GeoVector2F and the provided scalar.
          *
          * @details
-         * An example of a multiplication between a two-dimensional vector and a scalar: \f{align*}{
+         * An example of a multiplication between a two-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -592,7 +592,7 @@ namespace NovelRT::Maths
          *      32\\
          *      24
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -610,7 +610,7 @@ namespace NovelRT::Maths
          * @brief Calculates the quotients of a Hadamard division using this GeoVector2F and the provided scalar.
          *
          * @details
-         * An example of a division between a two-dimensional vector and a scalar: \f{align*}{
+         * An example of a division between a two-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      16\\
          *      12
@@ -637,7 +637,7 @@ namespace NovelRT::Maths
          *      4\\
          *      3
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -656,7 +656,7 @@ namespace NovelRT::Maths
          * with the result.
          *
          * @details
-         * An example of an entrywise addition using two-dimensional vectors: \f{align*}{
+         * An example of an entrywise addition using two-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3
@@ -676,7 +676,7 @@ namespace NovelRT::Maths
          *      6\\
          *      8
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other vector whose components get added together with this vector.
          * @return This GeoVector2F where the components consist of the entrywise sum of this GeoVector2F and another
@@ -694,7 +694,7 @@ namespace NovelRT::Maths
          * instance with the result.
          *
          * @details
-         * An example of an entrywise subtraction using two-dimensional vectors: \f{align*}{
+         * An example of an entrywise subtraction using two-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3
@@ -714,7 +714,7 @@ namespace NovelRT::Maths
          *      -2\\
          *      -4
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other vector whose components get subtracted from this vector.
          * @return This GeoVector2F where components consist of the entrywise difference of this GeoVector2F and another
@@ -732,7 +732,7 @@ namespace NovelRT::Maths
          * instance with the result.
          *
          * @details
-         * An example of a Hadamard product of two two-dimensional vectors: \f{align*}{
+         * An example of a Hadamard product of two two-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3
@@ -752,7 +752,7 @@ namespace NovelRT::Maths
          *      8\\
          *      15
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other vector whose components get multiplied by this vector's components.
          * @return This GeoVector2F where the components consist of the Hadamard product of this GeoVector2F and another
@@ -770,7 +770,7 @@ namespace NovelRT::Maths
          * overwrites this instance with the result.
          *
          * @details
-         * An example of a Hadamard division of two two-dimensional vectors: \f{align*}{
+         * An example of a Hadamard division of two two-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -790,7 +790,7 @@ namespace NovelRT::Maths
          *      4\\
          *      2
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other vector whose components act as a divisor for this vector's components.
          * @return This GeoVector2F where the components consist of the entrywise quotient of this GeoVector2F and
@@ -808,7 +808,7 @@ namespace NovelRT::Maths
          * with the result.
          *
          * @details
-         * An example of summing up a two-dimensional vector and a scalar: \f{align*}{
+         * An example of summing up a two-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -835,7 +835,7 @@ namespace NovelRT::Maths
          *      14\\
          *      12
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other scalar that gets added up with each component of this vector.
          * @return This GeoVector2F where the components consist of the entrywise sum of this GeoVector2F and the
@@ -852,7 +852,7 @@ namespace NovelRT::Maths
          * instance with the result.
          *
          * @details
-         * An example of subtracting a scalar from a two-dimensional vector: \f{align*}{
+         * An example of subtracting a scalar from a two-dimensional vector: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -879,7 +879,7 @@ namespace NovelRT::Maths
          *      5\\
          *      3
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other scalar that gets subtracted from each component of this vector.
          * @return This GeoVector2F where the components consist of the entrywise difference of this GeoVector2F and the
@@ -896,7 +896,7 @@ namespace NovelRT::Maths
          * the result.
          *
          * @details
-         * An example of a multiplication between a two-dimensional vector and a scalar: \f{align*}{
+         * An example of a multiplication between a two-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6
@@ -923,7 +923,7 @@ namespace NovelRT::Maths
          *      32\\
          *      24
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other scalar who get multiplied by this vector's components.
          * @return This GeoVector2F where the components consist of the product of this GeoVector2F and the provided
@@ -940,7 +940,7 @@ namespace NovelRT::Maths
          * this instance with the result.
          *
          * @details
-         * An example of a division between a two-dimensional vector and a scalar: \f{align*}{
+         * An example of a division between a two-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      16\\
          *      12
@@ -967,7 +967,7 @@ namespace NovelRT::Maths
          *      4\\
          *      3
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other scalar that acts as the divisor for each component of this vector.
          * @return This GeoVector2F where the components consist of the entrywise quotient of this GeoVector2F and the
@@ -1028,7 +1028,7 @@ namespace NovelRT::Maths
          * @brief Returns the sum of products of this GeoVector2Fs components and the other GeoVector2Fs components.
          *
          * @details
-         * An example of a dot product between two two-dimensional vectors: \f{align*}{
+         * An example of a dot product between two two-dimensional vectors: \f[\begin{aligned}
          *      \vec{u} &= \begin{pmatrix}
          *      2\\
          *      3
@@ -1041,7 +1041,7 @@ namespace NovelRT::Maths
          *      &= 2 \times 4 + 3 \times 5\\
          *      &= 8 + 15\\
          *      &= 23
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -1059,7 +1059,7 @@ namespace NovelRT::Maths
          * @brief Calculates the distance between this GeoVector2F and another GeoVector2F.
          *
          * @details
-         * The calculation used to obtain the distance can be seen in this example: \f{align*}{
+         * The calculation used to obtain the distance can be seen in this example: \f[\begin{aligned}
          *      \vec{v}_{1} &= \begin{pmatrix}
          *      1\\
          *      2
@@ -1081,7 +1081,7 @@ namespace NovelRT::Maths
          *      &= \sqrt{5^2 + 3^2} \rightarrow \sqrt{25 + 9}\\
          *      &= \sqrt{36}\\
          *      &= 6
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -1099,7 +1099,7 @@ namespace NovelRT::Maths
          * @brief Calculates the squared distance between this GeoVector2F and another GeoVector2F.
          *
          * @details
-         * The calculation used to obtain the squared distance can be seen in this example: \f{align*}{
+         * The calculation used to obtain the squared distance can be seen in this example: \f[\begin{aligned}
          *      \vec{v}_{1} &= \begin{pmatrix}
          *      1\\
          *      2
@@ -1120,7 +1120,7 @@ namespace NovelRT::Maths
          *      \left \| \vec{\Delta v} \right \|^2 &= {\Delta v}_x^2 + {\Delta v}_y^2\\
          *      &= 5^2 + 3^2 \rightarrow 25 + 9\\
          *      &= 36
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -1181,7 +1181,7 @@ namespace NovelRT::Maths
      * @brief Calculates the product of the provided GeoVector2F and the provided scalar.
      *
      * @details
-     * An example of a multiplication between a two-dimensional vector and a scalar: \f{align*}{
+     * An example of a multiplication between a two-dimensional vector and a scalar: \f[\begin{aligned}
      *      4
      *      \times
      *      \begin{pmatrix}
@@ -1208,7 +1208,7 @@ namespace NovelRT::Maths
      *      32\\
      *      24
      *      \end{pmatrix}
-     * \f}
+     * \end{aligned}\f]
      *
      * This is a pure method. Calling this without using the result has no effect and introduces overhead for calling a
      * method.
