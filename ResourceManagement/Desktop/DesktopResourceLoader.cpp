@@ -7,19 +7,18 @@
 #include <NovelRT/ResourceManagement/Desktop/DesktopResourceLoader.hpp>
 #include <NovelRT/ResourceManagement/Desktop/ImageData.hpp>
 #include <NovelRT/Utilities/Strings.hpp>
+
 #include <algorithm>
 #include <fstream>
 #include <iterator>
+#include <mutex>
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <png.h>
 #include <samplerate.h>
 #include <sndfile.h>
-#include <optional>
-#include <span>
-#include <unordered_map>
-#include <unordered_set>
+#include <uuid.h>
 #include <vector>
-
 
 namespace NovelRT::ResourceManagement::Desktop
 {
@@ -80,10 +79,10 @@ namespace NovelRT::ResourceManagement::Desktop
         auto& guidToPathMap = GetGuidsToFilePathsMap();
 
         std::string pathStr;
-        for (auto [guid, path] : guidToPathMap)
+        for (const auto& [guid, path] : guidToPathMap)
         {
             pathStr = path.string();
-            std::replace(pathStr.begin(), pathStr.end(), '\\', '/');
+            std::ranges::replace(pathStr, '\\', '/');
             inputStream << to_string(guid) << ":" << pathStr << '\n';
         }
 
@@ -95,11 +94,11 @@ namespace NovelRT::ResourceManagement::Desktop
     {
         auto filePath = _resourcesRootDirectory;
 
-        //LoadAssetDatabaseFile();
+        // LoadAssetDatabaseFile();
 
         std::vector<uuids::uuid> filesToUnregister{};
 
-        for (auto [path, guid] : GetFilePathsToGuidsMap())
+        for (const auto& [path, guid] : GetFilePathsToGuidsMap())
         {
             if (std::filesystem::exists(path))
             {
@@ -123,7 +122,7 @@ namespace NovelRT::ResourceManagement::Desktop
             RegisterAsset(std::filesystem::relative(directoryEntry.path(), filePath));
         }
 
-        //WriteAssetDatabaseFile();
+        // WriteAssetDatabaseFile();
 
         _isAssetDBInitialised = true;
     }
@@ -141,7 +140,7 @@ namespace NovelRT::ResourceManagement::Desktop
             throw NovelRT::Exceptions::FileNotFoundException(filePath.string());
         }
 
-        auto handle_error = [](png_structp png, png_const_charp message)
+        auto handleError = [](png_structp png, png_const_charp message)
         {
             auto* logger = static_cast<NovelRT::Logging::LoggingService*>(png_get_error_ptr(png));
             logger->logError("libpng error: {}", message);
@@ -149,13 +148,13 @@ namespace NovelRT::ResourceManagement::Desktop
                 std::format("An illegal operation was attempted inside of libpng. Reason: {}", std::string(message)));
         };
 
-        auto handle_warning = [](png_structp png, png_const_charp message)
+        auto handleWarning = [](png_structp png, png_const_charp message)
         {
             auto* logger = static_cast<NovelRT::Logging::LoggingService*>(png_get_error_ptr(png));
             logger->logWarning("libpng warning: {}", message);
         };
 
-        auto* png = png_create_read_struct(PNG_LIBPNG_VER_STRING, &_logger, handle_error, handle_warning);
+        auto* png = png_create_read_struct(PNG_LIBPNG_VER_STRING, &_logger, handleError, handleWarning);
         if (png == nullptr)
         {
             throw Exceptions::InvalidOperationException("Failed to create libpng read struct");
@@ -181,39 +180,39 @@ namespace NovelRT::ResourceManagement::Desktop
 
         struct
         {
-            uint32_t width;
-            uint32_t height;
-            png_byte colourType;
-            png_byte bitDepth;
-            png_byte interlaceType;
-            int interlacePasses;
-        } data = {.width = png_get_image_width(png, info),
-                  .height = png_get_image_height(png, info),
-                  .colourType = png_get_color_type(png, info),
-                  .bitDepth = png_get_bit_depth(png, info),
-                  .interlaceType = png_get_interlace_type(png, info),
-                  .interlacePasses = 0};
+            uint32_t Width;
+            uint32_t Height;
+            png_byte ColourType;
+            png_byte BitDepth;
+            png_byte InterlaceType;
+            int InterlacePasses;
+        } data = {.Width = png_get_image_width(png, info),
+                  .Height = png_get_image_height(png, info),
+                  .ColourType = png_get_color_type(png, info),
+                  .BitDepth = png_get_bit_depth(png, info),
+                  .InterlaceType = png_get_interlace_type(png, info),
+                  .InterlacePasses = 0};
 
-        if (data.bitDepth == 16)
+        if (data.BitDepth == 16)
         {
             png_set_strip_16(png);
         }
 
-        if (data.colourType == PNG_COLOR_TYPE_PALETTE)
+        if (data.ColourType == PNG_COLOR_TYPE_PALETTE)
         {
             png_set_palette_to_rgb(png);
         }
-        else if (data.colourType == PNG_COLOR_TYPE_GRAY && data.bitDepth < 8)
+        else if (data.ColourType == PNG_COLOR_TYPE_GRAY && data.BitDepth < 8)
         {
             png_set_expand_gray_1_2_4_to_8(png);
         }
-        else if (data.colourType == PNG_COLOR_TYPE_GRAY || data.colourType == PNG_COLOR_TYPE_GRAY_ALPHA)
+        else if (data.ColourType == PNG_COLOR_TYPE_GRAY || data.ColourType == PNG_COLOR_TYPE_GRAY_ALPHA)
         {
             png_set_gray_to_rgb(png);
         }
 
-        if (data.colourType == PNG_COLOR_TYPE_RGB || data.colourType == PNG_COLOR_TYPE_GRAY ||
-            data.colourType == PNG_COLOR_TYPE_PALETTE)
+        if (data.ColourType == PNG_COLOR_TYPE_RGB || data.ColourType == PNG_COLOR_TYPE_GRAY ||
+            data.ColourType == PNG_COLOR_TYPE_PALETTE)
         {
             png_set_filler(png, 0xFF, PNG_FILLER_AFTER);
         }
@@ -223,19 +222,18 @@ namespace NovelRT::ResourceManagement::Desktop
             png_set_tRNS_to_alpha(png);
         }
 
-        if (data.interlaceType != PNG_INTERLACE_NONE)
+        if (data.InterlaceType != PNG_INTERLACE_NONE)
         {
-            data.interlacePasses = png_set_interlace_handling(png);
+            data.InterlacePasses = png_set_interlace_handling(png);
         }
 
         png_read_update_info(png, info);
 
         auto bytesPerRow = png_get_rowbytes(png, info);
-        std::vector<uint8_t> pixels(bytesPerRow * data.height);
-        std::vector<png_bytep> rowPointers(data.height);
-        std::generate(rowPointers.begin(), rowPointers.end(),
-                      [base = pixels.data(), rowSize = bytesPerRow, offset = 0ULL]() mutable
-                      { return base + (offset++ * rowSize); });
+        std::vector<uint8_t> pixels(bytesPerRow * data.Height);
+        std::vector<png_bytep> rowPointers(data.Height);
+        std::ranges::generate(rowPointers, [base = pixels.data(), rowSize = bytesPerRow, offset = 0ULL]() mutable
+                              { return base + (offset++ * rowSize); });
 
         png_read_image(png, rowPointers.data());
         png_read_end(png, info);
@@ -243,13 +241,24 @@ namespace NovelRT::ResourceManagement::Desktop
         png_destroy_read_struct(&png, &info, nullptr);
         auto relativePathForAssetDatabase = std::filesystem::relative(filePath, _resourcesRootDirectory);
 
-        return TextureMetadata{pixels, data.width, data.height, pixels.size(),
-                               RegisterAsset(relativePathForAssetDatabase)};
+        return TextureMetadata{.data = pixels,
+                               .width = data.Width,
+                               .height = data.Height,
+                               .pixelCount = pixels.size(),
+                               .databaseHandle = RegisterAsset(relativePathForAssetDatabase)};
     }
 
     TextureMetadata DesktopResourceLoader::LoadTexture(uuids::uuid assetId)
     {
-        return LoadTexture(GetGuidsToFilePathsMap().at(assetId));
+        std::filesystem::path targetPath{};
+
+        // scope needs to be here to ensure correct mutex usage - Matt J.
+        {
+            std::lock_guard guard(*_diskOperationMutex);
+            targetPath = GetGuidsToFilePathsMap().at(assetId);
+        }
+
+        return LoadTexture(targetPath);
     }
 
     ShaderMetadata DesktopResourceLoader::LoadShaderSource(std::filesystem::path filePath)
@@ -275,12 +284,20 @@ namespace NovelRT::ResourceManagement::Desktop
 
         auto relativePathForAssetDatabase = std::filesystem::relative(filePath, _resourcesRootDirectory);
 
-        return ShaderMetadata{buffer, RegisterAsset(relativePathForAssetDatabase)};
+        return ShaderMetadata{.shaderCode = buffer, .databaseHandle = RegisterAsset(relativePathForAssetDatabase)};
     }
 
     ShaderMetadata DesktopResourceLoader::LoadShaderSource(uuids::uuid assetId)
     {
-        return LoadShaderSource(GetGuidsToFilePathsMap().at(assetId));
+        std::filesystem::path targetPath{};
+
+        // scope needs to be here to ensure correct mutex usage - Matt J.
+        {
+            std::lock_guard guard(*_diskOperationMutex);
+            targetPath = GetGuidsToFilePathsMap().at(assetId);
+        }
+
+        return LoadShaderSource(targetPath);
     }
 
     ScriptMetadata DesktopResourceLoader::LoadScript(std::filesystem::path filePath)
@@ -305,22 +322,33 @@ namespace NovelRT::ResourceManagement::Desktop
 
         auto relativePathForAssetDatabase = std::filesystem::relative(filePath, _resourcesRootDirectory);
 
-        bool is_precompiled = buffer.size() >= 4 && std::all_of(buffer.begin(), std::next(buffer.begin(), 4),
-                                                                [i = 0](const auto c) mutable
-                                                                {
-                                                                    // Precompiled Lua code always starts with
-                                                                    // '<esc>Lua'
-                                                                    constexpr const char signature[] = "\x1bLua";
+        bool isPrecompiled =
+            buffer.size() >= 4 && std::all_of(buffer.begin(), std::next(buffer.begin(), 4),
+                                              [i = 0](const auto c) mutable
+                                              {
+                                                  // Precompiled Lua code always starts with
+                                                  // '<esc>Lua'
+                                                  constexpr auto signature = std::to_array("\x1bLua");
 
-                                                                    return c == signature[i++];
-                                                                });
+                                                  return static_cast<char>(c) == signature[static_cast<size_t>(i++)];
+                                              });
 
-        return ScriptMetadata{is_precompiled, buffer, RegisterAsset(relativePathForAssetDatabase)};
+        return ScriptMetadata{.isSource = isPrecompiled,
+                              .scriptCode = buffer,
+                              .databaseHandle = RegisterAsset(relativePathForAssetDatabase)};
     }
 
     ScriptMetadata DesktopResourceLoader::LoadScript(uuids::uuid assetId)
     {
-        return LoadScript(GetGuidsToFilePathsMap().at(assetId));
+        std::filesystem::path targetPath{};
+
+        // scope needs to be here to ensure correct mutex usage - Matt J.
+        {
+            std::lock_guard guard(*_diskOperationMutex);
+            targetPath = GetGuidsToFilePathsMap().at(assetId);
+        }
+
+        return LoadScript(targetPath);
     }
 
     PlaintextAsset DesktopResourceLoader::LoadPlaintextAsset(std::filesystem::path filePath)
@@ -346,12 +374,20 @@ namespace NovelRT::ResourceManagement::Desktop
 
         auto relativePathForAssetDatabase = std::filesystem::relative(filePath, _resourcesRootDirectory);
 
-        return PlaintextAsset{buffer, RegisterAsset(relativePathForAssetDatabase)};
+        return PlaintextAsset{.bytes = buffer, .databaseHandle = RegisterAsset(relativePathForAssetDatabase)};
     }
 
     PlaintextAsset DesktopResourceLoader::LoadPlaintextAsset(uuids::uuid assetId)
     {
-        return LoadPlaintextAsset(GetGuidsToFilePathsMap().at(assetId));
+        std::filesystem::path targetPath{};
+
+        // scope needs to be here to ensure correct mutex usage - Matt J.
+        {
+            std::lock_guard guard(*_diskOperationMutex);
+            targetPath = GetGuidsToFilePathsMap().at(assetId);
+        }
+
+        return LoadPlaintextAsset(targetPath);
     }
 
     FontMetadata DesktopResourceLoader::LoadFont(std::filesystem::path filePath)
@@ -376,12 +412,22 @@ namespace NovelRT::ResourceManagement::Desktop
 
         auto relativePathForAssetDatabase = std::filesystem::relative(filePath, _resourcesRootDirectory);
 
-        return FontMetadata{buffer, fileSize, RegisterAsset(relativePathForAssetDatabase)};
+        return FontMetadata{.fontData = buffer,
+                            .fontDataSize = fileSize,
+                            .databaseHandle = RegisterAsset(relativePathForAssetDatabase)};
     }
 
     FontMetadata DesktopResourceLoader::LoadFont(uuids::uuid assetId)
     {
-        return LoadFont(GetGuidsToFilePathsMap().at(assetId));
+        std::filesystem::path targetPath{};
+
+        // scope needs to be here to ensure correct mutex usage - Matt J.
+        {
+            std::lock_guard guard(*_diskOperationMutex);
+            targetPath = GetGuidsToFilePathsMap().at(assetId);
+        }
+
+        return LoadFont(targetPath);
     }
 
     BinaryPackage DesktopResourceLoader::LoadPackage(std::filesystem::path filePath)
@@ -412,12 +458,13 @@ namespace NovelRT::ResourceManagement::Desktop
 
         for (auto&& obj : metadata)
         {
-            BinaryMemberMetadata newMemberMetadata{obj.value<std::string>("name", std::string()),
-                                                   obj.value<BinaryDataType>("type", BinaryDataType::NullOrUnknown),
-                                                   obj.value<size_t>("location", 0),
-                                                   obj.value<size_t>("sizeOfTypeInBytes", 0),
-                                                   obj.value<size_t>("length", 0),
-                                                   obj.value<size_t>("sizeOfSerialisedDataInBytes", 0)};
+            BinaryMemberMetadata newMemberMetadata{
+                .name = obj.value<std::string>("name", std::string()),
+                .type = obj.value<BinaryDataType>("type", BinaryDataType::NullOrUnknown),
+                .location = obj.value<size_t>("location", 0),
+                .sizeOfTypeInBytes = obj.value<size_t>("sizeOfTypeInBytes", 0),
+                .length = obj.value<size_t>("length", 0),
+                .sizeOfSerialisedDataInBytes = obj.value<size_t>("sizeOfSerialisedDataInBytes", 0)};
 
             package.memberMetadata.emplace_back(newMemberMetadata);
         }
@@ -432,7 +479,15 @@ namespace NovelRT::ResourceManagement::Desktop
 
     BinaryPackage DesktopResourceLoader::LoadPackage(uuids::uuid assetId)
     {
-        return LoadPackage(GetGuidsToFilePathsMap().at(assetId));
+        std::filesystem::path targetPath{};
+
+        // scope needs to be here to ensure correct mutex usage - Matt J.
+        {
+            std::lock_guard guard(*_diskOperationMutex);
+            targetPath = GetGuidsToFilePathsMap().at(assetId);
+        }
+
+        return LoadPackage(targetPath);
     }
 
     void DesktopResourceLoader::SavePackage(std::filesystem::path filePath, const BinaryPackage& package)
@@ -477,8 +532,8 @@ namespace NovelRT::ResourceManagement::Desktop
 
     AudioMetadata DesktopResourceLoader::LoadAudioFrameData(std::filesystem::path filePath)
     {
-        constexpr size_t _bufferSize = 2048;
-        constexpr int32_t _sampleRate = 44100;
+        constexpr size_t bufferSize = 2048;
+        constexpr int32_t sampleRate = 44100;
 
         if (filePath.is_relative())
         {
@@ -497,7 +552,7 @@ namespace NovelRT::ResourceManagement::Desktop
 
         std::vector<float> data;
         std::vector<float> readBuffer;
-        readBuffer.resize(_bufferSize);
+        readBuffer.resize(bufferSize);
 
         sf_count_t readSize = 0;
 
@@ -511,12 +566,12 @@ namespace NovelRT::ResourceManagement::Desktop
         auto relativePathForAssetDatabase = std::filesystem::relative(filePath, _resourcesRootDirectory);
         uuids::uuid databaseHandle = RegisterAsset(relativePathForAssetDatabase);
 
-        if (info.samplerate != _sampleRate)
+        if (info.samplerate != sampleRate)
         {
             _logger.logDebug("Detected sample rate of {0}", info.samplerate);
             info.samplerate > 44100 ? _logger.logDebug("Downscaling...") : _logger.logDebug("Upscaling...");
             std::vector<float> resampledData = std::vector<float>(data.size());
-            SRC_DATA conversionInfo = SRC_DATA{};
+            auto conversionInfo = SRC_DATA{};
             conversionInfo.data_in = data.data();
             conversionInfo.data_out = resampledData.data();
             conversionInfo.input_frames = static_cast<long>(
@@ -532,18 +587,32 @@ namespace NovelRT::ResourceManagement::Desktop
             {
                 std::string err = src_strerror(result);
                 _logger.logErrorLine(err);
-                throw new NovelRT::Exceptions::InvalidOperationException(err);
+                throw NovelRT::Exceptions::InvalidOperationException(err);
             }
 
-            return AudioMetadata{resampledData, info.channels, _sampleRate, databaseHandle};
+            return AudioMetadata{.processedAudioFrames = resampledData,
+                                 .channelCount = info.channels,
+                                 .sampleRate = sampleRate,
+                                 .databaseHandle = databaseHandle};
         }
 
-        return AudioMetadata{data, info.channels, info.samplerate, databaseHandle};
+        return AudioMetadata{.processedAudioFrames = data,
+                             .channelCount = info.channels,
+                             .sampleRate = info.samplerate,
+                             .databaseHandle = databaseHandle};
     }
 
     AudioMetadata DesktopResourceLoader::LoadAudioFrameData(uuids::uuid assetId)
     {
-        return LoadAudioFrameData(GetGuidsToFilePathsMap().at(assetId));
+        std::filesystem::path targetPath{};
+
+        // scope needs to be here to ensure correct mutex usage - Matt J.
+        {
+            std::lock_guard guard(*_diskOperationMutex);
+            targetPath = GetGuidsToFilePathsMap().at(assetId);
+        }
+
+        return LoadAudioFrameData(targetPath);
     }
 
     StreamableAssetMetadata DesktopResourceLoader::GetStreamToAsset(std::filesystem::path filePath)
@@ -563,11 +632,19 @@ namespace NovelRT::ResourceManagement::Desktop
         auto relativePathForAssetDatabase = std::filesystem::relative(filePath, _resourcesRootDirectory);
         uuids::uuid databaseHandle = RegisterAsset(relativePathForAssetDatabase);
 
-        return StreamableAssetMetadata{std::move(file), databaseHandle};
+        return StreamableAssetMetadata{.FileStream = std::move(file), .DatabaseHandle = databaseHandle};
     }
 
     StreamableAssetMetadata DesktopResourceLoader::GetStreamToAsset(uuids::uuid assetId)
     {
-        return GetStreamToAsset(GetGuidsToFilePathsMap().at(assetId));
+        std::filesystem::path targetPath{};
+
+        // scope needs to be here to ensure correct mutex usage - Matt J.
+        {
+            std::lock_guard guard(*_diskOperationMutex);
+            targetPath = GetGuidsToFilePathsMap().at(assetId);
+        }
+
+        return GetStreamToAsset(targetPath);
     }
 }
