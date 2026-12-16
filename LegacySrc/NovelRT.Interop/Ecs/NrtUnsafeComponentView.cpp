@@ -22,7 +22,7 @@ extern "C"
     }
 
     NrtResult Nrt_UnsafeComponentView_PushComponentUpdateInstruction(NrtUnsafeComponentViewHandle componentView,
-                                                                     NrtEntityId entity,
+                                                                     NrtEntityHandle entity,
                                                                      void* instructionData)
     {
         if (componentView == nullptr)
@@ -60,7 +60,8 @@ extern "C"
         }
     }
 
-    NrtResult Nrt_UnsafeComponentView_RemoveComponent(NrtUnsafeComponentViewHandle componentView, NrtEntityId entity)
+    NrtResult Nrt_UnsafeComponentView_RemoveComponent(NrtUnsafeComponentViewHandle componentView,
+                                                      NrtEntityHandle entity)
     {
         if (componentView == nullptr)
         {
@@ -92,7 +93,7 @@ extern "C"
 
     NrtResult Nrt_UnsafeComponentView_GetComponent(
         NrtUnsafeComponentViewHandle componentView,
-        NrtEntityId entity,
+        NrtEntityHandle entity,
         NrtComponentBufferMemoryContainer_ImmutableDataViewHandle* outputResult)
     {
         if (componentView == nullptr)
@@ -124,7 +125,7 @@ extern "C"
 
     NrtComponentBufferMemoryContainer_ImmutableDataViewHandle Nrt_UnsafeComponentView_GetComponentUnsafe(
         NrtUnsafeComponentViewHandle componentView,
-        NrtEntityId entity)
+        NrtEntityHandle entity)
     {
         auto ptr = new ComponentBufferMemoryContainer::ImmutableDataView(nullptr, 0);
         *ptr = reinterpret_cast<UnsafeComponentView*>(componentView)->GetComponent(entity);

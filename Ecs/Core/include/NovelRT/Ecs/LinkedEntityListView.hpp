@@ -26,9 +26,10 @@ namespace NovelRT::Ecs
         {
         private:
             // I don't like these inlined initialisations but whatever - Matt J.
+            Catalogue* _catalogue{};
             EntityHandle _currentEntityNode{};
             Components::LinkedEntityListNodeComponent _currentComponentNode;
-            Catalogue* _catalogue{};
+            bool _isEnd = true;
 
         public:
             using value_type = EntityHandle;
@@ -59,10 +60,10 @@ namespace NovelRT::Ecs
 
     private:
         EntityHandle _begin;
-        EntityHandle _end = {.Id = std::numeric_limits<EntityId>::max(), .Generation = 0ULL};
+        EntityHandle _end = {0ULL, 0ULL};
         EntityHandle _tail;
         bool _hasBeenCommitted;
-        SparseSet<EntityId, Components::LinkedEntityListNodeComponent> _changes;
+        SparseSet<EntityHandle, Components::LinkedEntityListNodeComponent> _changes;
         std::optional<EntityHandle> _newTailPostDiff;
         std::optional<EntityHandle> _newBeginPostDiff;
         Catalogue* _catalogue;
@@ -82,7 +83,7 @@ namespace NovelRT::Ecs
     public:
         LinkedEntityListView(const LinkedEntityListView&) = delete;
         LinkedEntityListView& operator=(const LinkedEntityListView&) = delete;
-        LinkedEntityListView(EntityId node, Catalogue& catalogue) noexcept;
+        LinkedEntityListView(EntityHandle node, Catalogue& catalogue) noexcept;
 
         LinkedEntityListView(LinkedEntityListView&& other) noexcept = default;
         LinkedEntityListView& operator=(LinkedEntityListView&& other) noexcept = default;
@@ -114,9 +115,9 @@ namespace NovelRT::Ecs
         [[nodiscard]] bool TryGetComposedDiffInstructionAtEnd(
             Components::LinkedEntityListNodeComponent& outNodeComponent) const noexcept;
 
-        [[nodiscard]] bool TryGetNewNodeAtBeginning(EntityId& outEntityId) const noexcept;
+        [[nodiscard]] bool TryGetNewNodeAtBeginning(EntityHandle& outEntityHandle) const noexcept;
 
-        [[nodiscard]] bool TryGetNewNodeAtEnd(EntityId& outEntityId) const noexcept;
+        [[nodiscard]] bool TryGetNewNodeAtEnd(EntityHandle& outEntityHandle) const noexcept;
 
         [[nodiscard]] EntityHandle GetOriginalBeginning() const noexcept;
 

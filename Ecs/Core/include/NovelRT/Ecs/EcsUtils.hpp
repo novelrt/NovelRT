@@ -11,7 +11,6 @@
 
 namespace NovelRT::Ecs
 {
-    using EntityId = NovelRT::Atom;
     using ComponentTypeId = NovelRT::Atom;
     using SystemId = NovelRT::Atom;
 

@@ -68,7 +68,7 @@ public:
     SystemScheduler systemScheduler{1};
     Catalogue catalogue{0, systemScheduler};
     ComponentCache& componentCache = systemScheduler.GetComponentCache();
-    EntityId entity = 0;
+    EntityHandle entity = 0;
     int payload = 123;
     int invocationCount = 0;
     // Keep absolute time distinct from the per-frame delta.
@@ -92,7 +92,7 @@ protected:
 
     void CommitComponents()
     {
-        componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+        componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
     }
 
     TweenTestComponent GetComponent()
@@ -347,7 +347,7 @@ TEST_P(TweenTest, JobsForDifferentEntitiesKeepIndependentTimingAndEndpoints)
 {
     using TweenType = Tween<&TweenTestComponent::value, Easing::Linear, TweenTestInstructionFactory>;
 
-    const EntityId otherEntity = catalogue.CreateEntity().Id;
+    const EntityHandle otherEntity = catalogue.CreateEntity().Id;
     auto view = catalogue.GetComponentView<TweenTestComponent>();
     view.AddComponent(otherEntity, TweenTestComponent{100.0f, 9.0f, &payload});
     CommitComponents();

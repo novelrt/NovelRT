@@ -3,36 +3,46 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
-#include <map>
-#include <memory>
-#include <vector>
-
-#include <tbb/mutex.h>
-
 #include <NovelRT/Ecs/EcsUtils.hpp>
 #include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Utilities/Atom.hpp>
+
+#include <array>
+#include <atomic>
 
 namespace NovelRT::Ecs
 {
     class EntityAllocator
     {
     private:
-        struct GenerationAllocationState
-        {
-            size_t Generation;
-            bool IsCurrentlyAllocated;
-        };
+        static constexpr auto MaxEntityId = ([]{
+        EntityHandle tmp{0ULL, 0ULL};
+        tmp.Id = ~0ULL;
+        return tmp.Id;})();
 
-        std::map<EntityId, GenerationAllocationState> _generationStates;
-        std::vector<EntityId> _freedEntities;
-        std::unique_ptr<tbb::mutex> _accessMutex;
+        std::atomic<uint64_t> _lastId;
+        std::array<std::atomic<uint64_t>, MaxEntityId> _generationData;
+        std::array<std::atomic<uint64_t>, MaxEntityId / (sizeof(uint64_t) * 8)> _liveEntityData;
 
-        [[nodiscard]] const GenerationAllocationState* GetGenerationIfTracked(EntityId entity) const noexcept;
-        [[nodiscard]] GenerationAllocationState* GetGenerationIfTracked(EntityId entity) noexcept;
+        [[nodiscard]] constexpr uint64_t IdToLivenessIndex(uint64_t id) const noexcept;
+
+        [[nodiscard]] constexpr uint64_t IdToBitIndex(uint64_t id) const noexcept;
+
+        [[nodiscard]] constexpr uint64_t LivenessIndexToMinId(uint64_t index) const noexcept;
+
+        constexpr uint64_t NextFreeHandle();
+
+        bool MarkEntityAllocated(uint64_t id);
+
+        void MarkEntityFree(uint64_t id);
 
     public:
         EntityAllocator();
+        ~EntityAllocator() = default;
+        EntityAllocator(EntityAllocator&& other) noexcept;
+        EntityAllocator(const EntityAllocator& other) noexcept;
+        EntityAllocator& operator=(const EntityAllocator& other) noexcept;
+        EntityAllocator& operator=(EntityAllocator&& other) noexcept;
 
         /**
          * @brief Allocates a brand new entity and begins internal tracking.
@@ -48,24 +58,14 @@ namespace NovelRT::Ecs
         [[nodiscard]] EntityHandle Allocate();
 
         /**
-         * @brief Frees the EntityId associated with this EntityHandle, if valid.
+         * @brief Frees the EntityHandle associated with this EntityHandle, if valid.
          *
          * @details If the provided EntityHandle is invalid, it will simply abort silently.
          *
          * @exception std::bad_alloc if it fails to reorganise allocated memory during the Free attempt.
          * This should not be occuring unless the computer ran out of memory.
          */
-        void Free(const EntityHandle& handle);
-
-        /**
-         * @brief Creates a new valid EntityHandle for a given EntityId.
-         *
-         * @exception Exceptions::KeyNotFoundException if the EntityId is not
-         * allocated by this allocator.
-         *
-         * @return an EntityHandle that is guaranteed to be valid.
-         */
-        [[nodiscard]] EntityHandle CreateHandleForAllocated(EntityId entity) const;
+        void Free(EntityHandle handle);
 
         /**
          * @brief Checks if a given EntityHandle is currently valid or not.
@@ -76,6 +76,6 @@ namespace NovelRT::Ecs
          *
          * @return true if it is valid, false if it isn't.
          */
-        [[nodiscard]] bool IsValid(const EntityHandle& handle) const noexcept;
+        [[nodiscard]] bool IsValid(EntityHandle handle) const noexcept;
     };
 }

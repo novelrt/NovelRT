@@ -19,14 +19,14 @@ namespace NovelRT::Ecs::Scripting::UI
     private:
         struct TreeInfo
         {
-            EntityId messageContainer;
-            EntityId message;
+            EntityHandle messageContainer;
+            EntityHandle message;
 
-            EntityId choiceContainer;
+            EntityHandle choiceContainer;
             std::vector<EntityHandle> choices;
         };
 
-        std::unordered_map<EntityId, TreeInfo> _activeTrees;
+        std::unordered_map<EntityHandle, TreeInfo> _activeTrees;
 
         void CleanupInactiveTrees(Catalogue& catalogue);
         void IdentifyNewTrees(Catalogue& catalogue);

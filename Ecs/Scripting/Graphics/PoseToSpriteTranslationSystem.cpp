@@ -70,7 +70,7 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::UpdateCha
         auto characterIt = info.knownCharacters.find(*spokenLine.speaker);
         if (characterIt == info.knownCharacters.end())
         {
-            CharacterInfo characterInfo{.knownPoses = {}, .activePose = {}, .sprite = catalogue.CreateEntity().Id};
+            CharacterInfo characterInfo{.knownPoses = {}, .activePose = {}, .sprite = catalogue.CreateEntity()};
 
             auto sprite = _resourceLoader->TryGetAssetIdBasedOnFilePath(*pose.sprite);
             if (sprite.has_value())

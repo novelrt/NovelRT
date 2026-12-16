@@ -117,19 +117,14 @@ namespace NovelRT::Ecs
          * @exception Exceptions::KeyNotFoundException if the ID is not currently allocated by this ECS instance.
          * @exception std::bad_alloc if memory allocation fails while reporting an invalid entity.
          */
-        void DeleteEntity(EntityId entity);
+        void DeleteEntity(EntityHandle entity);
 
         /**
-         * @brief Queues the entity identified by the given handle for deletion during ECS synchronisation.
+         * @brief Checks if a given EntityHandle object is valid.
          *
-         * @param entity The handle identifying the entity to delete.
-         *
-         * @exception Exceptions::KeyNotFoundException if the handle is not allocated by this ECS instance.
-         * @exception std::bad_alloc if memory allocation fails while reporting an invalid entity.
+         * @return true if it is, false if it isn't.
          */
-        void DeleteEntity(const EntityHandle& entity);
-
-        [[nodiscard]] EntityHandle GetEntityHandleForAllocated(EntityId entity) const;
+        [[nodiscard]] bool IsEntityValid(EntityHandle entity) const noexcept;
 
         /**
          * @brief Schedules a unit of work to be executed outside of the ECS context, with a completion

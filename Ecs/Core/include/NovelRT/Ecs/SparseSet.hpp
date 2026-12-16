@@ -162,7 +162,7 @@ namespace NovelRT::Ecs
          */
         void Insert(TKey key, TValue value)
         {
-            _innerContainer.Insert(key, &value);
+            _innerContainer.Insert(static_cast<size_t>(key), &value);
         }
 
         /**
@@ -226,7 +226,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] bool ContainsKey(TKey key) const noexcept
         {
-            return _innerContainer.ContainsKey(key);
+            return _innerContainer.ContainsKey(static_cast<size_t>(key));
         }
 
         /**
@@ -321,7 +321,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] TValue& operator[](TKey key) noexcept
         {
-            return *reinterpret_cast<TValue*>(_innerContainer[key].GetDataHandle());
+            return *reinterpret_cast<TValue*>(_innerContainer[static_cast<size_t>(key)].GetDataHandle());
         }
 
         /**
@@ -337,7 +337,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] const TValue& operator[](TKey key) const noexcept
         {
-            return *reinterpret_cast<const TValue*>(_innerContainer[key].GetDataHandle());
+            return *reinterpret_cast<const TValue*>(_innerContainer[static_cast<size_t>(key)].GetDataHandle());
         }
 
         /**

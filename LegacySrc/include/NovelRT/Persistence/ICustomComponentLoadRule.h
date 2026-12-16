@@ -16,7 +16,7 @@ namespace NovelRT::Persistence
         virtual ~ICustomComponentLoadRule() = default;
 
         virtual void ExecuteComponentLoadModification(
-            const Ecs::SparseSet<Ecs::EntityId, Ecs::EntityId>& localToGlobalEntityMap,
+            const Ecs::SparseSet<Ecs::EntityHandle, Ecs::EntityHandle>& localToGlobalEntityMap,
             void* componentDataHandle) = 0;
     };
 }

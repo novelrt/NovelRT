@@ -80,8 +80,8 @@ namespace NovelRT::Ecs
             _innerContainer = std::make_shared<ComponentBufferMemoryContainer>(
                 poolSize, reinterpret_cast<const std::byte*>(&deleteInstructionState), sizeof(T),
                 [](const void* left, const void* right)
-                { return *reinterpret_cast<const T*>(left) == *reinterpret_cast<const T*>(right); },
-                updateLogic, assignmentLogic, serialisedTypeName);
+                { return *reinterpret_cast<const T*>(left) == *reinterpret_cast<const T*>(right); }, updateLogic,
+                assignmentLogic, serialisedTypeName);
         }
 
         /**
@@ -124,7 +124,7 @@ namespace NovelRT::Ecs
          * @param destroyedEntities The entities that have been explicitly destroyed by all worker threads during the
          * last update cycle.
          */
-        void PrepComponentBufferForFrame(const std::vector<EntityId>& destroyedEntities) noexcept
+        void PrepComponentBufferForFrame(const std::vector<EntityHandle>& destroyedEntities) noexcept
         {
             _innerContainer->PrepContainerForFrame(destroyedEntities);
         }
@@ -154,7 +154,7 @@ namespace NovelRT::Ecs
          * @exception Exceptions::DuplicateKeyException if multiple updates to the same entity are pushed.
          * @exception std::out_of_range if an invalid poolId is provided.
          */
-        void PushComponentUpdateInstruction(size_t poolId, EntityId entity, T component)
+        void PushComponentUpdateInstruction(size_t poolId, EntityHandle entity, T component)
         {
             _innerContainer->PushComponentUpdateInstruction(poolId, entity, &component);
         }
@@ -167,9 +167,9 @@ namespace NovelRT::Ecs
          *
          * @param entity The entity to use for fetching the component.
          * @return A copy of the current state of the component of type T attached to the given entity.
-         * @exception Exceptions::KeyNotFoundException if the given EntityId is not present within the set.
+         * @exception Exceptions::KeyNotFoundException if the given EntityHandle is not present within the set.
          */
-        [[nodiscard]] T GetComponent(EntityId entity) const
+        [[nodiscard]] T GetComponent(EntityHandle entity) const
         {
             return *reinterpret_cast<const T*>(_innerContainer->GetComponent(entity).GetDataHandle());
         }
@@ -185,7 +185,7 @@ namespace NovelRT::Ecs
          * @return true if a component was found and returned in outComponent.
          * @return false if no component exists.
          */
-        [[nodiscard]] bool TryGetComponent(EntityId entity, T& outComponent) const noexcept
+        [[nodiscard]] bool TryGetComponent(EntityHandle entity, T& outComponent) const noexcept
         {
             if (!HasComponent(entity))
             {
@@ -207,7 +207,7 @@ namespace NovelRT::Ecs
          * @param entity The entity to use for fetching the component.
          * @return A copy of the current state of the component of type T attached to the given entity.
          */
-        [[nodiscard]] T GetComponentUnsafe(EntityId entity) const noexcept
+        [[nodiscard]] T GetComponentUnsafe(EntityHandle entity) const noexcept
         {
             return *reinterpret_cast<const T*>(_innerContainer->GetComponentUnsafe(entity).GetDataHandle());
         }
@@ -219,10 +219,10 @@ namespace NovelRT::Ecs
          * calling a method.
          *
          * @param entity The target entity to check for an attached component on.
-         * @return true if the immutable data contains the given EntityId.
-         * @return false if there is no entry for the given EntityId.
+         * @return true if the immutable data contains the given EntityHandle.
+         * @return false if there is no entry for the given EntityHandle.
          */
-        [[nodiscard]] bool HasComponent(EntityId entity) const noexcept
+        [[nodiscard]] bool HasComponent(EntityHandle entity) const noexcept
         {
             return _innerContainer->HasComponent(entity);
         }
@@ -259,9 +259,9 @@ namespace NovelRT::Ecs
          *
          * @return SparseSet::ConstIterator starting at the beginning.
          */
-        [[nodiscard]] typename SparseSet<EntityId, T>::ConstIterator begin() const noexcept
+        [[nodiscard]] typename SparseSet<EntityHandle, T>::ConstIterator begin() const noexcept
         {
-            return typename SparseSet<EntityId, T>::ConstIterator(_innerContainer->begin());
+            return typename SparseSet<EntityHandle, T>::ConstIterator(_innerContainer->begin());
         }
 
         /**
@@ -273,9 +273,9 @@ namespace NovelRT::Ecs
          *
          * @return SparseSet::ConstIterator starting at the end.
          */
-        [[nodiscard]] typename SparseSet<EntityId, T>::ConstIterator end() const noexcept
+        [[nodiscard]] typename SparseSet<EntityHandle, T>::ConstIterator end() const noexcept
         {
-            return typename SparseSet<EntityId, T>::ConstIterator(_innerContainer->end());
+            return typename SparseSet<EntityHandle, T>::ConstIterator(_innerContainer->end());
         }
     };
 }

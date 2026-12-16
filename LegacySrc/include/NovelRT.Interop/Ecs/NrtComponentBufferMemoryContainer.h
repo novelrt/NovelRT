@@ -21,7 +21,7 @@ extern "C"
         void* context);
 
     void Nrt_ComponentBufferMemoryContainer_PrepContainerForFrame(NrtComponentBufferMemoryContainerHandle container,
-                                                                  NrtEntityIdVectorHandle entitiesToDelete);
+                                                                  NrtEntityHandleVectorHandle entitiesToDelete);
 
     NrtComponentBufferMemoryContainer_ImmutableDataViewHandle
     Nrt_ComponentBufferMemoryContainer_GetDeleteInstructionState(NrtComponentBufferMemoryContainerHandle container);
@@ -29,20 +29,20 @@ extern "C"
     NrtResult Nrt_ComponentBufferMemoryContainer_PushComponentUpdateInstruction(
         NrtComponentBufferMemoryContainerHandle container,
         size_t poolId,
-        NrtEntityId entity,
+        NrtEntityHandle entity,
         const void* componentData);
 
     NrtResult Nrt_ComponentBufferMemoryContainer_GetComponent(
         NrtComponentBufferMemoryContainerHandle container,
-        NrtEntityId entity,
+        NrtEntityHandle entity,
         NrtComponentBufferMemoryContainer_ImmutableDataViewHandle* outputResult);
 
     NrtComponentBufferMemoryContainer_ImmutableDataViewHandle Nrt_ComponentBufferMemoryContainer_GetComponentUnsafe(
         NrtComponentBufferMemoryContainerHandle container,
-        NrtEntityId entity);
+        NrtEntityHandle entity);
 
     NrtBool Nrt_ComponentBufferMemoryContainer_HasComponent(NrtComponentBufferMemoryContainerHandle container,
-                                                            NrtEntityId entity);
+                                                            NrtEntityHandle entity);
 
     size_t Nrt_ComponentBufferMemoryContainer_GetImmutableDataLength(NrtComponentBufferMemoryContainerHandle container);
 

@@ -4,25 +4,39 @@
 // for more information.
 
 #include <NovelRT/Ecs/EcsUtils.hpp>
+#include <functional>
 
 namespace NovelRT::Ecs
 {
     struct EntityHandle
     {
-        EntityId Id;
-        size_t Generation;
+        uint64_t Id : 32;
+        uint64_t Generation : 32;
 
-        [[nodiscard]] bool operator==(const EntityHandle& other) const noexcept
+        constexpr EntityHandle(uint64_t id, uint64_t generation) noexcept : Id(id), Generation(generation)
+        {
+        }
+
+        explicit constexpr EntityHandle(size_t value) noexcept : Id(value >> 32), Generation(value & 0xFFFFFFFFULL)
+        {
+        }
+
+        constexpr EntityHandle() noexcept : Id(0ULL), Generation(0ULL)
+        {
+        }
+
+        constexpr EntityHandle(const EntityHandle&) noexcept = default;
+        constexpr EntityHandle(EntityHandle&&) noexcept = default;
+
+        constexpr EntityHandle& operator=(EntityHandle&&) noexcept = default;
+        constexpr EntityHandle& operator=(const EntityHandle&) noexcept = default;
+
+        bool operator==(const EntityHandle& other) const noexcept
         {
             return Id == other.Id && Generation == other.Generation;
         }
 
-        [[nodiscard]] bool operator==(const EntityId& other) const noexcept
-        {
-            return Id == other;
-        }
-
-        [[nodiscard]] bool operator<(const EntityHandle& other) const noexcept
+        bool operator<(const EntityHandle& other) const noexcept
         {
             if (Id != other.Id)
             {
@@ -31,5 +45,20 @@ namespace NovelRT::Ecs
 
             return Generation < other.Generation;
         }
+
+        [[nodiscard]] explicit constexpr operator size_t() const noexcept
+        {
+            return (static_cast<size_t>(Id) << 32) | Generation;
+        }
     };
+
 }
+
+template<>
+struct std::hash<NovelRT::Ecs::EntityHandle>
+{
+    [[nodiscard]] size_t operator()(const NovelRT::Ecs::EntityHandle& handle) const noexcept
+    {
+        return std::hash<size_t>{}(static_cast<size_t>(handle));
+    }
+};

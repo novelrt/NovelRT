@@ -61,9 +61,9 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::IdentifyNewTrees(Cata
         }
 
         it = _activeTrees.emplace_hint(it, entity,
-                                       TreeInfo{.messageContainer = catalogue.CreateEntity().Id,
-                                                .message = catalogue.CreateEntity().Id,
-                                                .choiceContainer = catalogue.CreateEntity().Id,
+                                       TreeInfo{.messageContainer = catalogue.CreateEntity(),
+                                                .message = catalogue.CreateEntity(),
+                                                .choiceContainer = catalogue.CreateEntity(),
                                                 .choices = {}});
 
         // TODO: this should be set elsewhere
@@ -77,10 +77,9 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::IdentifyNewTrees(Cata
                                                                                      .scale = {1280.0f, 820.0f},
                                                                                      .rotationInRadians = 0.0f});
 
-        NovelRT::Ecs::EntityGraphView messageRelations{
-            catalogue, catalogue.GetEntityHandleForAllocated(it->second.messageContainer),
-            NovelRT::Ecs::Components::EntityGraphComponent{}};
-        messageRelations.AddInsertChildInstruction(catalogue.GetEntityHandleForAllocated(it->second.message));
+        NovelRT::Ecs::EntityGraphView messageRelations{catalogue, it->second.messageContainer,
+                                                       NovelRT::Ecs::Components::EntityGraphComponent{}};
+        messageRelations.AddInsertChildInstruction(it->second.message);
         messageRelations.Commit();
     }
 }
@@ -128,11 +127,9 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
 
             NovelRT::Ecs::EntityGraphView choiceRelations =
                 graphComponents.HasComponent(info.choiceContainer)
-                    ? NovelRT::Ecs::EntityGraphView{catalogue,
-                                                    catalogue.GetEntityHandleForAllocated(info.choiceContainer),
+                    ? NovelRT::Ecs::EntityGraphView{catalogue, info.choiceContainer,
                                                     graphComponents.GetComponent(info.choiceContainer)}
-                    : NovelRT::Ecs::EntityGraphView{catalogue,
-                                                    catalogue.GetEntityHandleForAllocated(info.choiceContainer),
+                    : NovelRT::Ecs::EntityGraphView{catalogue, info.choiceContainer,
                                                     NovelRT::Ecs::Components::EntityGraphComponent{}};
 
             if (info.choices.size() > branch.choices->size())
@@ -174,14 +171,14 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
                     button, NovelRT::Ecs::UI::Components::UIElement{.Type = NovelRT::Ecs::UI::UIComponentType::Button});
 
                 std::string text = branch.choices->at(i);
-                uiButtons.PushComponentUpdateInstruction(button.Id, NovelRT::Ecs::UI::Components::UIButton{
-                                                                        .label = new std::string(text),
-                                                                        .eventId = i,
-                                                                        .bgColour = {0, 102, 204, 255},
-                                                                        .activeColour = {0, 82, 163, 255},
-                                                                        .hoveredColour = {0, 119, 255, 255},
-                                                                        .textColour = {255, 255, 255, 255},
-                                                                    });
+                uiButtons.PushComponentUpdateInstruction(button, NovelRT::Ecs::UI::Components::UIButton{
+                                                                     .label = new std::string(text),
+                                                                     .eventId = i,
+                                                                     .bgColour = {0, 102, 204, 255},
+                                                                     .activeColour = {0, 82, 163, 255},
+                                                                     .hoveredColour = {0, 119, 255, 255},
+                                                                     .textColour = {255, 255, 255, 255},
+                                                                 });
 
                 transforms.PushComponentUpdateInstruction(
                     button, NovelRT::Ecs::Components::TransformComponent{.position = {20.0f, 20.0f + 35.0f * i},

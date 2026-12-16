@@ -214,7 +214,7 @@ namespace NovelRT::Ecs::Animation
         // tracking, or maybe this is just me being unsure how to store it in the ECS. - Matt J.
         struct TweenJob
         {
-            EntityId entity;
+            EntityHandle entity;
             ValueType target;
             TickCount durationTicks;
             bool pingPong;
@@ -352,7 +352,7 @@ namespace NovelRT::Ecs::Animation
         };
 
         static SystemId Schedule(Catalogue& catalogue,
-                                 EntityId entity,
+                                 EntityHandle entity,
                                  ValueType target,
                                  bool byOffset,
                                  Timing::GameClock::duration duration,
@@ -417,7 +417,7 @@ namespace NovelRT::Ecs::Animation
          * @throws std::invalid_argument If duration or the finite cycle count is zero.
          */
         [[nodiscard]] static SystemId ToTarget(Catalogue& catalogue,
-                                               EntityId entity,
+                                               EntityHandle entity,
                                                ValueType target,
                                                Timing::GameClock::duration duration,
                                                TweenOptions options = {},
@@ -451,7 +451,7 @@ namespace NovelRT::Ecs::Animation
          * @throws std::invalid_argument If duration or the finite cycle count is zero.
          */
         [[nodiscard]] static SystemId ByOffset(Catalogue& catalogue,
-                                               EntityId entity,
+                                               EntityHandle entity,
                                                ValueType offset,
                                                Timing::GameClock::duration duration,
                                                TweenOptions options = {},

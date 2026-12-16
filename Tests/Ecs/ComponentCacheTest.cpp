@@ -4,10 +4,10 @@
 #include <NovelRT/Ecs/ComponentBuffer.hpp>
 #include <NovelRT/Ecs/ComponentBufferMemoryContainer.hpp>
 #include <NovelRT/Ecs/ComponentCache.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
 #include <NovelRT/Exceptions/InvalidOperationException.hpp>
 #include <array>
-#include <atomic>
 #include <gtest/gtest.h>
 
 using namespace NovelRT;
@@ -36,7 +36,7 @@ TEST_F(ComponentCacheTest, GetComponentBufferReturnsValidBuffer)
     auto buffer = cache.GetComponentBuffer<int32_t>();
 
     buffer.PushComponentUpdateInstruction(0, 0, 10);
-    buffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    buffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
 
     for (auto [entity, component] : buffer)
     {
@@ -51,10 +51,10 @@ TEST_F(ComponentCacheTest, PrepAllBuffersForNextFrameUpdatesEntitiesCorrectly)
 
     buffer.PushComponentUpdateInstruction(0, 0, 10);
 
-    ASSERT_NO_THROW(cache.PrepAllBuffersForNextFrame(std::vector<EntityId>{}));
+    ASSERT_NO_THROW(cache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{}));
     ASSERT_EQ(buffer.GetComponent(0), 10);
 
-    ASSERT_NO_THROW(cache.PrepAllBuffersForNextFrame(std::vector<EntityId>{0}));
+    ASSERT_NO_THROW(cache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{0}));
 
     EXPECT_EQ(buffer.GetImmutableDataLength(), 0);
 }

@@ -2,6 +2,7 @@
 // for more information.
 
 #include <NovelRT/Ecs/ComponentBufferMemoryContainer.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Ecs/SparseSetMemoryContainer.hpp>
 #include <NovelRT/Exceptions/InvalidOperationException.hpp>
 #include <NovelRT/Exceptions/KeyNotFoundException.hpp>
@@ -48,7 +49,8 @@ namespace NovelRT::Ecs
         }
     }
 
-    void ComponentBufferMemoryContainer::PrepContainerForFrame(const std::vector<EntityId>& destroyedEntities) noexcept
+    void ComponentBufferMemoryContainer::PrepContainerForFrame(
+        const std::vector<EntityHandle>& destroyedEntities) noexcept
     {
         for (size_t poolId = 0; poolId < _updateSets.size(); ++poolId)
         {
@@ -86,9 +88,9 @@ namespace NovelRT::Ecs
             flags.clear();
         }
 
-        for (EntityId entity : destroyedEntities)
+        for (EntityHandle entity : destroyedEntities)
         {
-            unused(_rootSet.TryRemove(entity));
+            unused(_rootSet.TryRemove(static_cast<size_t>(entity)));
         }
     }
 
@@ -100,7 +102,7 @@ namespace NovelRT::Ecs
     }
 
     void ComponentBufferMemoryContainer::PushComponentUpdateInstruction(size_t poolId,
-                                                                        EntityId entity,
+                                                                        EntityHandle entity,
                                                                         const void* componentData)
     {
         if (!_componentUpdateLogic.has_value())
@@ -111,9 +113,10 @@ namespace NovelRT::Ecs
 
         auto& set = _updateSets.at(poolId);
         auto& flags = _assignmentFlags.at(poolId);
-        if (set.ContainsKey(entity))
+        if (set.ContainsKey(static_cast<size_t>(entity)))
         {
-            _componentUpdateLogic.value()(set[entity].GetDataHandle(), componentData, _sizeOfDataTypeInBytes);
+            _componentUpdateLogic.value()(set[static_cast<size_t>(entity)].GetDataHandle(), componentData,
+                                          _sizeOfDataTypeInBytes);
             // A merge into a pending assignment remains an assignment at frame resolution.
             return;
         }
@@ -121,7 +124,7 @@ namespace NovelRT::Ecs
         flags.push_back(0);
         try
         {
-            set.Insert(entity, componentData);
+            set.Insert(static_cast<size_t>(entity), componentData);
         }
         catch (...)
         {
@@ -131,7 +134,7 @@ namespace NovelRT::Ecs
     }
 
     void ComponentBufferMemoryContainer::PushComponentAssignmentInstruction(size_t poolId,
-                                                                            EntityId entity,
+                                                                            EntityHandle entity,
                                                                             const void* componentData)
     {
         if (!_componentAssignmentLogic.has_value())
@@ -142,17 +145,18 @@ namespace NovelRT::Ecs
 
         auto& set = _updateSets.at(poolId);
         auto& flags = _assignmentFlags.at(poolId);
-        if (set.ContainsKey(entity))
+        if (set.ContainsKey(static_cast<size_t>(entity)))
         {
-            _componentAssignmentLogic.value()(set[entity].GetDataHandle(), componentData, _sizeOfDataTypeInBytes);
-            flags[set.GetDenseIndex(entity)] = 1;
+            _componentAssignmentLogic.value()(set[static_cast<size_t>(entity)].GetDataHandle(), componentData,
+                                              _sizeOfDataTypeInBytes);
+            flags[set.GetDenseIndex(static_cast<size_t>(entity))] = 1;
             return;
         }
 
         flags.push_back(1);
         try
         {
-            set.Insert(entity, componentData);
+            set.Insert(static_cast<size_t>(entity), componentData);
         }
         catch (...)
         {
@@ -162,25 +166,27 @@ namespace NovelRT::Ecs
     }
 
     ComponentBufferMemoryContainer::ImmutableDataView ComponentBufferMemoryContainer::GetComponent(
-        EntityId entity) const
+        EntityHandle entity) const
     {
-        if (!_rootSet.ContainsKey(entity))
+        if (!_rootSet.ContainsKey(static_cast<size_t>(entity)))
         {
             throw Exceptions::KeyNotFoundException();
         }
 
-        return ComponentBufferMemoryContainer::ImmutableDataView(_rootSet[entity].GetDataHandle(), entity);
+        return ComponentBufferMemoryContainer::ImmutableDataView(_rootSet[static_cast<size_t>(entity)].GetDataHandle(),
+                                                                 static_cast<size_t>(entity));
     }
 
     ComponentBufferMemoryContainer::ImmutableDataView ComponentBufferMemoryContainer::GetComponentUnsafe(
-        EntityId entity) const noexcept
+        EntityHandle entity) const noexcept
     {
-        return ComponentBufferMemoryContainer::ImmutableDataView(_rootSet[entity].GetDataHandle(), entity);
+        return ComponentBufferMemoryContainer::ImmutableDataView(_rootSet[static_cast<size_t>(entity)].GetDataHandle(),
+                                                                 static_cast<size_t>(entity));
     }
 
-    bool ComponentBufferMemoryContainer::HasComponent(EntityId entity) const noexcept
+    bool ComponentBufferMemoryContainer::HasComponent(EntityHandle entity) const noexcept
     {
-        return _rootSet.ContainsKey(entity);
+        return _rootSet.ContainsKey(static_cast<size_t>(entity));
     }
 
     size_t ComponentBufferMemoryContainer::GetImmutableDataLength() const noexcept

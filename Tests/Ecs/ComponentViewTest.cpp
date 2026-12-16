@@ -22,13 +22,13 @@ public:
     ComponentView<int32_t>* testView = nullptr;
     ComponentBuffer<int32_t> testBuffer = ComponentBuffer<int32_t>(1, -1, "THROW_AWAY");
     EntityAllocator entityAllocator;
-    EntityId testEntityId = 0;
+    EntityHandle testEntityHandle = 0;
 
 protected:
     void SetUp() override
     {
         testBuffer = ComponentBuffer<int32_t>(1, -1, "THROW_AWAY");
-        testEntityId = entityAllocator.Allocate().Id;
+        testEntityHandle = entityAllocator.Allocate().Id;
         testView = new ComponentView<int32_t>(0, testBuffer, entityAllocator);
     }
 
@@ -41,8 +41,8 @@ protected:
 
 TEST_F(ComponentViewTest, CanReadImmutableDataSetCorrectly)
 {
-    testBuffer.PushComponentUpdateInstruction(0, testEntityId, 10);
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    testBuffer.PushComponentUpdateInstruction(0, testEntityHandle, 10);
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
 
     for (auto [entity, component] : *testView)
     {
@@ -52,42 +52,42 @@ TEST_F(ComponentViewTest, CanReadImmutableDataSetCorrectly)
 
 TEST_F(ComponentViewTest, CanPushComponentUpdateInstructionCorrectly)
 {
-    testBuffer.PushComponentUpdateInstruction(0, testEntityId, 10);
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
-    testView->PushComponentUpdateInstruction(testEntityId, 10);
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    testBuffer.PushComponentUpdateInstruction(0, testEntityHandle, 10);
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
+    testView->PushComponentUpdateInstruction(testEntityHandle, 10);
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
 
-    EXPECT_EQ(testView->GetComponent(testEntityId), 20);
+    EXPECT_EQ(testView->GetComponent(testEntityHandle), 20);
 }
 
 TEST_F(ComponentViewTest, AddComponentAddsNewComponentCorrectly)
 {
-    testView->AddComponent(testEntityId, 30);
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
-    EXPECT_EQ(testView->GetComponent(testEntityId), 30);
+    testView->AddComponent(testEntityHandle, 30);
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
+    EXPECT_EQ(testView->GetComponent(testEntityHandle), 30);
 }
 
 TEST_F(ComponentViewTest, RemoveComponentRemovesComponentCorrectly)
 {
-    testView->RemoveComponent(testEntityId);
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    testView->RemoveComponent(testEntityHandle);
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
     EXPECT_EQ(testView->GetImmutableDataLength(), 0);
 }
 
 TEST_F(ComponentViewTest, TryAddComponentAddsComponentIfEntityDoesNotHaveExistingComponent)
 {
-    ASSERT_TRUE(testView->TryAddComponent(testEntityId, 20));
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
-    EXPECT_EQ(testView->GetComponent(testEntityId), 20);
+    ASSERT_TRUE(testView->TryAddComponent(testEntityHandle, 20));
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
+    EXPECT_EQ(testView->GetComponent(testEntityHandle), 20);
 }
 
 TEST_F(ComponentViewTest, TryAddComponentDoesNotAddComponentIfEntityDoesHaveExistingComponentBetweenFrames)
 {
-    ASSERT_TRUE(testView->TryAddComponent(testEntityId, 10));
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
-    ASSERT_FALSE(testView->TryAddComponent(testEntityId, 20));
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
-    EXPECT_EQ(testView->GetComponent(testEntityId), 10);
+    ASSERT_TRUE(testView->TryAddComponent(testEntityHandle, 10));
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
+    ASSERT_FALSE(testView->TryAddComponent(testEntityHandle, 20));
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
+    EXPECT_EQ(testView->GetComponent(testEntityHandle), 10);
 }
 
 TEST_F(ComponentViewTest, ComponentReadWriteOperationsForEntityHandlesWorkAsExpected)

@@ -61,9 +61,9 @@ namespace NovelRT::Ecs::Graphics
 
         EntityGraphView GetRoot(ComponentView<Ecs::Components::EntityGraphComponent>& view,
                                 Catalogue& catalogue,
-                                EntityId entity)
+                                EntityHandle entity)
         {
-            EntityGraphView it{catalogue, catalogue.GetEntityHandleForAllocated(entity), view.GetComponent(entity)};
+            EntityGraphView it{catalogue, entity, view.GetComponent(entity)};
             if (!it.HasParent())
             {
                 return it;
@@ -74,11 +74,11 @@ namespace NovelRT::Ecs::Graphics
 
         void EnumerateChildren(EntityGraphView& graph,
                                ComponentView<Components::RenderPass<TGraphicsBackend>>& view,
-                               std::vector<EntityId>& inOrder)
+                               std::vector<EntityHandle>& inOrder)
         {
-            if (view.HasComponent(graph.GetRawEntityId()))
+            if (view.HasComponent(graph.GetRawEntityHandle()))
             {
-                inOrder.push_back(graph.GetRawEntityId().Id);
+                inOrder.push_back(graph.GetRawEntityHandle());
             }
 
             if (!graph.HasChildren())
@@ -124,10 +124,10 @@ namespace NovelRT::Ecs::Graphics
                                   _frameResources.end());
 
             // 2. Determine the order in which we should enumerate the entities based on their render pass
-            std::map<Components::RenderPassId, std::vector<EntityId>> passes{};
-            std::set<EntityId> rootEntities{};
+            std::map<Components::RenderPassId, std::vector<EntityHandle>> passes{};
+            std::set<EntityHandle> rootEntities{};
             std::vector<EntityGraphView> roots{};
-            std::vector<EntityId> ordered{};
+            std::vector<EntityHandle> ordered{};
 
             auto [renderPasses, commandLists, trackedSemaphores, graph] = catalogue.GetComponentViews<
                 Components::RenderPass<TGraphicsBackend>, Components::BuiltCommandList<TGraphicsBackend>,
@@ -140,7 +140,7 @@ namespace NovelRT::Ecs::Graphics
                 if (graph.HasComponent(entity))
                 {
                     auto root = GetRoot(graph, catalogue, entity);
-                    auto [it, insertedTwo] = rootEntities.insert(root.GetRawEntityId().Id);
+                    auto [it, insertedTwo] = rootEntities.insert(root.GetRawEntityHandle());
 
                     if (insertedTwo)
                     {
@@ -182,7 +182,7 @@ namespace NovelRT::Ecs::Graphics
                 EnumerateChildren(root, renderPasses, ordered);
             }
 
-            auto sorter = [&ordered](EntityId left, EntityId right)
+            auto sorter = [&ordered](EntityHandle left, EntityHandle right)
             {
                 auto leftPos = std::distance(ordered.begin(), std::ranges::find(ordered, left));
                 auto rightPos = std::distance(ordered.begin(), std::ranges::find(ordered, right));

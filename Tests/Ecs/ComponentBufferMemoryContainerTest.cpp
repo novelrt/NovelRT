@@ -2,8 +2,8 @@
 // for more information.
 
 #include <NovelRT/Ecs/ComponentBufferMemoryContainer.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Exceptions/InvalidOperationException.hpp>
-#include <atomic>
 #include <gtest/gtest.h>
 
 using namespace NovelRT;
@@ -28,11 +28,14 @@ namespace
             { *static_cast<int32_t*>(target) = *static_cast<const int32_t*>(update); };
         }
 
-        return ComponentBufferMemoryContainer(
-            poolSize, reinterpret_cast<const std::byte*>(&deleteState), sizeof(int32_t),
-            [](const void* lhs, const void* rhs)
-            { return *static_cast<const int32_t*>(lhs) == *static_cast<const int32_t*>(rhs); }, mergeLogic,
-            assignmentLogic, "THROW_AWAY");
+        return {poolSize,
+                reinterpret_cast<const std::byte*>(&deleteState),
+                sizeof(int32_t),
+                [](const void* lhs, const void* rhs)
+                { return *static_cast<const int32_t*>(lhs) == *static_cast<const int32_t*>(rhs); },
+                mergeLogic,
+                assignmentLogic,
+                "THROW_AWAY"};
     }
 }
 
@@ -43,7 +46,7 @@ TEST(ComponentBufferMemoryContainerTest, PrepComponentBuffersForFrameDoesNotThro
     EXPECT_NO_THROW(ComponentBufferMemoryContainer(
                         1, reinterpret_cast<std::byte*>(&deleteState), sizeof(int32_t), [](const void*, const void*)
                         { return false; }, [](auto, auto, auto) {}, std::nullopt, "THROW_AWAY")
-                        .PrepContainerForFrame(std::vector<EntityId>{}));
+                        .PrepContainerForFrame(std::vector<EntityHandle>{}));
 }
 
 TEST(ComponentBufferMemoryContainerTest, GetDeleteInstructionStateReturnsCorrectState)
@@ -68,7 +71,7 @@ TEST(ComponentBufferMemoryContainerTest, PushComponentUpdateInstructionAddsNewEn
     int32_t updateState = 10;
 
     container.PushComponentUpdateInstruction(0, 0, &updateState);
-    container.PrepContainerForFrame(std::vector<EntityId>{});
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
 
     ASSERT_EQ(container.GetImmutableDataLength(), 1);
     ASSERT_TRUE(container.HasComponent(0));
@@ -90,9 +93,9 @@ TEST(ComponentBufferMemoryContainerTest, PushComponentUpdateInstructionUpdatesEx
     int32_t updateState = 10;
 
     container.PushComponentUpdateInstruction(0, 0, &updateState);
-    container.PrepContainerForFrame(std::vector<EntityId>{});
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
     container.PushComponentUpdateInstruction(0, 0, &updateState);
-    container.PrepContainerForFrame(std::vector<EntityId>{});
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
 
     ASSERT_EQ(container.GetImmutableDataLength(), 1);
     ASSERT_TRUE(container.HasComponent(0));
@@ -111,9 +114,9 @@ TEST(ComponentBufferMemoryContainerTest, PushComponentUpdateInstructionRemovesEn
     int32_t updateState = 10;
 
     container.PushComponentUpdateInstruction(0, 0, &updateState);
-    container.PrepContainerForFrame(std::vector<EntityId>{});
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
     container.PushComponentUpdateInstruction(0, 0, container.GetDeleteInstructionState().GetDataHandle());
-    container.PrepContainerForFrame(std::vector<EntityId>{});
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
 
     EXPECT_EQ(container.GetImmutableDataLength(), 0);
     EXPECT_FALSE(container.HasComponent(0));
@@ -131,7 +134,7 @@ TEST(ComponentBufferMemoryContainerTest, ForRangeSupportWorksCorrectly)
     container.PushComponentUpdateInstruction(0, 0, &updateState);
     container.PushComponentUpdateInstruction(0, 1, &updateState);
     container.PushComponentUpdateInstruction(0, 2, &updateState);
-    container.PrepContainerForFrame(std::vector<EntityId>{});
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
 
     for (auto [entity, intComponent] : container)
     {
@@ -157,7 +160,7 @@ TEST(ComponentBufferMemoryContainerTest, ConcurrentAccessWorksCorrectly)
         container.PushComponentUpdateInstruction(0, i, &updateState);
     }
 
-    container.PrepContainerForFrame(std::vector<EntityId>{});
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
 
     std::thread threadOne(
         [&]()
@@ -180,7 +183,7 @@ TEST(ComponentBufferMemoryContainerTest, ConcurrentAccessWorksCorrectly)
     threadOne.join();
     threadTwo.join();
 
-    container.PrepContainerForFrame(std::vector<EntityId>{});
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
 
     for (auto [entity, intComponent] : container)
     {

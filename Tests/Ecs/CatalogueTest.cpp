@@ -10,7 +10,6 @@
 #include <NovelRT/Ecs/SparseSet.hpp>
 #include <NovelRT/Ecs/SystemScheduler.hpp>
 #include <gtest/gtest.h>
-#include <limits>
 #include <ranges>
 
 using namespace NovelRT;
@@ -24,7 +23,7 @@ public:
     ComponentCache& componentCache = systemScheduler.GetComponentCache();
     EntityAllocator& entityAllocator = systemScheduler.GetEntityAllocator();
     Catalogue* catalogue = nullptr;
-    EntityId createdEntity = 0ULL;
+    EntityHandle createdEntity = 0ULL;
 
 protected:
     void SetUp() override
@@ -39,7 +38,7 @@ protected:
         componentCache.GetComponentBuffer<size_t>().PushComponentUpdateInstruction(0, createdEntity, 100);
         componentCache.GetComponentBuffer<char>().PushComponentUpdateInstruction(0, createdEntity, 'a');
 
-        componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+        componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
         catalogue = new Catalogue(0, systemScheduler);
     }
 
@@ -89,7 +88,7 @@ TEST_F(CatalogueTest, CanRemoveComponentFromEntityBasedOnView)
         buffer.RemoveComponent(entity);
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
     EXPECT_EQ(buffer.GetImmutableDataLength(), 0);
 }
 
@@ -100,7 +99,7 @@ TEST_F(CatalogueTest, CanHandleEntityDeletionBetweenFrames)
 
     const auto& handles = entityCache.GetEntitiesToRemoveThisFrame();
 
-    std::vector<EntityId> idsToDelete{};
+    std::vector<EntityHandle> idsToDelete{};
     idsToDelete.reserve(handles.size());
 
     auto validHandles =
@@ -117,13 +116,13 @@ TEST_F(CatalogueTest, CanHandleEntityDeletionBetweenFrames)
 
 TEST_F(CatalogueTest, CanHandleEntityDeletionInSameFrame)
 {
-    EntityId id = catalogue->CreateEntity().Id;
+    EntityHandle id = catalogue->CreateEntity().Id;
     catalogue->DeleteEntity(id);
     entityCache.ProcessEntityDeletionRequestsFromThreads();
 
     const auto& handles = entityCache.GetEntitiesToRemoveThisFrame();
 
-    std::vector<EntityId> idsToDelete{};
+    std::vector<EntityHandle> idsToDelete{};
     idsToDelete.reserve(handles.size());
 
     auto validHandles =

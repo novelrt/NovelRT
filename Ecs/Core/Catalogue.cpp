@@ -30,12 +30,7 @@ namespace NovelRT::Ecs
         return newHandle;
     }
 
-    void Catalogue::DeleteEntity(EntityId entity)
-    {
-        DeleteEntity(_entityAllocator.CreateHandleForAllocated(entity));
-    }
-
-    void Catalogue::DeleteEntity(const EntityHandle& entity)
+    void Catalogue::DeleteEntity(EntityHandle entity)
     {
         if (!_entityAllocator.IsValid(entity))
         {
@@ -45,9 +40,9 @@ namespace NovelRT::Ecs
         _entityCache.RemoveEntity(_poolId, entity);
     }
 
-    EntityHandle Catalogue::GetEntityHandleForAllocated(EntityId entity) const
+    bool Catalogue::IsEntityValid(EntityHandle entity) const noexcept
     {
-        return _entityAllocator.CreateHandleForAllocated(entity);
+        return _entityAllocator.IsValid(entity);
     }
 
     UnsafeComponentView Catalogue::GetComponentViewById(ComponentTypeId componentTypeId)

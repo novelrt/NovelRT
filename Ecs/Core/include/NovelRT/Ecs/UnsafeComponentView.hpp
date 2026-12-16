@@ -21,14 +21,14 @@ namespace NovelRT::Ecs
     public:
         UnsafeComponentView(size_t poolId, std::shared_ptr<ComponentBufferMemoryContainer> memoryContainer) noexcept;
 
-        void PushComponentUpdateInstruction(EntityId entity, void* instructionState);
+        void PushComponentUpdateInstruction(EntityHandle entity, void* instructionState);
 
-        void RemoveComponent(EntityId entity);
+        void RemoveComponent(EntityHandle entity);
 
-        [[nodiscard]] ComponentBufferMemoryContainer::ImmutableDataView GetComponent(EntityId entity) const;
+        [[nodiscard]] ComponentBufferMemoryContainer::ImmutableDataView GetComponent(EntityHandle entity) const;
 
         [[nodiscard]] ComponentBufferMemoryContainer::ImmutableDataView GetComponentUnsafe(
-            EntityId entity) const noexcept;
+            EntityHandle entity) const noexcept;
 
         [[nodiscard]] size_t GetImmutableDataLength() const noexcept;
 

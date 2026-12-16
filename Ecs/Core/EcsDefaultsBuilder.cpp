@@ -8,9 +8,10 @@
 using namespace NovelRT::Ecs;
 
 EcsDefaultsBuilder::EcsDefaultsBuilder()
-    : _defaultEntityGraphComponent{false, std::numeric_limits<EntityId>::max(), std::numeric_limits<EntityId>::max()},
-      _defaultLinkedEntityListNodeComponent{false, std::numeric_limits<EntityId>::max(),
-                                            std::numeric_limits<EntityId>::max()},
+    : _defaultEntityGraphComponent{false, std::numeric_limits<EntityHandle>::max(),
+                                   std::numeric_limits<EntityHandle>::max()},
+      _defaultLinkedEntityListNodeComponent{false, std::numeric_limits<EntityHandle>::max(),
+                                            std::numeric_limits<EntityHandle>::max()},
       _defaultTransformComponent{Maths::GeoVector2F::Uniform(NAN), Maths::GeoVector2F::Uniform(NAN), NAN} {};
 
 EcsDefaultsBuilder& NovelRT::Ecs::EcsDefaultsBuilder::WithDefaultEntityGraphComponent(

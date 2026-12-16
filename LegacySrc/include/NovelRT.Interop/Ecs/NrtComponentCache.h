@@ -27,7 +27,7 @@ extern "C"
                                                         NrtComponentBufferMemoryContainerHandle* outputResult);
 
     void Nrt_ComponentCache_PrepAllBuffersForNextFrame(NrtComponentCacheHandle componentCache,
-                                                       NrtEntityIdVectorHandle entitiesToDelete);
+                                                       NrtEntityHandleVectorHandle entitiesToDelete);
 
     NrtResult Nrt_ComponentCache_Destroy(NrtComponentCacheHandle componentCache);
 

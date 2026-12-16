@@ -56,9 +56,9 @@ namespace NovelRT::Ecs::UI
 
         EntityGraphView GetRoot(ComponentView<Ecs::Components::EntityGraphComponent>& view,
                                 Catalogue& catalogue,
-                                EntityId entity)
+                                EntityHandle entity)
         {
-            EntityGraphView it{catalogue, catalogue.GetEntityHandleForAllocated(entity), view.GetComponent(entity)};
+            EntityGraphView it{catalogue, entity, view.GetComponent(entity)};
             if (!it.HasParent())
             {
                 return it;
@@ -68,7 +68,7 @@ namespace NovelRT::Ecs::UI
         }
 
         void ParseElementCommands(Catalogue& catalogue,
-                                  EntityId entity,
+                                  EntityHandle entity,
                                   Ecs::UI::Components::UIElement& element,
                                   float scaleX,
                                   float scaleY)
@@ -98,8 +98,8 @@ namespace NovelRT::Ecs::UI
                 default:
                 {
                     std::stringstream exceptionValue;
-                    exceptionValue << "The UI Component type is undefined for the current element at entity " << entity
-                                   << ".";
+                    exceptionValue << "The UI Component type is undefined for the current element at entity "
+                                   << static_cast<size_t>(entity) << ".";
                     throw NovelRT::Exceptions::InvalidOperationException(exceptionValue.str());
                 }
             }
@@ -107,11 +107,11 @@ namespace NovelRT::Ecs::UI
 
         void EnumerateChildren(EntityGraphView& graph,
                                ComponentView<Ecs::UI::Components::UIElement>& view,
-                               std::vector<std::pair<EntityId, int32_t>>& inOrder,
+                               std::vector<std::pair<EntityHandle, int32_t>>& inOrder,
                                int32_t currentDepth = 0)
         {
-            if (view.HasComponent(graph.GetRawEntityId()))
-                inOrder.emplace_back(graph.GetRawEntityId().Id, currentDepth);
+            if (view.HasComponent(graph.GetRawEntityHandle()))
+                inOrder.emplace_back(graph.GetRawEntityHandle().Id, currentDepth);
 
             if (!graph.HasChildren())
                 return;
@@ -123,7 +123,7 @@ namespace NovelRT::Ecs::UI
         }
 
         void GenerateContainerCommands(Catalogue& catalogue,
-                                       EntityId entity,
+                                       EntityHandle entity,
                                        Ecs::UI::Components::UIElement&,
                                        float scaleX,
                                        float scaleY)
@@ -145,7 +145,7 @@ namespace NovelRT::Ecs::UI
         }
 
         void GenerateButtonCommands(Catalogue& catalogue,
-                                    EntityId entity,
+                                    EntityHandle entity,
                                     Ecs::UI::Components::UIElement&,
                                     float scaleX,
                                     float scaleY)
@@ -191,7 +191,7 @@ namespace NovelRT::Ecs::UI
             }
         }
 
-        void GenerateTextLineCommands(Catalogue& catalogue, EntityId entity, Ecs::UI::Components::UIElement&)
+        void GenerateTextLineCommands(Catalogue& catalogue, EntityHandle entity, Ecs::UI::Components::UIElement&)
         {
             auto [textView] = catalogue.GetComponentViews<Ecs::UI::Components::UIText>();
 
@@ -304,10 +304,10 @@ namespace NovelRT::Ecs::UI
                                             Graphics::Components::Camera>();
 
             // 2. Determine the order in which we should enumerate the entities based on... something?
-            std::map<EntityId, Ecs::UI::Components::UIElement> elements{};
-            std::set<EntityId> rootEntities{};
+            std::map<EntityHandle, Ecs::UI::Components::UIElement> elements{};
+            std::set<EntityHandle> rootEntities{};
             std::vector<EntityGraphView> roots{};
-            std::vector<std::pair<EntityId, int32_t>> ordered{};
+            std::vector<std::pair<EntityHandle, int32_t>> ordered{};
 
             for (auto [entity, element] : elementView)
             {
@@ -317,7 +317,7 @@ namespace NovelRT::Ecs::UI
                 if (graph.HasComponent(entity))
                 {
                     auto root = GetRoot(graph, catalogue, entity);
-                    auto [it, insertedTwo] = rootEntities.insert(root.GetRawEntityId().Id);
+                    auto [it, insertedTwo] = rootEntities.insert(root.GetRawEntityHandle());
                     if (insertedTwo)
                     {
                         roots.emplace_back(std::move(root));
@@ -362,7 +362,7 @@ namespace NovelRT::Ecs::UI
             // io.FontGlobalScale *= avgScale;  // font scaling
 
             // 4b. write Imgui commands
-            std::vector<std::pair<EntityId, int32_t>> containers{};
+            std::vector<std::pair<EntityHandle, int32_t>> containers{};
 
             for (auto& [entity, depth] : ordered)
             {

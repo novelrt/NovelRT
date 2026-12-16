@@ -11,13 +11,13 @@ extern "C"
 {
 #endif
 
-    NrtEntityIdVectorHandle Nrt_EntityIdVector_Create();
+    NrtEntityHandleVectorHandle Nrt_EntityHandleVector_Create();
 
-    NrtResult Nrt_EntityIdVector_Insert(NrtEntityIdVectorHandle vector, NrtEntityId entity);
+    NrtResult Nrt_EntityHandleVector_Insert(NrtEntityHandleVectorHandle vector, NrtEntityHandle entity);
 
-    NrtResult Nrt_EntityIdVector_Remove(NrtEntityIdVectorHandle vector, NrtEntityId entity);
+    NrtResult Nrt_EntityHandleVector_Remove(NrtEntityHandleVectorHandle vector, NrtEntityHandle entity);
 
-    NrtResult Nrt_EntityIdVector_Destroy(NrtEntityIdVectorHandle vector);
+    NrtResult Nrt_EntityHandleVector_Destroy(NrtEntityHandleVectorHandle vector);
 
 #ifdef __cplusplus
 };

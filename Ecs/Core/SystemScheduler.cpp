@@ -345,13 +345,13 @@ namespace NovelRT::Ecs
                     {
                         const auto& handles = _entityCache.GetEntitiesToRemoveThisFrame();
 
-                        std::vector<EntityId> idsToDelete{};
+                        std::vector<EntityHandle> idsToDelete{};
                         idsToDelete.reserve(handles.size());
 
                         auto validHandles = handles | std::views::filter([this](const EntityHandle& handle)
                                                                          { return _entityAllocator.IsValid(handle); });
 
-                        std::ranges::transform(validHandles, std::back_inserter(idsToDelete), &EntityHandle::Id);
+                        std::ranges::copy(validHandles, std::back_inserter(idsToDelete));
 
                         _componentCache.PrepAllBuffersForNextFrame(idsToDelete);
                         _entityCache.ProcessEntityRegistrationRequestsFromThreads();
@@ -407,13 +407,13 @@ namespace NovelRT::Ecs
                     {
                         const auto& handles = _entityCache.GetEntitiesToRemoveThisFrame();
 
-                        std::vector<EntityId> idsToDelete{};
+                        std::vector<EntityHandle> idsToDelete{};
                         idsToDelete.reserve(handles.size());
 
                         auto validHandles = handles | std::views::filter([this](const EntityHandle& handle)
                                                                          { return _entityAllocator.IsValid(handle); });
 
-                        std::ranges::transform(validHandles, std::back_inserter(idsToDelete), &EntityHandle::Id);
+                        std::ranges::copy(validHandles, std::back_inserter(idsToDelete));
 
                         _componentCache.PrepAllBuffersForNextFrame(idsToDelete);
                         _entityCache.ProcessEntityRegistrationRequestsFromThreads();
@@ -435,13 +435,13 @@ namespace NovelRT::Ecs
 
                     const auto& handles = _entityCache.GetEntitiesToRemoveThisFrame();
 
-                    std::vector<EntityId> idsToDelete{};
+                    std::vector<EntityHandle> idsToDelete{};
                     idsToDelete.reserve(handles.size());
 
                     auto validHandles = handles | std::views::filter([this](const EntityHandle& handle)
                                                                      { return _entityAllocator.IsValid(handle); });
 
-                    std::ranges::transform(validHandles, std::back_inserter(idsToDelete), &EntityHandle::Id);
+                    std::ranges::copy(validHandles, std::back_inserter(idsToDelete));
 
                     _componentCache.PrepAllBuffersForNextFrame(idsToDelete);
                     _entityCache.ProcessEntityRegistrationRequestsFromThreads();

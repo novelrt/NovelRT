@@ -14,7 +14,8 @@ using namespace NovelRT::Ecs;
 
 TEST(ComponentBufferTest, PrepComponentBuffersForFrameDoesNotThrow)
 {
-    EXPECT_NO_THROW(ComponentBuffer<int32_t>(1, -1, "THROW_AWAY").PrepComponentBufferForFrame(std::vector<EntityId>{}));
+    EXPECT_NO_THROW(
+        ComponentBuffer<int32_t>(1, -1, "THROW_AWAY").PrepComponentBufferForFrame(std::vector<EntityHandle>{}));
 }
 
 TEST(ComponentBufferTest, GetDeleteInstructionStateReturnsCorrectState)
@@ -26,7 +27,7 @@ TEST(ComponentBufferTest, GetComponentUnsafeGetsComponentWithValidKey)
 {
     auto buffer = ComponentBuffer<int32_t>(1, -1, "THROW_AWAY");
     buffer.PushComponentUpdateInstruction(0, 0, 10);
-    buffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    buffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
 
     ASSERT_EQ(buffer.GetImmutableDataLength(), 1);
     ASSERT_TRUE(buffer.HasComponent(0));
@@ -37,7 +38,7 @@ TEST(ComponentBufferTest, PushComponentUpdateInstructionAddsNewEntryCorrectly)
 {
     auto buffer = ComponentBuffer<int32_t>(1, -1, "THROW_AWAY");
     buffer.PushComponentUpdateInstruction(0, 0, 10);
-    buffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    buffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
 
     ASSERT_EQ(buffer.GetImmutableDataLength(), 1);
     ASSERT_TRUE(buffer.HasComponent(0));
@@ -48,9 +49,9 @@ TEST(ComponentBufferTest, PushComponentUpdateInstructionUpdatesExistingEntryCorr
 {
     auto buffer = ComponentBuffer<int32_t>(1, -1, "THROW_AWAY");
     buffer.PushComponentUpdateInstruction(0, 0, 10);
-    buffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    buffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
     buffer.PushComponentUpdateInstruction(0, 0, 10);
-    buffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    buffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
 
     ASSERT_EQ(buffer.GetImmutableDataLength(), 1);
     EXPECT_EQ(buffer.GetComponent(0), 20);
@@ -60,9 +61,9 @@ TEST(ComponentBufferTest, PushComponentUpdateInstructionRemovesEntryCorrectly)
 {
     auto buffer = ComponentBuffer<int32_t>(1, -1, "THROW_AWAY");
     buffer.PushComponentUpdateInstruction(0, 0, 10);
-    buffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    buffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
     buffer.PushComponentUpdateInstruction(0, 0, -1);
-    buffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    buffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
 
     EXPECT_EQ(buffer.GetImmutableDataLength(), 0);
 }
@@ -73,7 +74,7 @@ TEST(ComponentBufferTest, ForRangeSupportWorksCorrectly)
     buffer.PushComponentUpdateInstruction(0, 0, 10);
     buffer.PushComponentUpdateInstruction(0, 1, 10);
     buffer.PushComponentUpdateInstruction(0, 2, 10);
-    buffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    buffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
 
     for (auto [entity, intComponent] : buffer)
     {
@@ -90,7 +91,7 @@ TEST(ComponentBufferTest, ConcurrentAccessWorksCorrectly)
         container.PushComponentUpdateInstruction(0, i, 10);
     }
 
-    container.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    container.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
 
     std::thread threadOne(
         [&]()
@@ -113,7 +114,7 @@ TEST(ComponentBufferTest, ConcurrentAccessWorksCorrectly)
     threadOne.join();
     threadTwo.join();
 
-    container.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    container.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
 
     for (auto [entity, intComponent] : container)
     {

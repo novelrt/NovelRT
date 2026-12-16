@@ -26,8 +26,8 @@ public:
     ComponentCache& componentCache = systemScheduler.GetComponentCache();
     EntityCache& entityCache = systemScheduler.GetEntityCache();
     Catalogue* catalogue = nullptr;
-    EntityId rootListId = 0;
-    EntityId max = std::numeric_limits<EntityId>::max();
+    EntityHandle rootListId = 0;
+    EntityHandle max = std::numeric_limits<EntityHandle>::max();
 
 protected:
     void SetUp() override
@@ -39,7 +39,7 @@ protected:
             0, rootListId, LinkedEntityListNodeComponent());
         entityCache = EntityCache(1);
 
-        componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+        componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
         catalogue = new Catalogue(0, systemScheduler);
     }
 
@@ -65,7 +65,7 @@ TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertAtBackInstruction)
         ASSERT_NO_THROW(view.AddInsertAtBackInstruction(nextId));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -87,7 +87,7 @@ TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertAtFrontInstruction)
         ASSERT_NO_THROW(view.AddInsertAtFrontInstruction(newPreviousId));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -109,7 +109,7 @@ TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertBeforeIndexInstruction)
         ASSERT_NO_THROW(view.AddInsertBeforeIndexInstruction(0, newPreviousId));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -131,7 +131,7 @@ TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertAfterIndexInstruction)
         ASSERT_NO_THROW(view.AddInsertAfterIndexInstruction(0, nextId));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -152,7 +152,7 @@ TEST_F(LinkedEntityListViewTest, CanRemoveNodeUsingNodeId)
         ASSERT_NO_THROW(view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -172,7 +172,7 @@ TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertBeforeInd
         ASSERT_NO_THROW(view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -194,7 +194,7 @@ TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertBeforeInd
         ASSERT_NO_THROW(view.AddInsertBeforeIndexInstruction(0, previousId));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -216,7 +216,7 @@ TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertAfterInde
         ASSERT_NO_THROW(view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -238,7 +238,7 @@ TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAfterInde
         ASSERT_NO_THROW(view.AddInsertAfterIndexInstruction(0, nextId));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -260,7 +260,7 @@ TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertAtBack)
         ASSERT_NO_THROW(view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -282,7 +282,7 @@ TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAtBack)
         ASSERT_NO_THROW(view.AddInsertAtBackInstruction(nextId));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -303,7 +303,7 @@ TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertAtFront)
         ASSERT_NO_THROW(view.AddRemoveNodeInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -323,7 +323,7 @@ TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAtFront)
         ASSERT_NO_THROW(view.AddInsertAtFrontInstruction(catalogue->GetEntityHandleForAllocated(rootListId)));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -342,7 +342,7 @@ TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAtFront)
         ASSERT_NO_THROW(list.AddInsertAtFrontInstruction(root));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
     auto updatedView = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
@@ -378,7 +378,7 @@ TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtTheBack)
     auto firstNode = readList[0];
     auto rootListComponent = view.GetComponent(firstNode);
 
-    EntityId previous = rootListComponent.previous;
+    EntityHandle previous = rootListComponent.previous;
 
     for (auto&& node : readList)
     {
@@ -421,7 +421,7 @@ TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtTheFront)
     auto firstNode = readList[0];
     auto rootListComponent = view.GetComponent(firstNode);
 
-    EntityId previous = rootListComponent.previous;
+    EntityHandle previous = rootListComponent.previous;
 
     for (auto&& node : readList)
     {
@@ -468,7 +468,7 @@ TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtFrontAndRemoveEntities)
     auto firstNode = readList[0];
     auto rootListComponent = view.GetComponent(firstNode);
 
-    EntityId previous = rootListComponent.previous;
+    EntityHandle previous = rootListComponent.previous;
 
     for (auto&& node : readList)
     {
@@ -513,7 +513,7 @@ TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtBackAndRemoveEntities)
     auto firstNode = readList[0];
     auto rootListComponent = view.GetComponent(firstNode);
 
-    EntityId previous = rootListComponent.previous;
+    EntityHandle previous = rootListComponent.previous;
 
     for (auto&& node : readList)
     {
@@ -537,7 +537,7 @@ TEST_F(LinkedEntityListViewTest, CanClearAllNodesInListUsingClearAndAddRemoveNod
     }
 
     componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PrepComponentBufferForFrame(
-        std::vector<EntityId>{});
+        std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -561,7 +561,7 @@ TEST_F(LinkedEntityListViewTest, CanClearAllNodesInListUsingClearAndAddRemoveNod
     }
 
     componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PrepComponentBufferForFrame(
-        std::vector<EntityId>{});
+        std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);

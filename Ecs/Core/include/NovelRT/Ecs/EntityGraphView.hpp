@@ -37,7 +37,7 @@ namespace NovelRT::Ecs
 
         ~EntityGraphView();
 
-        [[nodiscard]] EntityHandle GetRawEntityId() const noexcept;
+        [[nodiscard]] EntityHandle GetRawEntityHandle() const noexcept;
 
         [[nodiscard]] bool HasParent() const noexcept;
 

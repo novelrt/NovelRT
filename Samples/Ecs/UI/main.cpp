@@ -80,8 +80,8 @@ using namespace NovelRT::Input;
 class SpriteSetupSystem : public IEcsSystem
 {
 private:
-    std::optional<EntityId> _spriteEntity;
-    std::optional<EntityId> _cameraViewportEntity;
+    std::optional<EntityHandle> _spriteEntity;
+    std::optional<EntityHandle> _cameraViewportEntity;
     std::shared_ptr<DesktopResourceLoader> _resourceLoader;
 
 public:
@@ -118,8 +118,8 @@ public:
         transformView.AddComponent(spriteEntity, transform);
 
         EntityGraphComponent graphComp{};
-        graphComp.parent = std::numeric_limits<EntityId>::max();
-        graphComp.childrenStartNode = std::numeric_limits<EntityId>::max();
+        graphComp.parent = std::numeric_limits<EntityHandle>::max();
+        graphComp.childrenStartNode = std::numeric_limits<EntityHandle>::max();
         graphView.AddComponent(spriteEntity, graphComp);
 
         auto cameraViewportEntity = catalogue.CreateEntity();
@@ -222,8 +222,8 @@ public:
 class UIInteractionSystem : public IEcsSystem
 {
 private:
-    std::optional<EntityId> _button;
-    std::optional<EntityId> _text;
+    std::optional<EntityHandle> _button;
+    std::optional<EntityHandle> _text;
     std::string _endingText = "...";
     uint32_t _strIndex = 0;
 

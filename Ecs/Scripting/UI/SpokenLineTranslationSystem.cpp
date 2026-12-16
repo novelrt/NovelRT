@@ -56,10 +56,10 @@ void NovelRT::Ecs::Scripting::UI::SpokenLineTranslationSystem::IdentifyNewTrees(
         }
 
         it = _activeTrees.emplace_hint(it, entity,
-                                       TreeInfo{.container = catalogue.CreateEntity().Id,
-                                                .speaker = catalogue.CreateEntity().Id,
-                                                .message = catalogue.CreateEntity().Id,
-                                                .next = catalogue.CreateEntity().Id});
+                                       TreeInfo{.container = catalogue.CreateEntity(),
+                                                .speaker = catalogue.CreateEntity(),
+                                                .message = catalogue.CreateEntity(),
+                                                .next = catalogue.CreateEntity()});
 
         uiButtons.PushComponentUpdateInstruction(it->second.next, NovelRT::Ecs::UI::Components::UIButton{
                                                                       .label = new std::string("Next"),
@@ -79,11 +79,11 @@ void NovelRT::Ecs::Scripting::UI::SpokenLineTranslationSystem::IdentifyNewTrees(
             it->second.next, NovelRT::Ecs::Components::TransformComponent{
                                  .position = {1180.0f, 150.0f}, .scale = {80.0f, 30.0f}, .rotationInRadians = 0.0f});
 
-        NovelRT::Ecs::EntityGraphView relations{catalogue, catalogue.GetEntityHandleForAllocated(it->second.container),
+        NovelRT::Ecs::EntityGraphView relations{catalogue, it->second.container,
                                                 NovelRT::Ecs::Components::EntityGraphComponent{}};
-        relations.AddInsertChildInstruction(catalogue.GetEntityHandleForAllocated(it->second.speaker));
-        relations.AddInsertChildInstruction(catalogue.GetEntityHandleForAllocated(it->second.message));
-        relations.AddInsertChildInstruction(catalogue.GetEntityHandleForAllocated(it->second.next));
+        relations.AddInsertChildInstruction(it->second.speaker);
+        relations.AddInsertChildInstruction(it->second.message);
+        relations.AddInsertChildInstruction(it->second.next);
         relations.Commit();
     }
 }
