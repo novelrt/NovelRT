@@ -81,7 +81,7 @@ TEST_F(SystemSchedulerTest, IndependentSystemsObtainValidCatalogue)
 {
     bool isEqual = false;
 
-    EntityId entity = scheduler->GetEntityAllocator().Allocate().Id;
+    EntityHandle entity = scheduler->GetEntityAllocator().Allocate();
     scheduler->GetComponentCache().RegisterComponentType<int32_t>(-1, "THROW_AWAY");
     scheduler->GetComponentCache().GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, entity, 10);
     unused(scheduler->RegisterSystem(
@@ -90,7 +90,7 @@ TEST_F(SystemSchedulerTest, IndependentSystemsObtainValidCatalogue)
             auto intSystem = catalogue.GetComponentView<int32_t>();
             for (auto [entity, component] : intSystem)
             {
-                std::cout << "omg! " << entity << " " << component;
+                std::cout << "omg! " << entity.Id << " " << component;
 
                 isEqual = component == 10;
                 intSystem.PushComponentUpdateInstruction(entity, 10);
@@ -99,7 +99,7 @@ TEST_F(SystemSchedulerTest, IndependentSystemsObtainValidCatalogue)
 
     // We need to submit our initial component update (PushComponentUpdateInstruction).
     // Otherwise, systems will run without recognizing the [entity, component] pair.
-    std::vector<EntityId> deletedEntities;
+    std::vector<EntityHandle> deletedEntities;
     scheduler->GetComponentCache().PrepAllBuffersForNextFrame(deletedEntities);
 
     scheduler->ExecuteIteration(Timestamp(), Timestamp::duration());
@@ -122,12 +122,12 @@ protected:
 
 TEST_P(SystemSchedulerThreadsTest, HandlesLargeAmountOfSystemsOnVariousAmountsOfThreads)
 {
-    EntityId entity = scheduler->GetEntityAllocator().Allocate().Id;
+    EntityHandle entity = scheduler->GetEntityAllocator().Allocate();
 
     scheduler->GetComponentCache().RegisterComponentType<int32_t>(-1, "THROW_AWAY");
     scheduler->GetComponentCache().GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, entity, 10);
 
-    std::vector<EntityId> deletedEntities{};
+    std::vector<EntityHandle> deletedEntities{};
     scheduler->GetComponentCache().PrepAllBuffersForNextFrame(deletedEntities);
 
     for (int i = 0; i < 253; ++i) // 256 total systems

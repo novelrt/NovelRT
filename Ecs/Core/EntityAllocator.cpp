@@ -1,178 +1,117 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
-#include <algorithm>
-#include <atomic>
-#include <bit>
-#include <ranges>
+#include <limits>
+#include <mutex>
+#include <stdexcept>
+#include <utility>
 
 #include <NovelRT/Ecs/EntityAllocator.hpp>
 #include <NovelRT/Exceptions/KeyNotFoundException.hpp>
 
 namespace NovelRT::Ecs
 {
-    constexpr uint64_t EntityAllocator::IdToLivenessIndex(uint64_t id) const noexcept
+    const EntityAllocator::GenerationAllocationState* EntityAllocator::GetGenerationIfTracked(
+        uint32_t entity) const noexcept
     {
-        return id >> 6;
-    }
+        auto it = _generationStates.find(entity);
 
-    constexpr uint64_t EntityAllocator::IdToBitIndex(uint64_t id) const noexcept
-    {
-        // subtract from 63 here to reverse the order in the bitmap (so it's LTR as one would expect)
-        return 63 - (id & 0x3F);
-    }
-
-    constexpr uint64_t EntityAllocator::LivenessIndexToMinId(uint64_t index) const noexcept
-    {
-        return index << 6;
-    }
-
-    constexpr uint64_t EntityAllocator::NextFreeHandle()
-    {
-        auto lastAllocated = _lastId.load(std::memory_order_relaxed);
-        for (auto i = IdToLivenessIndex(lastAllocated); i < sizeof(_liveEntityData); i++)
+        if (it != _generationStates.end())
         {
-            auto live = _liveEntityData[i].load(std::memory_order_relaxed);
-            // skip fully allocated blocks
-            if (live == std::numeric_limits<uint64_t>::max())
-            {
-                continue;
-            }
-
-            return LivenessIndexToMinId(i) + static_cast<uint64_t>(std::countl_one(live));
+            return &it->second;
         }
 
-        return 0ULL; // FIXME: the fuck do I do here? - Matt J.
+        return nullptr;
     }
 
-    bool EntityAllocator::MarkEntityAllocated(uint64_t id)
+    EntityAllocator::EntityAllocator()
+        : _generationStates{}, _freedEntities{}, _accessMutex(std::make_unique<tbb::mutex>())
     {
-        auto idx = IdToLivenessIndex(id);
-        auto current = _liveEntityData[idx].load(std::memory_order_relaxed);
-        uint64_t bitToSet = (1 << IdToBitIndex(id)); // defaults to int if type is not specified - Matt J.
+    }
 
-        while (true)
+    EntityAllocator::GenerationAllocationState* EntityAllocator::GetGenerationIfTracked(uint32_t entity) noexcept
+    {
+        // TODO: Find a better way to do this than just duplicating code because of the const constraint. - Matt J.
+        auto it = _generationStates.find(entity);
+
+        if (it != _generationStates.end())
         {
-            // If the entity was already marked in use elsewhere, fail out.
-            if (current & bitToSet)
-            {
-                return false;
-            }
-
-            // Attempt to mark the entity as in use.
-            auto desired = current | bitToSet;
-            if (_liveEntityData[idx].compare_exchange_strong(current, desired, std::memory_order_release,
-                                                             std::memory_order_relaxed))
-            {
-                // We don't actually care if it's the most recent value, just a best effort approximation.
-                _lastId.store(id, std::memory_order_relaxed);
-
-                return true;
-            }
+            return &it->second;
         }
-    }
-    void EntityAllocator::MarkEntityFree(uint64_t id)
-    {
-        auto idx = IdToLivenessIndex(id);
-        auto current = _liveEntityData[idx].load(std::memory_order_relaxed);
-        uint64_t bitToCheck = 1 << IdToBitIndex(id);
-        uint64_t bitmask = ~bitToCheck;
 
-        while (true)
-        {
-            // Attempt to mark the entity as free
-            auto desired = current & bitmask;
-            if (_liveEntityData[idx].compare_exchange_weak(current, desired, std::memory_order_release,
-                                                           std::memory_order_relaxed))
-            {
-                return;
-            }
-        }
-    }
-
-    EntityAllocator::EntityAllocator() : _lastId(0ULL), _generationData{}, _liveEntityData{}
-    {
-    }
-
-    EntityAllocator::EntityAllocator(const EntityAllocator& other) noexcept
-        : _lastId(other._lastId.load()), _generationData{}, _liveEntityData{}
-    {
-        std::ranges::copy(other._generationData | std::views::transform([](const auto& x) { return x.load(); }),
-                          _generationData.begin());
-
-        std::ranges::copy(other._liveEntityData | std::views::transform([](const auto& x) { return x.load(); }),
-                          _liveEntityData.begin());
-    }
-
-    EntityAllocator::EntityAllocator(EntityAllocator&& other) noexcept
-        : _lastId(other._lastId.load()), _generationData{}, _liveEntityData{}
-    {
-        std::ranges::copy(other._generationData | std::views::transform([](const auto& x) { return x.load(); }),
-                          _generationData.begin());
-
-        std::ranges::copy(other._liveEntityData | std::views::transform([](const auto& x) { return x.load(); }),
-                          _liveEntityData.begin());
-    }
-
-    EntityAllocator& EntityAllocator::operator=(const EntityAllocator& other) noexcept
-    {
-        _lastId = other._lastId.load();
-
-        std::ranges::copy(other._generationData | std::views::transform([](const auto& x) { return x.load(); }),
-                          _generationData.begin());
-
-        std::ranges::copy(other._liveEntityData | std::views::transform([](const auto& x) { return x.load(); }),
-                          _liveEntityData.begin());
-
-        return *this;
-    }
-
-    EntityAllocator& EntityAllocator::operator=(EntityAllocator&& other) noexcept
-    {
-        _lastId = other._lastId.load();
-
-        std::ranges::copy(other._generationData | std::views::transform([](const auto& x) { return x.load(); }),
-                          _generationData.begin());
-
-        std::ranges::copy(other._liveEntityData | std::views::transform([](const auto& x) { return x.load(); }),
-                          _liveEntityData.begin());
-
-        return *this;
+        return nullptr;
     }
 
     EntityHandle EntityAllocator::Allocate()
     {
-        while (true)
+        std::scoped_lock lock(*_accessMutex);
+
+        static auto& factory = AtomFactoryDatabase::GetFactory("EntityHandle");
+
+        if (!_freedEntities.empty())
         {
-            auto id = NextFreeHandle();
-            if (MarkEntityAllocated(id))
-            {
-                uint64_t currentGeneration = _generationData[id].load(std::memory_order_relaxed);
-                return {currentGeneration, id};
-            }
+            uint32_t freedEntity = _freedEntities.back();
+            _freedEntities.pop_back();
+
+            auto& state = _generationStates.at(freedEntity);
+
+            state.Generation++;
+            state.IsCurrentlyAllocated = true;
+
+            return {freedEntity, state.Generation};
         }
+
+        const auto rawId = factory.GetNext();
+        if (rawId > std::numeric_limits<uint32_t>::max())
+        {
+            throw std::overflow_error("Entity ID space exhausted");
+        }
+
+        uint32_t newEntity = static_cast<uint32_t>(rawId);
+        uint32_t generation = 0;
+
+        _generationStates.emplace(newEntity,
+                                  GenerationAllocationState{.Generation = generation, .IsCurrentlyAllocated = true});
+
+        return {newEntity, generation};
     }
 
-    void EntityAllocator::Free(EntityHandle handle)
+    void EntityAllocator::Free(const EntityHandle& handle)
     {
-        auto currentGeneration = _generationData[handle.Id].load(std::memory_order_relaxed);
+        std::scoped_lock lock(*_accessMutex);
 
-        // If the id is from a prior generation, we know it was already freed.
-        if (handle.Generation < currentGeneration)
+        auto* generation = GetGenerationIfTracked(static_cast<uint32_t>(handle.Id));
+
+        if (generation == nullptr || !generation->IsCurrentlyAllocated || generation->Generation != handle.Generation)
         {
             return;
         }
 
-        MarkEntityFree(handle.Id);
-        _generationData[handle.Id].fetch_add(1, std::memory_order::relaxed);
+        _freedEntities.emplace_back(static_cast<uint32_t>(handle.Id));
+
+        generation->IsCurrentlyAllocated = false;
     }
 
-    bool EntityAllocator::IsValid(EntityHandle handle) const noexcept
+    EntityHandle EntityAllocator::CreateHandleForAllocated(uint32_t entity) const
     {
-        auto idx = IdToLivenessIndex(handle.Id);
-        auto current = _liveEntityData[idx].load(std::memory_order_relaxed);
-        uint64_t bitToSet = (1 << IdToBitIndex(handle.Id));
+        std::scoped_lock lock(*_accessMutex);
 
-        return (current & bitToSet) != 0;
+        const auto* generation = GetGenerationIfTracked(entity);
+
+        if (generation == nullptr || !generation->IsCurrentlyAllocated)
+        {
+            throw Exceptions::KeyNotFoundException();
+        }
+
+        return {entity, generation->Generation};
+    }
+
+    bool EntityAllocator::IsValid(const EntityHandle& handle) const noexcept
+    {
+        std::scoped_lock lock(*_accessMutex);
+
+        const auto* generation = GetGenerationIfTracked(static_cast<uint32_t>(handle.Id));
+
+        return generation != nullptr && generation->IsCurrentlyAllocated && generation->Generation == handle.Generation;
     }
 }

@@ -25,9 +25,9 @@ public:
     ComponentCache& componentCache = systemScheduler.GetComponentCache();
     EntityCache& entityCache = systemScheduler.GetEntityCache();
     Catalogue* catalogue = nullptr;
-    EntityHandle parentId = {.Id = 0ULL, .Generation = 0ULL};
-    EntityHandle childId = {.Id = 0ULL, .Generation = 0ULL};
-    EntityHandle max = {.Id = std::numeric_limits<EntityHandle>::max(), .Generation = 0ULL};
+    EntityHandle parentId{};
+    EntityHandle childId{};
+    EntityHandle max = std::numeric_limits<EntityHandle>::max();
 
 protected:
     void SetUp() override
@@ -39,11 +39,11 @@ protected:
         childId = systemScheduler.GetEntityAllocator().Allocate();
         entityCache = EntityCache(1);
         componentCache.GetComponentBuffer<EntityGraphComponent>().PushComponentUpdateInstruction(
-            0, parentId.Id, EntityGraphComponent{.isValid = true, .parent = max.Id, .childrenStartNode = childId.Id});
+            0, parentId, EntityGraphComponent{.isValid = true, .parent = max, .childrenStartNode = childId});
         componentCache.GetComponentBuffer<EntityGraphComponent>().PushComponentUpdateInstruction(
-            0, childId.Id, EntityGraphComponent{.isValid = true, .parent = parentId.Id, .childrenStartNode = max.Id});
+            0, childId, EntityGraphComponent{.isValid = true, .parent = parentId, .childrenStartNode = max});
         componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PushComponentUpdateInstruction(
-            0, childId.Id, LinkedEntityListNodeComponent());
+            0, childId, LinkedEntityListNodeComponent());
 
         componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
         catalogue = new Catalogue(0, systemScheduler);

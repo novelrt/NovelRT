@@ -23,7 +23,7 @@ public:
     ComponentCache& componentCache = systemScheduler.GetComponentCache();
     EntityAllocator& entityAllocator = systemScheduler.GetEntityAllocator();
     Catalogue* catalogue = nullptr;
-    EntityHandle createdEntity = 0ULL;
+    EntityHandle createdEntity{};
 
 protected:
     void SetUp() override
@@ -32,7 +32,7 @@ protected:
         componentCache.RegisterComponentType<size_t>(std::numeric_limits<size_t>::max(), "THROW_AWAY_AGAIN");
         componentCache.RegisterComponentType<char>('e', "THROW_AWAY_AGAIN_AGAIN");
 
-        createdEntity = systemScheduler.GetEntityAllocator().Allocate().Id;
+        createdEntity = systemScheduler.GetEntityAllocator().Allocate();
 
         componentCache.GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, createdEntity, 10);
         componentCache.GetComponentBuffer<size_t>().PushComponentUpdateInstruction(0, createdEntity, 100);
@@ -105,7 +105,7 @@ TEST_F(CatalogueTest, CanHandleEntityDeletionBetweenFrames)
     auto validHandles =
         handles | std::views::filter([&](const EntityHandle& handle) { return entityAllocator.IsValid(handle); });
 
-    std::ranges::transform(validHandles, std::back_inserter(idsToDelete), &EntityHandle::Id);
+    std::ranges::copy(validHandles, std::back_inserter(idsToDelete));
 
     componentCache.PrepAllBuffersForNextFrame(idsToDelete);
 
@@ -116,7 +116,7 @@ TEST_F(CatalogueTest, CanHandleEntityDeletionBetweenFrames)
 
 TEST_F(CatalogueTest, CanHandleEntityDeletionInSameFrame)
 {
-    EntityHandle id = catalogue->CreateEntity().Id;
+    EntityHandle id = catalogue->CreateEntity();
     catalogue->DeleteEntity(id);
     entityCache.ProcessEntityDeletionRequestsFromThreads();
 
@@ -128,7 +128,7 @@ TEST_F(CatalogueTest, CanHandleEntityDeletionInSameFrame)
     auto validHandles =
         handles | std::views::filter([&](const EntityHandle& handle) { return entityAllocator.IsValid(handle); });
 
-    std::ranges::transform(validHandles, std::back_inserter(idsToDelete), &EntityHandle::Id);
+    std::ranges::copy(validHandles, std::back_inserter(idsToDelete));
 
     componentCache.PrepAllBuffersForNextFrame(idsToDelete);
     EXPECT_EQ(catalogue->GetComponentView<int32_t>().GetImmutableDataLength(), 1);
