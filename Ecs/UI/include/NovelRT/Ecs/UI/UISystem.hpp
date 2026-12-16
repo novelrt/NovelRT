@@ -111,7 +111,7 @@ namespace NovelRT::Ecs::UI
                                int32_t currentDepth = 0)
         {
             if (view.HasComponent(graph.GetRawEntityHandle()))
-                inOrder.emplace_back(graph.GetRawEntityHandle().Id, currentDepth);
+                inOrder.emplace_back(graph.GetRawEntityHandle(), currentDepth);
 
             if (!graph.HasChildren())
                 return;
