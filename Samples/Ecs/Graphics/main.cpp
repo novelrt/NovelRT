@@ -99,7 +99,7 @@ public:
             NovelRT::Ecs::Graphics::Components::Viewport>();
 
         auto spriteEntity = catalogue.CreateEntity();
-        _spriteEntity = spriteEntity.Id;
+        _spriteEntity = spriteEntity;
 
         auto assetId = _resourceLoader->TryGetAssetIdBasedOnFilePath("Images/novel-chan.png").value();
 
@@ -134,7 +134,7 @@ public:
         graphView.AddComponent(spriteEntity2, graphComp);
 
         auto cameraViewportEntity = catalogue.CreateEntity();
-        _cameraViewportEntity = cameraViewportEntity.Id;
+        _cameraViewportEntity = cameraViewportEntity;
 
         NovelRT::Ecs::Components::TransformComponent viewportTransform{};
         viewportTransform.position = NovelRT::Maths::GeoVector2F(0.0f, 0.0f);

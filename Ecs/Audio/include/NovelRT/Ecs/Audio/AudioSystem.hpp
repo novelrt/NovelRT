@@ -70,6 +70,7 @@ namespace NovelRT::Ecs::Audio
             for (auto [entity, emitterState] : states)
             {
                 auto emitter = emitters.GetComponent(entity);
+                const auto entityId = static_cast<uint32_t>(entity.Id);
 
                 switch (emitterState.state)
                 {
@@ -77,7 +78,7 @@ namespace NovelRT::Ecs::Audio
                     {
                         _mixer->SetSourceLoop(emitter.handle, emitter.numberOfLoops > 0);
                         _mixer->PlaySource(emitter.handle);
-                        _logger.logDebug("Entity ID {} - EmitterState ToPlay -> Playing", entity);
+                        _logger.logDebug("Entity ID {} - EmitterState ToPlay -> Playing", entityId);
                         states.PushComponentUpdateInstruction(
                             entity, AudioEmitterStateComponent{AudioEmitterState::Playing, emitterState.fadeDuration});
                         break;
@@ -85,7 +86,7 @@ namespace NovelRT::Ecs::Audio
                     case AudioEmitterState::ToStop:
                     {
                         _mixer->StopSource(emitter.handle);
-                        _logger.logDebug("Entity ID {} - EmitterState ToStop -> Stopped", entity);
+                        _logger.logDebug("Entity ID {} - EmitterState ToStop -> Stopped", entityId);
                         states.PushComponentUpdateInstruction(
                             entity, AudioEmitterStateComponent{AudioEmitterState::Stopped, emitterState.fadeDuration});
                         break;
@@ -93,7 +94,7 @@ namespace NovelRT::Ecs::Audio
                     case AudioEmitterState::ToPause:
                     {
                         _mixer->PauseSource(emitter.handle);
-                        _logger.logDebug("Entity ID {} - EmitterState ToPause -> Paused", entity);
+                        _logger.logDebug("Entity ID {} - EmitterState ToPause -> Paused", entityId);
                         states.PushComponentUpdateInstruction(
                             entity, AudioEmitterStateComponent{AudioEmitterState::Paused, emitterState.fadeDuration});
                         break;
@@ -101,7 +102,7 @@ namespace NovelRT::Ecs::Audio
                     case AudioEmitterState::ToResume:
                     {
                         _mixer->PlaySource(emitter.handle);
-                        _logger.logDebug("Entity ID {} - EmitterState ToResume -> Playing", entity);
+                        _logger.logDebug("Entity ID {} - EmitterState ToResume -> Playing", entityId);
                         states.PushComponentUpdateInstruction(
                             entity, AudioEmitterStateComponent{AudioEmitterState::Playing, emitterState.fadeDuration});
                         break;
@@ -123,7 +124,7 @@ namespace NovelRT::Ecs::Audio
                         states.PushComponentUpdateInstruction(
                             entity,
                             AudioEmitterStateComponent{AudioEmitterState::FadingOut, emitterState.fadeDuration, 0.0f});
-                        _logger.logDebug("Entity ID {} - EmitterState ToFadeOut -> FadingOut", entity);
+                        _logger.logDebug("Entity ID {} - EmitterState ToFadeOut -> FadingOut", entityId);
                         break;
                     }
                     case AudioEmitterState::FadingOut:
@@ -146,7 +147,7 @@ namespace NovelRT::Ecs::Audio
                             _logger.logDebug(
                                 "Entity ID {} - EmitterState FadingOut at volume {}, slope: {}, currentTime: "
                                 "{}, remaining: {}",
-                                entity, newVolume, slope, Timing::GetSeconds<float>(now), remainingDuration);
+                                entityId, newVolume, slope, Timing::GetSeconds<float>(now), remainingDuration);
                             break;
                         }
                         else
@@ -160,7 +161,7 @@ namespace NovelRT::Ecs::Audio
                             states.PushComponentUpdateInstruction(
                                 entity, AudioEmitterStateComponent{AudioEmitterState::Stopped, 0.0f, 0.0f});
                             _fadeCache.erase(entity);
-                            _logger.logDebug("Entity ID {} - EmitterState FadingOut -> Stopped", entity);
+                            _logger.logDebug("Entity ID {} - EmitterState FadingOut -> Stopped", entityId);
                             break;
                         }
 
@@ -191,7 +192,7 @@ namespace NovelRT::Ecs::Audio
                         emitters.PushComponentUpdateInstruction(
                             entity,
                             AudioEmitterComponent{emitter.handle, emitter.isMusic, emitter.numberOfLoops, 0.0f});
-                        _logger.logDebug("Entity ID {} - EmitterState ToFadeIn -> FadingIn", entity);
+                        _logger.logDebug("Entity ID {} - EmitterState ToFadeIn -> FadingIn", entityId);
                         break;
                     }
                     case AudioEmitterState::FadingIn:
@@ -213,7 +214,7 @@ namespace NovelRT::Ecs::Audio
                             _logger.logDebug(
                                 "Entity ID {} - EmitterState FadingIn at volume {}, slope: {}, currentTime: "
                                 "{}, remaining: {}",
-                                entity, newVolume, slope, Timing::GetSeconds<float>(now), remainingDuration);
+                                entityId, newVolume, slope, Timing::GetSeconds<float>(now), remainingDuration);
                             break;
                         }
                         else
@@ -228,7 +229,7 @@ namespace NovelRT::Ecs::Audio
                             states.PushComponentUpdateInstruction(
                                 entity, AudioEmitterStateComponent{AudioEmitterState::Playing, 0.0f, 0.0f});
                             _fadeCache.erase(entity);
-                            _logger.logDebug("Entity ID {} - EmitterState FadingIn -> Playing", entity);
+                            _logger.logDebug("Entity ID {} - EmitterState FadingIn -> Playing", entityId);
                             break;
                         }
                     }
@@ -238,7 +239,7 @@ namespace NovelRT::Ecs::Audio
                         if (soundContext.Volume != emitter.volume)
                         {
                             _mixer->SetSourceVolume(emitter.handle, emitter.volume);
-                            _logger.logDebug("Entity ID {} - Emitter Volume {} -> {}", entity, soundContext.Volume,
+                            _logger.logDebug("Entity ID {} - Emitter Volume {} -> {}", entityId, soundContext.Volume,
                                              emitter.volume);
                         }
                         if (_mixer->GetSourceState(emitter.handle) != NovelRT::Audio::AudioSourceState::SourcePlaying)
