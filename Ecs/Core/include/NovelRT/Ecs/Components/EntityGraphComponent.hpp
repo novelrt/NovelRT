@@ -4,6 +4,7 @@
 // for more information.
 
 #include <NovelRT/Ecs/EcsUtils.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
 
 #include <limits>
 

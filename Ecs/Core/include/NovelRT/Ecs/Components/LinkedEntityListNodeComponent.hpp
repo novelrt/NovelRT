@@ -6,6 +6,8 @@
 #include <NovelRT/Ecs/EcsUtils.hpp>
 #include <NovelRT/Ecs/EntityHandle.hpp>
 
+#include <limits>
+
 namespace NovelRT::Ecs::Components
 {
     struct LinkedEntityListNodeComponent
