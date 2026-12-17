@@ -104,6 +104,18 @@ namespace NovelRT::Graphics
         [[nodiscard]] std::shared_ptr<GraphicsContext<Vulkan::VulkanGraphicsBackend>> CreateGraphicsContext();
         [[nodiscard]] std::shared_ptr<GraphicsContext<Vulkan::VulkanGraphicsBackend>> CreateTransferContext();
 
+        [[nodiscard]] std::shared_ptr<GraphicsRenderTarget<Vulkan::VulkanGraphicsBackend>> CreateRenderTarget(
+            std::shared_ptr<GraphicsSwapchainImage<Vulkan::VulkanGraphicsBackend>> swapchainImage,
+            std::shared_ptr<GraphicsRenderPass<Vulkan::VulkanGraphicsBackend>> renderPass,
+            uint32_t width,
+            uint32_t height);
+
+        [[nodiscard]] std::shared_ptr<GraphicsRenderTarget<Vulkan::VulkanGraphicsBackend>> CreateRenderTarget(
+            std::shared_ptr<GraphicsTexture<Vulkan::VulkanGraphicsBackend>> texture,
+            std::shared_ptr<GraphicsRenderPass<Vulkan::VulkanGraphicsBackend>> renderPass,
+            uint32_t width,
+            uint32_t height);
+
         [[nodiscard]] std::shared_ptr<GraphicsSwapchainImage<Vulkan::VulkanGraphicsBackend>> BeginFrame();
         void EndFrame();
 
