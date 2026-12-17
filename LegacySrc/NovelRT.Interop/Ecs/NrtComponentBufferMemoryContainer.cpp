@@ -34,10 +34,10 @@ extern "C"
 
     // TODO: Not sure if I should add safety here?
     void Nrt_ComponentBufferMemoryContainer_PrepContainerForFrame(NrtComponentBufferMemoryContainerHandle container,
-                                                                  NrtEntityIdVectorHandle entitiesToDelete)
+                                                                  NrtEntityHandleVectorHandle entitiesToDelete)
     {
         reinterpret_cast<ComponentBufferMemoryContainer*>(container)->PrepContainerForFrame(
-            *reinterpret_cast<std::vector<EntityId>*>(entitiesToDelete));
+            *reinterpret_cast<std::vector<EntityHandle>*>(entitiesToDelete));
     }
 
     NrtComponentBufferMemoryContainer_ImmutableDataViewHandle
@@ -52,7 +52,7 @@ extern "C"
     NrtResult Nrt_ComponentBufferMemoryContainer_PushComponentUpdateInstruction(
         NrtComponentBufferMemoryContainerHandle container,
         size_t poolId,
-        NrtEntityId entity,
+        NrtEntityHandle entity,
         const void* componentData)
     {
         if (container == nullptr)
@@ -87,7 +87,7 @@ extern "C"
 
     NrtResult Nrt_ComponentBufferMemoryContainer_GetComponent(
         NrtComponentBufferMemoryContainerHandle container,
-        NrtEntityId entity,
+        NrtEntityHandle entity,
         NrtComponentBufferMemoryContainer_ImmutableDataViewHandle* outputResult)
     {
         if (container == nullptr)
@@ -119,7 +119,7 @@ extern "C"
 
     NrtComponentBufferMemoryContainer_ImmutableDataViewHandle Nrt_ComponentBufferMemoryContainer_GetComponentUnsafe(
         NrtComponentBufferMemoryContainerHandle container,
-        NrtEntityId entity)
+        NrtEntityHandle entity)
     {
         auto ptr = new ComponentBufferMemoryContainer::ImmutableDataView(nullptr, 0);
         *ptr = reinterpret_cast<ComponentBufferMemoryContainer*>(container)->GetComponentUnsafe(entity);
@@ -128,7 +128,7 @@ extern "C"
     }
 
     NrtBool Nrt_ComponentBufferMemoryContainer_HasComponent(NrtComponentBufferMemoryContainerHandle container,
-                                                            NrtEntityId entity)
+                                                            NrtEntityHandle entity)
     {
         return reinterpret_cast<ComponentBufferMemoryContainer*>(container)->HasComponent(entity) ? NRT_TRUE
                                                                                                   : NRT_FALSE;

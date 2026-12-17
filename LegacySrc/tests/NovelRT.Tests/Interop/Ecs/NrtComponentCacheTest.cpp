@@ -50,8 +50,8 @@ TEST_F(InteropComponentCacheTest, GetComponentBufferByIdReturnsValidBuffer)
     ASSERT_EQ(Nrt_ComponentCache_GetComponentBufferById(cache, id, &buffer), NRT_SUCCESS);
     int32_t inputData = 10;
     ASSERT_EQ(Nrt_ComponentBufferMemoryContainer_PushComponentUpdateInstruction(buffer, 0, 0, &inputData), NRT_SUCCESS);
-    std::vector<EntityId> dummyVec{};
-    Nrt_ComponentCache_PrepAllBuffersForNextFrame(cache, reinterpret_cast<NrtEntityIdVectorHandle>(&dummyVec));
+    std::vector<EntityHandle> dummyVec{};
+    Nrt_ComponentCache_PrepAllBuffersForNextFrame(cache, reinterpret_cast<NrtEntityHandleVectorHandle>(&dummyVec));
     auto view = Nrt_ComponentBufferMemoryContainer_GetComponentUnsafe(buffer, 0);
     EXPECT_EQ(
         *reinterpret_cast<const int32_t*>(Nrt_ComponentBufferMemoryContainer_ImmutableDataView_GetDataHandle(view)),

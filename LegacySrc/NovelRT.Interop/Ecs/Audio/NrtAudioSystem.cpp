@@ -82,7 +82,7 @@ extern "C"
     }
 
     NrtResult Nrt_AudioSystem_PushEmitterComponentUpdate(NrtSystemSchedulerHandle system,
-                                                         NrtEntityId entity,
+                                                         NrtEntityHandle entity,
                                                          NrtAudioEmitterComponent emitter)
     {
         if (system == nullptr)
@@ -100,7 +100,7 @@ extern "C"
     }
 
     NrtResult Nrt_AudioSystem_PushEmitterStateComponentUpdate(NrtSystemSchedulerHandle system,
-                                                              NrtEntityId entity,
+                                                              NrtEntityHandle entity,
                                                               NrtAudioEmitterStateComponent state)
     {
         if (system == nullptr)

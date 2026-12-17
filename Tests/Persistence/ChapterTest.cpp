@@ -16,7 +16,7 @@ TEST(ChapterTest, CanPackageAndUnpackageCorrectly)
     cache.GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, 1, 10);
     cache.GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, 7, 20);
     cache.GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, 15, 30);
-    cache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    cache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     auto buffers = cache.GetAllComponentBuffers();
     Chapter chapter(buffers);
@@ -26,12 +26,12 @@ TEST(ChapterTest, CanPackageAndUnpackageCorrectly)
     cache.GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, 1, -1);
     cache.GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, 7, -1);
     cache.GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, 15, -1);
-    cache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    cache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     chapter.LoadFileData(package);
 
     chapter.ToEcsInstance(cache, entityCache);
-    cache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    cache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     auto buffer = cache.GetComponentBuffer<int32_t>();
     EXPECT_EQ(buffer.GetComponentUnsafe(1), 10);
@@ -50,7 +50,7 @@ TEST(ChapterTest, CanPackageAndUnpackageCorrectlyWithDuplicate)
     entityCache.AddEntity(0, 1);
     entityCache.AddEntity(0, 7);
     entityCache.AddEntity(0, 15);
-    cache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    cache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
     entityCache.ProcessEntityRegistrationRequestsFromThreads();
     entityCache.ApplyEntityDeletionRequestsToRegisteredEntities();
 
@@ -62,14 +62,14 @@ TEST(ChapterTest, CanPackageAndUnpackageCorrectlyWithDuplicate)
     cache.GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, 1, 40);
     cache.GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, 7, 50);
     cache.GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, 15, 60);
-    cache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    cache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
     entityCache.ProcessEntityRegistrationRequestsFromThreads();
     entityCache.ApplyEntityDeletionRequestsToRegisteredEntities();
 
     chapter.LoadFileData(package);
 
     chapter.ToEcsInstance(cache, entityCache);
-    cache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    cache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
     entityCache.ProcessEntityRegistrationRequestsFromThreads();
     entityCache.ApplyEntityDeletionRequestsToRegisteredEntities();
 

@@ -4,6 +4,7 @@
 // for more information.
 
 #include <NovelRT/Ecs/EcsUtils.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
 
 #include <limits>
 
@@ -12,8 +13,8 @@ namespace NovelRT::Ecs::Components
     struct LinkedEntityListNodeComponent
     {
         bool IsValid = true;
-        EntityId previous = std::numeric_limits<EntityId>::max();
-        EntityId next = std::numeric_limits<EntityId>::max();
+        EntityHandle previous = std::numeric_limits<EntityHandle>::max();
+        EntityHandle next = std::numeric_limits<EntityHandle>::max();
 
         inline LinkedEntityListNodeComponent& operator+=(const LinkedEntityListNodeComponent& other)
         {

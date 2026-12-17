@@ -61,9 +61,9 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::IdentifyNewTrees(Cata
         }
 
         it = _activeTrees.emplace_hint(it, entity,
-                                       TreeInfo{.messageContainer = catalogue.CreateEntity().Id,
-                                                .message = catalogue.CreateEntity().Id,
-                                                .choiceContainer = catalogue.CreateEntity().Id,
+                                       TreeInfo{.messageContainer = catalogue.CreateEntity(),
+                                                .message = catalogue.CreateEntity(),
+                                                .choiceContainer = catalogue.CreateEntity(),
                                                 .choices = {}});
 
         // TODO: this should be set elsewhere
@@ -165,27 +165,27 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
             for (size_t i = info.choices.size(); i < branch.choices->size(); i++)
             {
                 auto button = catalogue.CreateEntity();
-                info.choices.push_back(button.Id);
+                info.choices.push_back(button);
 
                 uiElements.PushComponentUpdateInstruction(
                     button, NovelRT::Ecs::UI::Components::UIElement{.Type = NovelRT::Ecs::UI::UIComponentType::Button});
 
                 std::string text = branch.choices->at(i);
-                uiButtons.PushComponentUpdateInstruction(button.Id, NovelRT::Ecs::UI::Components::UIButton{
-                                                                        .label = new std::string(text),
-                                                                        .eventId = i,
-                                                                        .bgColour = {0, 102, 204, 255},
-                                                                        .activeColour = {0, 82, 163, 255},
-                                                                        .hoveredColour = {0, 119, 255, 255},
-                                                                        .textColour = {255, 255, 255, 255},
-                                                                    });
+                uiButtons.PushComponentUpdateInstruction(button, NovelRT::Ecs::UI::Components::UIButton{
+                                                                     .label = new std::string(text),
+                                                                     .eventId = i,
+                                                                     .bgColour = {0, 102, 204, 255},
+                                                                     .activeColour = {0, 82, 163, 255},
+                                                                     .hoveredColour = {0, 119, 255, 255},
+                                                                     .textColour = {255, 255, 255, 255},
+                                                                 });
 
                 transforms.PushComponentUpdateInstruction(
                     button, NovelRT::Ecs::Components::TransformComponent{.position = {20.0f, 20.0f + 35.0f * i},
                                                                          .scale = {1240.0f, 30.0f},
                                                                          .rotationInRadians = 0.0f});
 
-                choiceRelations.AddInsertChildInstruction(button.Id);
+                choiceRelations.AddInsertChildInstruction(button);
             }
 
             choiceRelations.Commit();

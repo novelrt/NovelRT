@@ -59,7 +59,7 @@ namespace NovelRT::Ecs::Input
 
     void InputSystem::AddMapping(std::string name, std::string id)
     {
-        static AtomFactory& _entityIdFactory = AtomFactoryDatabase::GetFactory("EntityId");
+        static AtomFactory& _entityIdFactory = AtomFactoryDatabase::GetFactory("EntityHandle");
 
         unused(_device->AddInputAction(name, id));
         auto entityMappingId = _entityIdFactory.GetNext();

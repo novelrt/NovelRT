@@ -4,6 +4,7 @@
 // for more information.
 
 #include <NovelRT/Ecs/EcsUtils.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Ecs/SparseSetMemoryContainer.hpp>
 #include <NovelRT/Utilities/Memory.hpp>
 
@@ -64,18 +65,18 @@ namespace NovelRT::Ecs
             std::optional<std::function<void(void*, const void*, size_t)>> componentAssignmentLogic,
             std::string serialisedTypeName);
 
-        void PrepContainerForFrame(const std::vector<EntityId>& destroyedEntities) noexcept;
+        void PrepContainerForFrame(const std::vector<EntityHandle>& destroyedEntities) noexcept;
 
         [[nodiscard]] ImmutableDataView GetDeleteInstructionState() const noexcept;
 
-        void PushComponentUpdateInstruction(size_t poolId, EntityId entity, const void* componentData);
+        void PushComponentUpdateInstruction(size_t poolId, EntityHandle entity, const void* componentData);
 
-        void PushComponentAssignmentInstruction(size_t poolId, EntityId entity, const void* componentData);
+        void PushComponentAssignmentInstruction(size_t poolId, EntityHandle entity, const void* componentData);
 
-        [[nodiscard]] ImmutableDataView GetComponent(EntityId entity) const;
-        [[nodiscard]] ImmutableDataView GetComponentUnsafe(EntityId entity) const noexcept;
+        [[nodiscard]] ImmutableDataView GetComponent(EntityHandle entity) const;
+        [[nodiscard]] ImmutableDataView GetComponentUnsafe(EntityHandle entity) const noexcept;
 
-        [[nodiscard]] bool HasComponent(EntityId entity) const noexcept;
+        [[nodiscard]] bool HasComponent(EntityHandle entity) const noexcept;
 
         [[nodiscard]] size_t GetImmutableDataLength() const noexcept;
 

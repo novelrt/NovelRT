@@ -19,21 +19,22 @@ namespace NovelRT::Ecs::Narrative
         requestView.RemoveComponent(entity);
 
         fabulist::runtime::state::parameters params{
-            sizeof(fabulist::runtime::state::parameters), [&](const std::vector<std::string>& choicesVector) {
+            sizeof(fabulist::runtime::state::parameters), [&](const std::vector<std::string>& choicesVector)
+            {
                 auto [availableChoices, selectedChoice] =
                     _catalogueForFrame->GetComponentViews<ChoiceMetadataComponent, SelectedChoiceComponent>();
 
                 if (availableChoices.GetImmutableDataLength() == 0)
                 {
-                    _choiceMetadataLinkedListEntityId = _catalogueForFrame->CreateEntity();
+                    _choiceMetadataLinkedListEntityHandle = _catalogueForFrame->CreateEntity();
                     LinkedEntityListView list(
-                        _choiceMetadataLinkedListEntityId.value(),
+                        _choiceMetadataLinkedListEntityHandle.value(),
                         _catalogueForFrame.value()); // we don't strictly need to make a list here but I'm
                                                      // futureproofing it for updates that are not in this version.
 
                     for (size_t index = 0; index < choicesVector.size(); index++)
                     {
-                        EntityId newNode = _catalogueForFrame->CreateEntity();
+                        EntityHandle newNode = _catalogueForFrame->CreateEntity();
                         availableChoices.AddComponent(newNode, ChoiceMetadataComponent{index});
                         list.AddInsertAtBackInstruction(newNode);
                     }
@@ -59,11 +60,11 @@ namespace NovelRT::Ecs::Narrative
                 selectedChoice.RemoveComponent(entity);
 
                 LinkedEntityListView list(
-                    _choiceMetadataLinkedListEntityId.value(),
+                    _choiceMetadataLinkedListEntityHandle.value(),
                     _catalogueForFrame.value()); // we don't strictly need to make a list here but I'm futureproofing it
                                                  // for updates that are not in this version.
 
-                for (EntityId node : list)
+                for (EntityHandle node : list)
                 {
                     availableChoices.RemoveComponent(node);
                 }
@@ -71,7 +72,7 @@ namespace NovelRT::Ecs::Narrative
                 list.ClearAndAddRemoveNodeInstructionForAll();
                 list.Commit();
 
-                _choiceMetadataLinkedListEntityId.reset();
+                _choiceMetadataLinkedListEntityHandle.reset();
                 _optionSelected = true;
                 return std::next(choicesVector.cbegin(), choice.choiceIndex);
             }};
@@ -84,22 +85,22 @@ namespace NovelRT::Ecs::Narrative
     {
         auto narrativeStoryStateComponents = _catalogueForFrame->GetComponentView<NarrativeStoryStateComponent>();
 
-        if (_narrativeStoryStateTrackerEntityId.has_value())
+        if (_narrativeStoryStateTrackerEntityHandle.has_value())
         {
-            narrativeStoryStateComponents.RemoveComponent(_narrativeStoryStateTrackerEntityId.value());
-            _narrativeStoryStateTrackerEntityId.reset();
+            narrativeStoryStateComponents.RemoveComponent(_narrativeStoryStateTrackerEntityHandle.value());
+            _narrativeStoryStateTrackerEntityHandle.reset();
         }
 
         _storyInstance.reset();
         _storyInstanceState.reset();
 
-        if (_choiceMetadataLinkedListEntityId.has_value())
+        if (_choiceMetadataLinkedListEntityHandle.has_value())
         {
             auto [availableChoicesComponents, selectedChoiceComponents] =
                 _catalogueForFrame->GetComponentViews<ChoiceMetadataComponent, SelectedChoiceComponent>();
-            LinkedEntityListView list(_choiceMetadataLinkedListEntityId.value(), _catalogueForFrame.value());
+            LinkedEntityListView list(_choiceMetadataLinkedListEntityHandle.value(), _catalogueForFrame.value());
 
-            for (EntityId node : list)
+            for (EntityHandle node : list)
             {
                 availableChoicesComponents.RemoveComponent(node);
             }
@@ -109,7 +110,7 @@ namespace NovelRT::Ecs::Narrative
                 selectedChoiceComponents.RemoveComponent(entity);
             }
 
-            _choiceMetadataLinkedListEntityId.reset();
+            _choiceMetadataLinkedListEntityHandle.reset();
         }
     }
 
@@ -142,12 +143,12 @@ namespace NovelRT::Ecs::Narrative
         {
             if (scriptExecutionRequestCount == 1)
             {
-                _narrativeStoryStateTrackerEntityId = _catalogueForFrame->CreateEntity();
+                _narrativeStoryStateTrackerEntityHandle = _catalogueForFrame->CreateEntity();
 
                 if (BeginPlay(scriptExecutionRequestComponents))
                 {
                     narrativeStoryStateComponents.PushComponentUpdateInstruction(
-                        _narrativeStoryStateTrackerEntityId.value(),
+                        _narrativeStoryStateTrackerEntityHandle.value(),
                         NarrativeStoryStateComponent{NarrativeStoryState::BeginPlay});
                 }
             }
@@ -160,7 +161,7 @@ namespace NovelRT::Ecs::Narrative
         }
 
         auto narrativeStoryStateComponent =
-            narrativeStoryStateComponents.GetComponentUnsafe(_narrativeStoryStateTrackerEntityId.value());
+            narrativeStoryStateComponents.GetComponentUnsafe(_narrativeStoryStateTrackerEntityHandle.value());
 
         switch (narrativeStoryStateComponent.currentState)
         {
@@ -175,7 +176,7 @@ namespace NovelRT::Ecs::Narrative
                 if (BeginPlay(scriptExecutionRequestComponents))
                 {
                     narrativeStoryStateComponents.PushComponentUpdateInstruction(
-                        _narrativeStoryStateTrackerEntityId.value(),
+                        _narrativeStoryStateTrackerEntityHandle.value(),
                         NarrativeStoryStateComponent{NarrativeStoryState::BeginPlay});
                 }
 
@@ -186,13 +187,13 @@ namespace NovelRT::Ecs::Narrative
                 if (!_storyInstance.has_value())
                 {
                     narrativeStoryStateComponents.PushComponentUpdateInstruction(
-                        _narrativeStoryStateTrackerEntityId.value(),
+                        _narrativeStoryStateTrackerEntityHandle.value(),
                         NarrativeStoryStateComponent{NarrativeStoryState::BeginStop});
                     break;
                 }
 
                 narrativeStoryStateComponents.PushComponentUpdateInstruction(
-                    _narrativeStoryStateTrackerEntityId.value(),
+                    _narrativeStoryStateTrackerEntityHandle.value(),
                     NarrativeStoryStateComponent{NarrativeStoryState::Playing});
                 break;
             }
@@ -201,7 +202,7 @@ namespace NovelRT::Ecs::Narrative
                 if (!_storyInstance.has_value())
                 {
                     narrativeStoryStateComponents.PushComponentUpdateInstruction(
-                        _narrativeStoryStateTrackerEntityId.value(),
+                        _narrativeStoryStateTrackerEntityHandle.value(),
                         NarrativeStoryStateComponent{NarrativeStoryState::BeginStop});
                     break;
                 }
@@ -232,7 +233,7 @@ namespace NovelRT::Ecs::Narrative
                 }
 
                 narrativeStoryStateComponents.PushComponentUpdateInstruction(
-                    _narrativeStoryStateTrackerEntityId.value(),
+                    _narrativeStoryStateTrackerEntityHandle.value(),
                     NarrativeStoryStateComponent{NarrativeStoryState::AwaitExecute});
                 break;
             }
@@ -241,7 +242,7 @@ namespace NovelRT::Ecs::Narrative
                 if (!_storyInstance.has_value())
                 {
                     narrativeStoryStateComponents.PushComponentUpdateInstruction(
-                        _narrativeStoryStateTrackerEntityId.value(),
+                        _narrativeStoryStateTrackerEntityHandle.value(),
                         NarrativeStoryStateComponent{NarrativeStoryState::BeginStop});
                 }
 
@@ -252,7 +253,7 @@ namespace NovelRT::Ecs::Narrative
                 if (!_storyInstance.has_value())
                 {
                     narrativeStoryStateComponents.PushComponentUpdateInstruction(
-                        _narrativeStoryStateTrackerEntityId.value(),
+                        _narrativeStoryStateTrackerEntityHandle.value(),
                         NarrativeStoryStateComponent{NarrativeStoryState::BeginStop});
                     break;
                 }
@@ -260,14 +261,14 @@ namespace NovelRT::Ecs::Narrative
                 if (_storyInstanceState->update())
                 {
                     narrativeStoryStateComponents.PushComponentUpdateInstruction(
-                        _narrativeStoryStateTrackerEntityId.value(),
+                        _narrativeStoryStateTrackerEntityHandle.value(),
                         NarrativeStoryStateComponent{NarrativeStoryState::Playing});
                 }
                 else
                 {
                     // Assume we hit end of story and begin to stop.
                     narrativeStoryStateComponents.PushComponentUpdateInstruction(
-                        _narrativeStoryStateTrackerEntityId.value(),
+                        _narrativeStoryStateTrackerEntityHandle.value(),
                         NarrativeStoryStateComponent{NarrativeStoryState::BeginStop});
                 }
 
@@ -279,14 +280,14 @@ namespace NovelRT::Ecs::Narrative
                 _storyInstanceState.reset();
 
                 narrativeStoryStateComponents.PushComponentUpdateInstruction(
-                    _narrativeStoryStateTrackerEntityId.value(),
+                    _narrativeStoryStateTrackerEntityHandle.value(),
                     NarrativeStoryStateComponent{NarrativeStoryState::Idle});
 
-                if (_choiceMetadataLinkedListEntityId.has_value())
+                if (_choiceMetadataLinkedListEntityHandle.has_value())
                 {
-                    LinkedEntityListView(_choiceMetadataLinkedListEntityId.value(), _catalogueForFrame.value())
+                    LinkedEntityListView(_choiceMetadataLinkedListEntityHandle.value(), _catalogueForFrame.value())
                         .ClearAndAddRemoveNodeInstructionForAll();
-                    _choiceMetadataLinkedListEntityId.reset();
+                    _choiceMetadataLinkedListEntityHandle.reset();
                 }
 
                 break;

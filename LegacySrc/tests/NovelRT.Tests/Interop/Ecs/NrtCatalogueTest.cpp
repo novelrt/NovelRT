@@ -22,7 +22,7 @@ public:
     NrtComponentTypeId sizeTComponentTypeId = 0;
     NrtComponentTypeId charComponentTypeId = 0;
 
-    std::vector<EntityId> entityIdVector{};
+    std::vector<EntityHandle> entityIdVector{};
 
 protected:
     void SetUp() override
@@ -36,12 +36,14 @@ protected:
 
         Nrt_ComponentCache_RegisterComponentTypeUnsafe(
             componentCache, sizeof(int32_t), &intDeleteState,
-            [](auto lhs, auto rhs, auto, auto) {
+            [](auto lhs, auto rhs, auto, auto)
+            {
                 auto intLhs = reinterpret_cast<int32_t*>(lhs);
                 auto intRhs = reinterpret_cast<const int32_t*>(rhs);
                 *intLhs += *intRhs;
             },
-            [](auto lhs, auto rhs, auto) {
+            [](auto lhs, auto rhs, auto)
+            {
                 auto intLhs = reinterpret_cast<const int32_t*>(lhs);
                 auto intRhs = reinterpret_cast<const int32_t*>(rhs);
 
@@ -51,12 +53,14 @@ protected:
 
         Nrt_ComponentCache_RegisterComponentTypeUnsafe(
             componentCache, sizeof(size_t), &sizeTDeleteState,
-            [](auto lhs, auto rhs, auto, auto) {
+            [](auto lhs, auto rhs, auto, auto)
+            {
                 auto sizeTLhs = reinterpret_cast<size_t*>(lhs);
                 auto sizeTRhs = reinterpret_cast<const size_t*>(rhs);
                 *sizeTLhs += *sizeTRhs;
             },
-            [](auto lhs, auto rhs, auto) {
+            [](auto lhs, auto rhs, auto)
+            {
                 auto sizeTLhs = reinterpret_cast<const size_t*>(lhs);
                 auto sizeTRhs = reinterpret_cast<const size_t*>(rhs);
 
@@ -82,7 +86,7 @@ protected:
         Nrt_UnsafeComponentView_PushComponentUpdateInstruction(compViewChar, 0, &charInput);
 
         Nrt_ComponentCache_PrepAllBuffersForNextFrame(componentCache,
-                                                      reinterpret_cast<NrtEntityIdVectorHandle>(&entityIdVector));
+                                                      reinterpret_cast<NrtEntityHandleVectorHandle>(&entityIdVector));
     }
 
     void TearDown() override
@@ -144,7 +148,7 @@ TEST_F(InteropCatalogueTest, CanRemoveComponentFromEntityBasedOnView)
     Nrt_SparseSetMemoryContainer_ConstIterator_Destroy(beginIterator);
     Nrt_SparseSetMemoryContainer_ConstIterator_Destroy(endIterator);
     Nrt_ComponentCache_PrepAllBuffersForNextFrame(componentCache,
-                                                  reinterpret_cast<NrtEntityIdVectorHandle>(&entityIdVector));
+                                                  reinterpret_cast<NrtEntityHandleVectorHandle>(&entityIdVector));
 
     NrtComponentBufferMemoryContainerHandle ptr = nullptr;
     ASSERT_EQ(Nrt_ComponentCache_GetComponentBufferById(componentCache, intComponentTypeId, &ptr), NRT_SUCCESS);

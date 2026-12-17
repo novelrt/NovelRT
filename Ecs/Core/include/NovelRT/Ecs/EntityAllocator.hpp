@@ -3,6 +3,7 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <vector>
@@ -20,16 +21,16 @@ namespace NovelRT::Ecs
     private:
         struct GenerationAllocationState
         {
-            size_t Generation;
+            uint32_t Generation;
             bool IsCurrentlyAllocated;
         };
 
-        std::map<EntityId, GenerationAllocationState> _generationStates;
-        std::vector<EntityId> _freedEntities;
+        std::map<uint32_t, GenerationAllocationState> _generationStates;
+        std::vector<uint32_t> _freedEntities;
         std::unique_ptr<tbb::mutex> _accessMutex;
 
-        [[nodiscard]] const GenerationAllocationState* GetGenerationIfTracked(EntityId entity) const noexcept;
-        [[nodiscard]] GenerationAllocationState* GetGenerationIfTracked(EntityId entity) noexcept;
+        [[nodiscard]] const GenerationAllocationState* GetGenerationIfTracked(uint32_t entity) const noexcept;
+        [[nodiscard]] GenerationAllocationState* GetGenerationIfTracked(uint32_t entity) noexcept;
 
     public:
         EntityAllocator();
@@ -42,13 +43,14 @@ namespace NovelRT::Ecs
          *
          * @exception std::bad_alloc if it fails to allocate. This should not be occuring unless
          * the computer is out of memory.
+         * @exception std::overflow_error if the 32-bit entity ID space is exhausted.
          *
          * @return an EntityHandle that is guaranteed to be valid.
          */
         [[nodiscard]] EntityHandle Allocate();
 
         /**
-         * @brief Frees the EntityId associated with this EntityHandle, if valid.
+         * @brief Frees the entity associated with this EntityHandle, if valid.
          *
          * @details If the provided EntityHandle is invalid, it will simply abort silently.
          *
@@ -58,19 +60,19 @@ namespace NovelRT::Ecs
         void Free(const EntityHandle& handle);
 
         /**
-         * @brief Creates a new valid EntityHandle for a given EntityId.
+         * @brief Creates a new valid EntityHandle for a given entity ID.
          *
-         * @exception Exceptions::KeyNotFoundException if the EntityId is not
+         * @exception Exceptions::KeyNotFoundException if the entity ID is not
          * allocated by this allocator.
          *
          * @return an EntityHandle that is guaranteed to be valid.
          */
-        [[nodiscard]] EntityHandle CreateHandleForAllocated(EntityId entity) const;
+        [[nodiscard]] EntityHandle CreateHandleForAllocated(uint32_t entity) const;
 
         /**
          * @brief Checks if a given EntityHandle is currently valid or not.
          *
-         * @details The EntityAllocator currently will recycle generations if it loops from SIZE_MAX to 0ULL.
+         * @details The EntityAllocator currently will recycle generations if it loops from SIZE_MAX to 0.
          * If you have handles that you are still storing that were previously invalid, they will become valid
          * again should the relevant generation be reached.
          *

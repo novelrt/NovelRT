@@ -69,8 +69,8 @@ using namespace NovelRT::Maths;
 class SpriteSetupSystem : public IEcsSystem
 {
 private:
-    std::optional<EntityId> _spriteEntity;
-    std::optional<EntityId> _cameraViewportEntity;
+    std::optional<EntityHandle> _spriteEntity;
+    std::optional<EntityHandle> _cameraViewportEntity;
     std::shared_ptr<DesktopResourceLoader> _resourceLoader;
 
 public:
@@ -99,7 +99,7 @@ public:
             NovelRT::Ecs::Graphics::Components::Viewport>();
 
         auto spriteEntity = catalogue.CreateEntity();
-        _spriteEntity = spriteEntity.Id;
+        _spriteEntity = spriteEntity;
 
         auto assetId = _resourceLoader->TryGetAssetIdBasedOnFilePath("Images/novel-chan.png").value();
 
@@ -108,10 +108,9 @@ public:
         spriteView.AddComponent(spriteEntity, sprite);
 
         auto spriteEntity2 = catalogue.CreateEntity();
-        
 
         auto assetId2 = _resourceLoader->TryGetAssetIdBasedOnFilePath("Images/milk-carton-hi.png").value();
-        
+
         NovelRT::Ecs::Graphics::Components::Sprite sprite2{};
         sprite2.assetId = assetId2;
         spriteView.AddComponent(spriteEntity2, sprite2);
@@ -122,9 +121,6 @@ public:
         transform2.rotationInRadians = 0.0f;
         transformView.AddComponent(spriteEntity2, transform2);
 
-
-
-
         NovelRT::Ecs::Components::TransformComponent transform{};
         transform.position = NovelRT::Maths::GeoVector2F(0.0f, 0.0f);
         transform.scale = NovelRT::Maths::GeoVector2F(1.0f, 1.0f);
@@ -132,13 +128,13 @@ public:
         transformView.AddComponent(spriteEntity, transform);
 
         EntityGraphComponent graphComp{};
-        graphComp.parent = std::numeric_limits<EntityId>::max();
-        graphComp.childrenStartNode = std::numeric_limits<EntityId>::max();
+        graphComp.parent = std::numeric_limits<EntityHandle>::max();
+        graphComp.childrenStartNode = std::numeric_limits<EntityHandle>::max();
         graphView.AddComponent(spriteEntity, graphComp);
         graphView.AddComponent(spriteEntity2, graphComp);
 
         auto cameraViewportEntity = catalogue.CreateEntity();
-        _cameraViewportEntity = cameraViewportEntity.Id;
+        _cameraViewportEntity = cameraViewportEntity;
 
         NovelRT::Ecs::Components::TransformComponent viewportTransform{};
         viewportTransform.position = NovelRT::Maths::GeoVector2F(0.0f, 0.0f);

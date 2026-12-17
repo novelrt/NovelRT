@@ -131,7 +131,7 @@
   #include <NovelRT.Interop/Ecs/NrtComponentBufferMemoryContainer.h>
   #include <NovelRT.Interop/Ecs/NrtComponentCache.h>
   #include <NovelRT.Interop/Ecs/NrtEntityCache.h>
-  #include <NovelRT.Interop/Ecs/NrtEntityIdVector.h>
+  #include <NovelRT.Interop/Ecs/NrtEntityHandleVector.h>
   #include <NovelRT.Interop/Ecs/NrtSparseSetMemoryContainer.h>
   #include <NovelRT.Interop/Ecs/NrtSystemScheduler.h>
   #include <NovelRT.Interop/Ecs/NrtUnsafeComponentView.h>

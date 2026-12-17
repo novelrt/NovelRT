@@ -4,6 +4,7 @@
 // for more information.
 
 #include <NovelRT/Ecs/EcsUtils.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
 
 #include <limits>
 
@@ -12,8 +13,8 @@ namespace NovelRT::Ecs::Components
     struct EntityGraphComponent
     {
         bool isValid = true;
-        EntityId parent = std::numeric_limits<EntityId>::max();
-        EntityId childrenStartNode = std::numeric_limits<EntityId>::max();
+        EntityHandle parent = std::numeric_limits<EntityHandle>::max();
+        EntityHandle childrenStartNode = std::numeric_limits<EntityHandle>::max();
 
         inline EntityGraphComponent& operator+=(const EntityGraphComponent& other)
         {

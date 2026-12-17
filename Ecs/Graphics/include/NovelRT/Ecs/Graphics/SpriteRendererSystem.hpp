@@ -103,7 +103,7 @@ namespace NovelRT::Ecs::Graphics
 
         struct CameraData
         {
-            NovelRT::Ecs::EntityId EntityId{};
+            NovelRT::Ecs::EntityHandle EntityHandle{};
             Components::Camera Camera;
             Components::Viewport Viewport;
             NovelRT::Ecs::Components::TransformComponent Transform;
@@ -154,7 +154,7 @@ namespace NovelRT::Ecs::Graphics
 
         uint64_t _frameCounter{0};
         std::shared_ptr<NovelRT::Graphics::GraphicsSemaphore<TGraphicsBackend>> _orchestratorSubmissionSemaphore;
-        std::optional<EntityId> _orchestratorSubmissionSemaphoreEntity;
+        std::optional<EntityHandle> _orchestratorSubmissionSemaphoreEntity;
 
         // FIXME: The fact we need this really bugs me but until we have side-car support I'm not sure how else to
         //  safely return the data from the completed out-of-scheduler task that we spin up. - Matt J.
@@ -292,14 +292,14 @@ namespace NovelRT::Ecs::Graphics
                         auto id = completionCatalogue.CreateEntity();
 
                         completionCatalogue.GetComponentView<Components::TrackedSemaphore<TGraphicsBackend>>()
-                            .AddComponent(id.Id, newUploadTracker);
+                            .AddComponent(id, newUploadTracker);
                     });
             }
         }
 
         [[nodiscard]] Maths::GeoMatrix4x4F GetGlobalTransform(Catalogue& catalogue,
-                                                              EntityId spriteEntity,
-                                                              std::map<EntityId, Maths::GeoMatrix4x4F>& cache)
+                                                              EntityHandle spriteEntity,
+                                                              std::map<EntityHandle, Maths::GeoMatrix4x4F>& cache)
         {
             if (cache.contains(spriteEntity))
             {
@@ -314,7 +314,7 @@ namespace NovelRT::Ecs::Graphics
 
             auto transform = Maths::GeoMatrix4x4F::GetDefaultIdentity();
 
-            if (graphComponent.parent != std::numeric_limits<EntityId>::max())
+            if (graphComponent.parent != std::numeric_limits<EntityHandle>::max())
             {
                 transform = GetGlobalTransform(catalogue, graphComponent.parent, cache);
             }
@@ -361,14 +361,14 @@ namespace NovelRT::Ecs::Graphics
 
             std::vector<CameraData> worldSpaceCameras{};
 
-            for (auto [cameraEntityId, camera] : cameraView)
+            for (auto [cameraEntityHandle, camera] : cameraView)
             {
                 if (camera.isScreenSpace)
                 {
                     continue;
                 }
 
-                Components::Viewport viewport = viewportView.GetComponent(cameraEntityId);
+                Components::Viewport viewport = viewportView.GetComponent(cameraEntityHandle);
 
                 // This is an implementation detail - we convert the relative viewport position and size into pixels
                 // based on the current surface size. This keeps each viewport in its intended region as the surface
@@ -384,10 +384,10 @@ namespace NovelRT::Ecs::Graphics
                 }
 
                 NovelRT::Ecs::Components::TransformComponent cameraTransform =
-                    transformView.GetComponent(cameraEntityId);
+                    transformView.GetComponent(cameraEntityHandle);
 
                 worldSpaceCameras.push_back(
-                    {cameraEntityId, camera, viewport, cameraTransform, _cameraBufferPool.Get()});
+                    {cameraEntityHandle, camera, viewport, cameraTransform, _cameraBufferPool.Get()});
             }
 
             if (worldSpaceCameras.empty())
@@ -399,7 +399,7 @@ namespace NovelRT::Ecs::Graphics
 
             if (!_orchestratorSubmissionSemaphoreEntity.has_value())
             {
-                _orchestratorSubmissionSemaphoreEntity = catalogue.CreateEntity().Id;
+                _orchestratorSubmissionSemaphoreEntity = catalogue.CreateEntity();
             }
 
             Components::TrackedSemaphore<TGraphicsBackend> signalSemaComponent{};
@@ -410,7 +410,7 @@ namespace NovelRT::Ecs::Graphics
 
             trackedSemaphoresView.AddComponent(_orchestratorSubmissionSemaphoreEntity.value(), signalSemaComponent);
 
-            std::map<EntityId, Maths::GeoMatrix4x4F> globalTransforms{};
+            std::map<EntityHandle, Maths::GeoMatrix4x4F> globalTransforms{};
 
             for (auto [entityId, sprite] : spriteView)
             {

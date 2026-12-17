@@ -20,9 +20,9 @@ namespace NovelRT::Ecs
             return _childrenChanges.value();
         }
 
-        if (_component.childrenStartNode == std::numeric_limits<EntityId>::max())
+        if (_component.childrenStartNode == std::numeric_limits<EntityHandle>::max())
         {
-            _component.childrenStartNode = _catalogue.CreateEntity().Id;
+            _component.childrenStartNode = _catalogue.CreateEntity();
             Components::EntityGraphComponent newComponent{};
             newComponent.parent = _owningEntity;
             _externalChanges.emplace(_component.childrenStartNode,
@@ -33,7 +33,7 @@ namespace NovelRT::Ecs
     }
 
     EntityGraphView::EntityGraphView(Catalogue& catalogue,
-                                     EntityId owningEntity,
+                                     EntityHandle owningEntity,
                                      Components::EntityGraphComponent component) noexcept
         : _catalogue(catalogue),
           _owningEntity(owningEntity),
@@ -51,6 +51,31 @@ namespace NovelRT::Ecs
         }
     }
 
+    [[nodiscard]] EntityHandle EntityGraphView::GetRawEntityHandle() const noexcept
+    {
+        return _owningEntity;
+    }
+
+    [[nodiscard]] bool EntityGraphView::HasParent() const noexcept
+    {
+        return _component.parent != std::numeric_limits<EntityHandle>::max();
+    }
+
+    [[nodiscard]] bool EntityGraphView::HasChildren() const noexcept
+    {
+        return _component.childrenStartNode != std::numeric_limits<EntityHandle>::max();
+    }
+
+    [[nodiscard]] Components::EntityGraphComponent& EntityGraphView::GetRawComponentData() noexcept
+    {
+        return _component;
+    }
+
+    [[nodiscard]] const Components::EntityGraphComponent& EntityGraphView::GetRawComponentData() const noexcept
+    {
+        return _component;
+    }
+
     std::vector<std::reference_wrapper<EntityGraphView>> EntityGraphView::GetOriginalChildren()
     {
 
@@ -58,37 +83,37 @@ namespace NovelRT::Ecs
 
         std::vector<std::reference_wrapper<EntityGraphView>> returnVec{};
 
-        if (_component.childrenStartNode == std::numeric_limits<EntityId>::max())
+        if (_component.childrenStartNode == std::numeric_limits<EntityHandle>::max())
         {
             return returnVec;
         }
 
-        for (EntityId child : GetChildrenChanges())
+        for (EntityHandle child : GetChildrenChanges())
         {
-            if (_externalChanges.find(child) == _externalChanges.end())
+            if (!_externalChanges.contains(child))
             {
                 _externalChanges.emplace(child, EntityGraphView(_catalogue, child, view.GetComponentUnsafe(child)));
             }
 
-            returnVec.emplace_back(std::reference_wrapper<EntityGraphView>(_externalChanges.at(child)));
+            returnVec.emplace_back(_externalChanges.at(child));
         }
 
         return returnVec;
     }
 
-    EntityGraphView& EntityGraphView::AddInsertChildInstruction(EntityId newChildEntity)
+    EntityGraphView& EntityGraphView::AddInsertChildInstruction(EntityHandle newChildEntity)
     {
         auto view = _catalogue.GetComponentView<Components::EntityGraphComponent>();
         Components::EntityGraphComponent component{};
 
-        if (_externalChanges.find(newChildEntity) == _externalChanges.end())
+        if (!_externalChanges.contains(newChildEntity))
         {
             unused(view.TryGetComponent(newChildEntity, component));
             _externalChanges.emplace(newChildEntity, EntityGraphView(_catalogue, newChildEntity, component));
         }
 
-        if (component.parent != std::numeric_limits<EntityId>::max() &&
-            _externalChanges.find(component.parent) == _externalChanges.end())
+        if (component.parent != std::numeric_limits<EntityHandle>::max() &&
+            !_externalChanges.contains(component.parent))
         {
             _externalChanges.emplace(
                 component.parent, EntityGraphView(_catalogue, _component.parent, view.GetComponent(component.parent)));
@@ -101,7 +126,7 @@ namespace NovelRT::Ecs
         graphView.GetRawComponentData().parent = _owningEntity;
         GetChildrenChanges().AddInsertAtBackInstruction(newChildEntity);
 
-        if (_component.childrenStartNode == std::numeric_limits<EntityId>::max())
+        if (_component.childrenStartNode == std::numeric_limits<EntityHandle>::max())
         {
             _component.childrenStartNode = newChildEntity;
         }
@@ -109,13 +134,13 @@ namespace NovelRT::Ecs
         return graphView;
     }
 
-    EntityGraphView& EntityGraphView::AddRemoveChildInstruction(EntityId childToRemove)
+    EntityGraphView& EntityGraphView::AddRemoveChildInstruction(EntityHandle childToRemove)
     {
         auto [entityGraphView, linkedListView] =
             _catalogue.GetComponentViews<Components::EntityGraphComponent, Components::LinkedEntityListNodeComponent>();
         Components::EntityGraphComponent component{};
 
-        if (_externalChanges.find(childToRemove) == _externalChanges.end())
+        if (!_externalChanges.contains(childToRemove))
         {
             component = entityGraphView.GetComponent(childToRemove);
             _externalChanges.emplace(childToRemove, EntityGraphView(_catalogue, childToRemove, component));
@@ -130,13 +155,13 @@ namespace NovelRT::Ecs
                 "The provided entity is not a child of the entity that this entityGraphView manages.");
         }
 
-        childGraphView.GetRawComponentData().parent = std::numeric_limits<EntityId>::max();
+        childGraphView.GetRawComponentData().parent = std::numeric_limits<EntityHandle>::max();
         GetChildrenChanges().AddRemoveNodeInstruction(childToRemove);
 
         if (_component.childrenStartNode == childToRemove &&
             !GetChildrenChanges().TryGetNewNodeAtBeginning(_component.childrenStartNode))
         {
-            _component.childrenStartNode = std::numeric_limits<EntityId>::max();
+            _component.childrenStartNode = std::numeric_limits<EntityHandle>::max();
         }
 
         return childGraphView;

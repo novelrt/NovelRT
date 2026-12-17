@@ -115,7 +115,7 @@ private:
 
     std::shared_ptr<ResourceLoader> _resourceLoader;
     std::vector<SceneData> _sceneData;
-    std::optional<EntityId> _backgroundSprite;
+    std::optional<EntityHandle> _backgroundSprite;
     size_t _index;
     std::shared_ptr<WindowProvider<NovelRT::Windowing::Glfw::GlfwWindowingBackend>> _wndProvider;
 
@@ -165,18 +165,18 @@ public:
         {
             auto entity = catalogue.CreateEntity();
 
-            transformsView.AddComponent(entity.Id);
+            transformsView.AddComponent(entity);
 
             spritesView.AddComponent(
-                entity.Id, NovelRT::Ecs::Graphics::Components::Sprite{.assetId = _sceneData.at(0).backgroundImage});
+                entity, NovelRT::Ecs::Graphics::Components::Sprite{.assetId = _sceneData.at(0).backgroundImage});
 
             decisionTreeLoadRequestView.AddComponent(
-                entity.Id,
+                entity,
                 NovelRT::Ecs::Scripting::Components::DecisionTreeLoadRequest{.assetId = _sceneData.at(0).scriptPath});
 
-            entityGraphView.AddComponent(entity.Id);
+            entityGraphView.AddComponent(entity);
 
-            _backgroundSprite = entity.Id;
+            _backgroundSprite = entity;
         }
 
         if (decisionTreeLoadRequestView.HasComponent(_backgroundSprite.value()) ||

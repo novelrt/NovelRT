@@ -13,7 +13,7 @@ namespace NovelRT::Ecs
     ComponentCache::ComponentCache(size_t poolSize) noexcept
         : _componentMap(std::unordered_map<ComponentTypeId, std::shared_ptr<ComponentBufferMemoryContainer>>{}),
           _poolSize(poolSize),
-          _bufferPrepEvent(Utilities::Event<const std::vector<EntityId>&>())
+          _bufferPrepEvent(Utilities::Event<const std::vector<EntityHandle>&>())
     {
     }
 
@@ -54,7 +54,7 @@ namespace NovelRT::Ecs
         return _componentMap.at(id);
     }
 
-    void ComponentCache::PrepAllBuffersForNextFrame(const std::vector<EntityId>& entitiesToDelete) noexcept
+    void ComponentCache::PrepAllBuffersForNextFrame(const std::vector<EntityHandle>& entitiesToDelete) noexcept
     {
         _bufferPrepEvent(entitiesToDelete);
     }

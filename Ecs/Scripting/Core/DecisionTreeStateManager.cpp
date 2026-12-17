@@ -19,7 +19,7 @@ void NovelRT::Ecs::Scripting::DecisionTreeStateManager::RegisterStateHandler(Sta
 
 void NovelRT::Ecs::Scripting::DecisionTreeStateManager::HandleStateChange(
     NovelRT::Ecs::Catalogue& catalogue,
-    EntityId entity,
+    EntityHandle entity,
     std::shared_ptr<NovelRT::Scripting::DecisionTreeStatus>& state)
 {
     for (const auto& handler : _stateHandlers)

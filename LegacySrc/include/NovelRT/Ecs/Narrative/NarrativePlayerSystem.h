@@ -18,8 +18,8 @@ namespace NovelRT::Ecs::Narrative
         std::optional<fabulist::runtime::state> _storyInstanceState;
         std::optional<NovelRT::Ecs::Catalogue> _catalogueForFrame;
         std::shared_ptr<PluginManagement::IResourceManagementPluginProvider> _resourceLoaderPluginProvider;
-        std::optional<EntityId> _narrativeStoryStateTrackerEntityId;
-        std::optional<EntityId> _choiceMetadataLinkedListEntityId;
+        std::optional<EntityHandle> _narrativeStoryStateTrackerEntityHandle;
+        std::optional<EntityHandle> _choiceMetadataLinkedListEntityHandle;
         LoggingService _narrativeLoggingService;
         bool _optionSelected;
 

@@ -8,6 +8,7 @@
 #include <NovelRT/ResourceManagement/ResourceLoader.hpp>
 #include <NovelRT/Scripting/DecisionTreeStatus.hpp>
 
+#include <NovelRT/Ecs/EntityHandle.hpp>
 #include <memory>
 #include <unordered_map>
 
@@ -18,14 +19,14 @@ namespace NovelRT::Ecs::Scripting::UI
     private:
         struct TreeInfo
         {
-            EntityId messageContainer;
-            EntityId message;
+            EntityHandle messageContainer;
+            EntityHandle message;
 
-            EntityId choiceContainer;
-            std::vector<EntityId> choices;
+            EntityHandle choiceContainer;
+            std::vector<EntityHandle> choices;
         };
 
-        std::unordered_map<EntityId, TreeInfo> _activeTrees;
+        std::unordered_map<EntityHandle, TreeInfo> _activeTrees;
 
         void CleanupInactiveTrees(Catalogue& catalogue);
         void IdentifyNewTrees(Catalogue& catalogue);
@@ -35,6 +36,6 @@ namespace NovelRT::Ecs::Scripting::UI
     public:
         BranchTranslationSystem();
 
-        void Update(Timing::Timestamp, Timing::Timestamp::duration, Catalogue);
+        void Update(Timing::Timestamp /*now*/, Timing::Timestamp::duration /*delta*/, Catalogue /*catalogue*/) override;
     };
 }

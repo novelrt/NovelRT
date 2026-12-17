@@ -4,6 +4,7 @@
 // for more information.
 
 #include <NovelRT/Ecs/EcsUtils.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
 
 #include <NovelRT/Utilities/Atom.hpp>
 
@@ -30,7 +31,7 @@ namespace NovelRT::Ecs::Scripting
     public:
         // Handler for binding a state to ECS
         using StateHandler = std::function<
-            bool(std::shared_ptr<NovelRT::Scripting::DecisionTreeStatus>&, NovelRT::Ecs::Catalogue&, EntityId)>;
+            bool(std::shared_ptr<NovelRT::Scripting::DecisionTreeStatus>&, NovelRT::Ecs::Catalogue&, EntityHandle)>;
 
     private:
         std::vector<StateHandler> _stateHandlers;
@@ -49,7 +50,7 @@ namespace NovelRT::Ecs::Scripting
         void RegisterStateHandler(StateHandler handler);
 
         void HandleStateChange(NovelRT::Ecs::Catalogue& catalogue,
-                               EntityId entity,
+                               EntityHandle entity,
                                std::shared_ptr<NovelRT::Scripting::DecisionTreeStatus>& state);
     };
 }

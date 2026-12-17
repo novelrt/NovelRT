@@ -21,14 +21,14 @@ namespace NovelRT::Persistence
 
     void Chapter::ToEcsInstance(Ecs::ComponentCache& componentCache, Ecs::EntityCache& entityCache) const
     {
-        static AtomFactory& factory = AtomFactoryDatabase::GetFactory("EntityId");
-        Ecs::SparseSet<Ecs::EntityId, Ecs::EntityId> localToGlobalEntityMap{};
+        static AtomFactory& factory = AtomFactoryDatabase::GetFactory("EntityHandle");
+        Ecs::SparseSet<Ecs::EntityHandle, Ecs::EntityHandle> localToGlobalEntityMap{};
         auto& registeredGlobalEntities = entityCache.GetRegisteredEntities();
         auto& loadRules = Persistable::GetComponentLoadRules();
 
-        for (Ecs::EntityId entity : registeredGlobalEntities)
+        for (Ecs::EntityHandle entity : registeredGlobalEntities)
         {
-            Ecs::EntityId newId = entity;
+            Ecs::EntityHandle newId = entity;
 
             while (std::find(registeredGlobalEntities.begin(), registeredGlobalEntities.end(), newId) !=
                    registeredGlobalEntities.end())
@@ -47,7 +47,7 @@ namespace NovelRT::Persistence
 
             for (auto&& [entity, it] : container)
             {
-                Ecs::EntityId entityId = entity;
+                Ecs::EntityHandle entityId = entity;
 
                 if (localToGlobalEntityMap.ContainsKey(entityId))
                 {
@@ -90,7 +90,7 @@ namespace NovelRT::Persistence
             auto entityMetadata = ResourceManagement::BinaryMemberMetadata{dataPair.first + "_entities",
                                                                            ResourceManagement::BinaryDataType::Binary,
                                                                            oldLength,
-                                                                           sizeof(Ecs::EntityId),
+                                                                           sizeof(Ecs::EntityHandle),
                                                                            amountOfEntities,
                                                                            0};
             package.memberMetadata.emplace_back(entityMetadata);
@@ -125,14 +125,14 @@ namespace NovelRT::Persistence
 
             size_t sizeOfComponentType = dataPair.second.GetSizeOfDataTypeInBytes();
 
-            auto entityPtr = reinterpret_cast<Ecs::EntityId*>(package.data.data() + oldLength);
+            auto entityPtr = reinterpret_cast<Ecs::EntityHandle*>(package.data.data() + oldLength);
             auto componentPtr =
                 package.data.data() + oldLength + (entityMetadata.length * entityMetadata.sizeOfTypeInBytes);
 
             for (auto&& [entity, dataView] : dataPair.second)
             {
-                const size_t sizeOfEntityId = sizeof(Ecs::EntityId);
-                NovelRT::Utilities::Memory::Copy(entityPtr, sizeOfEntityId, &entity, sizeOfEntityId);
+                const size_t sizeOfEntityHandle = sizeof(Ecs::EntityHandle);
+                NovelRT::Utilities::Memory::Copy(entityPtr, sizeOfEntityHandle, &entity, sizeOfEntityHandle);
 
                 size_t componentJumpValue = sizeOfComponentType;
                 if (componentMetadata.sizeOfSerialisedDataInBytes == 0)
@@ -164,7 +164,7 @@ namespace NovelRT::Persistence
 
         struct PointerSpan
         {
-            const Ecs::EntityId* entities = nullptr;
+            const Ecs::EntityHandle* entities = nullptr;
             const uint8_t* components = nullptr;
             size_t entityCount = 0;
             size_t sizeOfComponentInBytes = 0;
@@ -199,7 +199,7 @@ namespace NovelRT::Persistence
 
             if (bufferPartName == "entities")
             {
-                span.entities = reinterpret_cast<const Ecs::EntityId*>(&data.data[metadata.location]);
+                span.entities = reinterpret_cast<const Ecs::EntityHandle*>(&data.data[metadata.location]);
                 span.entityCount = metadata.length;
             }
             else if (bufferPartName == "components")

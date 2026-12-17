@@ -42,7 +42,8 @@ extern "C"
                 reinterpret_cast<ComponentCache*>(componentCache)
                     ->RegisterComponentTypeUnsafe(
                         sizeOfDataType, deleteInstructionState,
-                        [=](auto lhs, auto rhs, auto size) {
+                        [=](auto lhs, auto rhs, auto size)
+                        {
                             updateFnPtr(reinterpret_cast<NrtSparseSetMemoryContainer_ByteIteratorViewHandle>(&lhs),
                                         reinterpret_cast<NrtSparseSetMemoryContainer_ByteIteratorViewHandle>(&rhs),
                                         size, context);
@@ -82,10 +83,10 @@ extern "C"
     }
 
     void Nrt_ComponentCache_PrepAllBuffersForNextFrame(NrtComponentCacheHandle componentCache,
-                                                       NrtEntityIdVectorHandle entitiesToDelete)
+                                                       NrtEntityHandleVectorHandle entitiesToDelete)
     {
         reinterpret_cast<ComponentCache*>(componentCache)
-            ->PrepAllBuffersForNextFrame(*reinterpret_cast<std::vector<EntityId>*>(entitiesToDelete));
+            ->PrepAllBuffersForNextFrame(*reinterpret_cast<std::vector<EntityHandle>*>(entitiesToDelete));
     }
 
     NrtResult Nrt_ComponentCache_Destroy(NrtComponentCacheHandle componentCache)

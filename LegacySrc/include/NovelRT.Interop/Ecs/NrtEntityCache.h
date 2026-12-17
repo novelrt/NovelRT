@@ -13,9 +13,9 @@ extern "C"
 
     NrtEntityCacheHandle Nrt_EntityCache_Create(size_t poolSize);
 
-    NrtEntityIdVectorHandle Nrt_EntityCache_GetEntitiesToRemoveThisFrame(NrtEntityCacheHandle entityCache);
+    NrtEntityHandleVectorHandle Nrt_EntityCache_GetEntitiesToRemoveThisFrame(NrtEntityCacheHandle entityCache);
 
-    void Nrt_EntityCache_RemoveEntity(NrtEntityCacheHandle entityCache, size_t poolId, NrtEntityId entityToRemove);
+    void Nrt_EntityCache_RemoveEntity(NrtEntityCacheHandle entityCache, size_t poolId, NrtEntityHandle entityToRemove);
 
     void Nrt_EntityCache_ProcessEntityDeletionRequestsFromThreads(NrtEntityCacheHandle entityCache);
 

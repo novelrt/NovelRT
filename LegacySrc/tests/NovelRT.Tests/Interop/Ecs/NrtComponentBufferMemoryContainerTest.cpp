@@ -34,9 +34,9 @@ TEST(InteropComponentBufferMemoryContainerTest, PushComponentUpdateInstructionAd
 
     ASSERT_EQ(Nrt_ComponentBufferMemoryContainer_PushComponentUpdateInstruction(container, 0, 0, &updateState),
               NRT_SUCCESS);
-    std::vector<EntityId> dummyVec{};
+    std::vector<EntityHandle> dummyVec{};
     Nrt_ComponentBufferMemoryContainer_PrepContainerForFrame(container,
-                                                             reinterpret_cast<NrtEntityIdVectorHandle>(&dummyVec));
+                                                             reinterpret_cast<NrtEntityHandleVectorHandle>(&dummyVec));
     ASSERT_EQ(Nrt_ComponentBufferMemoryContainer_GetImmutableDataLength(container), 1);
     ASSERT_EQ(Nrt_ComponentBufferMemoryContainer_HasComponent(container, 0), NRT_TRUE);
     auto componentView = Nrt_ComponentBufferMemoryContainer_GetComponentUnsafe(container, 0);
@@ -53,11 +53,10 @@ TEST(InteropComponentBufferMemoryContainerTest, PushComponentUpdateInstructionUp
     int32_t deleteState = -1;
     int32_t updateState = 10;
     auto container = Nrt_ComponentBufferMemoryContainer_Create(
-        1, &deleteState, sizeof(int32_t),
-        [](auto lhs, auto rhs, auto, auto) {
-            *reinterpret_cast<int32_t*>(lhs) += *reinterpret_cast<const int32_t*>(rhs);
-        },
-        [](auto lhs, auto rhs, auto) {
+        1, &deleteState, sizeof(int32_t), [](auto lhs, auto rhs, auto, auto)
+        { *reinterpret_cast<int32_t*>(lhs) += *reinterpret_cast<const int32_t*>(rhs); },
+        [](auto lhs, auto rhs, auto)
+        {
             return static_cast<NrtBool>(*reinterpret_cast<const int32_t*>(lhs) ==
                                         *reinterpret_cast<const int32_t*>(rhs));
         },
@@ -65,15 +64,15 @@ TEST(InteropComponentBufferMemoryContainerTest, PushComponentUpdateInstructionUp
 
     ASSERT_EQ(Nrt_ComponentBufferMemoryContainer_PushComponentUpdateInstruction(container, 0, 0, &updateState),
               NRT_SUCCESS);
-    std::vector<EntityId> dummyVec{};
+    std::vector<EntityHandle> dummyVec{};
     Nrt_ComponentBufferMemoryContainer_PrepContainerForFrame(container,
-                                                             reinterpret_cast<NrtEntityIdVectorHandle>(&dummyVec));
+                                                             reinterpret_cast<NrtEntityHandleVectorHandle>(&dummyVec));
     ASSERT_EQ(Nrt_ComponentBufferMemoryContainer_GetImmutableDataLength(container), 1);
 
     ASSERT_EQ(Nrt_ComponentBufferMemoryContainer_PushComponentUpdateInstruction(container, 0, 0, &updateState),
               NRT_SUCCESS);
     Nrt_ComponentBufferMemoryContainer_PrepContainerForFrame(container,
-                                                             reinterpret_cast<NrtEntityIdVectorHandle>(&dummyVec));
+                                                             reinterpret_cast<NrtEntityHandleVectorHandle>(&dummyVec));
 
     ASSERT_EQ(Nrt_ComponentBufferMemoryContainer_HasComponent(container, 0), NRT_TRUE);
     auto componentView = Nrt_ComponentBufferMemoryContainer_GetComponentUnsafe(container, 0);
@@ -91,7 +90,8 @@ TEST(InteropComponentBufferMemoryContainerTest, PushComponentUpdateInstructionRe
     int32_t updateState = 10;
     auto container = Nrt_ComponentBufferMemoryContainer_Create(
         1, &deleteState, sizeof(int32_t), [](auto, auto, auto, auto) {},
-        [](auto lhs, auto rhs, auto) {
+        [](auto lhs, auto rhs, auto)
+        {
             return static_cast<NrtBool>(*reinterpret_cast<const int32_t*>(lhs) ==
                                         *reinterpret_cast<const int32_t*>(rhs));
         },
@@ -99,15 +99,15 @@ TEST(InteropComponentBufferMemoryContainerTest, PushComponentUpdateInstructionRe
 
     ASSERT_EQ(Nrt_ComponentBufferMemoryContainer_PushComponentUpdateInstruction(container, 0, 0, &updateState),
               NRT_SUCCESS);
-    std::vector<EntityId> dummyVec{};
+    std::vector<EntityHandle> dummyVec{};
     Nrt_ComponentBufferMemoryContainer_PrepContainerForFrame(container,
-                                                             reinterpret_cast<NrtEntityIdVectorHandle>(&dummyVec));
+                                                             reinterpret_cast<NrtEntityHandleVectorHandle>(&dummyVec));
     ASSERT_EQ(Nrt_ComponentBufferMemoryContainer_GetImmutableDataLength(container), 1);
 
     ASSERT_EQ(Nrt_ComponentBufferMemoryContainer_PushComponentUpdateInstruction(container, 0, 0, &deleteState),
               NRT_SUCCESS);
     Nrt_ComponentBufferMemoryContainer_PrepContainerForFrame(container,
-                                                             reinterpret_cast<NrtEntityIdVectorHandle>(&dummyVec));
+                                                             reinterpret_cast<NrtEntityHandleVectorHandle>(&dummyVec));
 
     EXPECT_EQ(Nrt_ComponentBufferMemoryContainer_GetImmutableDataLength(container), 0);
     EXPECT_EQ(Nrt_ComponentBufferMemoryContainer_HasComponent(container, 0), NRT_FALSE);
@@ -130,9 +130,9 @@ TEST(InteropComponentBufferMemoryContainerTest, IterationWorksCorrectly)
     ASSERT_EQ(Nrt_ComponentBufferMemoryContainer_PushComponentUpdateInstruction(container, 0, 2, &updateState),
               NRT_SUCCESS);
 
-    std::vector<EntityId> dummyVec{};
+    std::vector<EntityHandle> dummyVec{};
     Nrt_ComponentBufferMemoryContainer_PrepContainerForFrame(container,
-                                                             reinterpret_cast<NrtEntityIdVectorHandle>(&dummyVec));
+                                                             reinterpret_cast<NrtEntityHandleVectorHandle>(&dummyVec));
 
     NrtSparseSetMemoryContainer_ConstIteratorHandle beginIt = nullptr;
     NrtSparseSetMemoryContainer_ConstIteratorHandle endIt = Nrt_ComponentBufferMemoryContainer_end(container);
@@ -163,11 +163,10 @@ TEST(InteropComponentBufferMemoryContainerTest, ConcurrentAccessWorksCorrectly)
     int32_t deleteState = -1;
     int32_t updateState = 10;
     auto container = Nrt_ComponentBufferMemoryContainer_Create(
-        2, &deleteState, sizeof(int32_t),
-        [](auto lhs, auto rhs, auto, auto) {
-            *reinterpret_cast<int32_t*>(lhs) += *reinterpret_cast<const int32_t*>(rhs);
-        },
-        [](auto lhs, auto rhs, auto) {
+        2, &deleteState, sizeof(int32_t), [](auto lhs, auto rhs, auto, auto)
+        { *reinterpret_cast<int32_t*>(lhs) += *reinterpret_cast<const int32_t*>(rhs); },
+        [](auto lhs, auto rhs, auto)
+        {
             return static_cast<NrtBool>(*reinterpret_cast<const int32_t*>(lhs) ==
                                         *reinterpret_cast<const int32_t*>(rhs));
         },
@@ -178,29 +177,33 @@ TEST(InteropComponentBufferMemoryContainerTest, ConcurrentAccessWorksCorrectly)
         Nrt_ComponentBufferMemoryContainer_PushComponentUpdateInstruction(container, 0, i, &updateState);
     }
 
-    std::vector<EntityId> dummyVec{};
+    std::vector<EntityHandle> dummyVec{};
     Nrt_ComponentBufferMemoryContainer_PrepContainerForFrame(container,
-                                                             reinterpret_cast<NrtEntityIdVectorHandle>(&dummyVec));
+                                                             reinterpret_cast<NrtEntityHandleVectorHandle>(&dummyVec));
 
-    std::thread threadOne([&]() {
-        for (size_t i = 0; i < 2000; ++i)
+    std::thread threadOne(
+        [&]()
         {
-            Nrt_ComponentBufferMemoryContainer_PushComponentUpdateInstruction(container, 0, i, &updateState);
-        }
-    });
+            for (size_t i = 0; i < 2000; ++i)
+            {
+                Nrt_ComponentBufferMemoryContainer_PushComponentUpdateInstruction(container, 0, i, &updateState);
+            }
+        });
 
-    std::thread threadTwo([&]() {
-        for (size_t i = 0; i < 2000; ++i)
+    std::thread threadTwo(
+        [&]()
         {
-            Nrt_ComponentBufferMemoryContainer_PushComponentUpdateInstruction(container, 1, i, &updateState);
-        }
-    });
+            for (size_t i = 0; i < 2000; ++i)
+            {
+                Nrt_ComponentBufferMemoryContainer_PushComponentUpdateInstruction(container, 1, i, &updateState);
+            }
+        });
 
     threadOne.join();
     threadTwo.join();
 
     Nrt_ComponentBufferMemoryContainer_PrepContainerForFrame(container,
-                                                             reinterpret_cast<NrtEntityIdVectorHandle>(&dummyVec));
+                                                             reinterpret_cast<NrtEntityHandleVectorHandle>(&dummyVec));
 
     NrtSparseSetMemoryContainer_ConstIteratorHandle beginIt = nullptr;
     NrtSparseSetMemoryContainer_ConstIteratorHandle endIt = Nrt_ComponentBufferMemoryContainer_end(container);

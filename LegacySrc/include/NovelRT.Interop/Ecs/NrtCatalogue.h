@@ -22,9 +22,9 @@ extern "C"
     NrtUnsafeComponentViewHandle Nrt_Catalogue_GetComponentViewByIdUnsafe(NrtCatalogueHandle catalogue,
                                                                           NrtComponentTypeId componentId);
 
-    NrtEntityId Nrt_Catalogue_CreateEntity(NrtCatalogueHandle catalogue);
+    NrtEntityHandle Nrt_Catalogue_CreateEntity(NrtCatalogueHandle catalogue);
 
-    NrtResult Nrt_Catalogue_DeleteEntity(NrtCatalogueHandle catalogue, NrtEntityId entity);
+    NrtResult Nrt_Catalogue_DeleteEntity(NrtCatalogueHandle catalogue, NrtEntityHandle entity);
 
     NrtResult Nrt_Catalogue_Destroy(NrtCatalogueHandle catalogue);
 

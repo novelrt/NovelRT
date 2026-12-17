@@ -15,7 +15,7 @@ extern "C"
     typedef struct NrtComponentBufferMemoryContainer_ImmutableDataView*
         NrtComponentBufferMemoryContainer_ImmutableDataViewHandle;
     typedef struct NrtComponentCache* NrtComponentCacheHandle;
-    typedef struct NrtEntityIdVector* NrtEntityIdVectorHandle;
+    typedef struct NrtEntityHandleVector* NrtEntityHandleVectorHandle;
     typedef struct NrtEntityCache* NrtEntityCacheHandle;
     typedef struct NrtSparseSetMemoryContainer* NrtSparseSetMemoryContainerHandle;
     typedef struct NrtSparseSetMemoryContainer_ByteIteratorView* NrtSparseSetMemoryContainer_ByteIteratorViewHandle;
@@ -31,7 +31,7 @@ extern "C"
 
     typedef void (*NrtSystemUpdateFnPtr)(NrtTimestamp, NrtCatalogueHandle, void*);
 
-    typedef NrtAtom NrtEntityId;
+    typedef NrtAtom NrtEntityHandle;
     typedef NrtAtom NrtComponentTypeId;
 
 #ifdef __cplusplus

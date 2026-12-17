@@ -28,7 +28,7 @@ namespace NovelRT::Ecs
     private:
         std::unordered_map<ComponentTypeId, std::shared_ptr<ComponentBufferMemoryContainer>> _componentMap;
         size_t _poolSize;
-        NovelRT::Utilities::Event<const std::vector<EntityId>&> _bufferPrepEvent;
+        NovelRT::Utilities::Event<const std::vector<EntityHandle>&> _bufferPrepEvent;
 
         std::shared_ptr<ComponentBufferMemoryContainer> CreateContainer(
             size_t sizeOfDataType,
@@ -154,7 +154,7 @@ namespace NovelRT::Ecs
          *
          * @param entitiesToDelete All entities that were explicitly pushed for deletion in the last update cycle.
          */
-        void PrepAllBuffersForNextFrame(const std::vector<EntityId>& entitiesToDelete) noexcept;
+        void PrepAllBuffersForNextFrame(const std::vector<EntityHandle>& entitiesToDelete) noexcept;
 
         /**
          * @brief Gets all the currently registered ComponentBufferMemoryContainer instances.

@@ -5,6 +5,7 @@
 
 #include <NovelRT/Ecs/IEcsSystem.hpp>
 
+#include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/ResourceManagement/ResourceLoader.hpp>
 #include <NovelRT/Scripting/DecisionTreeStatus.hpp>
 
@@ -22,7 +23,7 @@ namespace NovelRT::Ecs::Scripting::Graphics
             uuids::uuid activePose;
             NovelRT::Maths::GeoVector2F position{0, 0};
             NovelRT::Maths::GeoVector2F scale{1, 1};
-            NovelRT::Ecs::EntityId sprite;
+            NovelRT::Ecs::EntityHandle sprite;
         };
 
         struct TreeInfo
@@ -32,7 +33,7 @@ namespace NovelRT::Ecs::Scripting::Graphics
 
         std::shared_ptr<NovelRT::ResourceManagement::ResourceLoader> _resourceLoader;
 
-        std::unordered_map<EntityId, TreeInfo> _activeTrees;
+        std::unordered_map<EntityHandle, TreeInfo> _activeTrees;
 
         void CleanupInactiveTrees(Catalogue& catalogue);
         void IdentifyNewTrees(Catalogue& catalogue);
