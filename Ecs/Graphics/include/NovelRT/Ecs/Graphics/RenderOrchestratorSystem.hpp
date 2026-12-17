@@ -22,8 +22,6 @@
 #include <NovelRT/Graphics/GraphicsSemaphore.hpp>
 #include <NovelRT/Graphics/GraphicsSurfaceContext.hpp>
 
-#include <vulkan/vulkan.h>
-
 #include <algorithm>
 #include <deque>
 #include <map>
@@ -153,7 +151,6 @@ namespace NovelRT::Ecs::Graphics
             auto image = _graphicsDevice->BeginFrame();
             auto surface = _surfaceContext->GetSurface();
             auto context = _graphicsDevice->CreateGraphicsContext();
-            std::vector<VkImageView> imageViewData{image->GetVulkanImageView()};
             auto cmdList = context->CreateCmdList();
             context->BeginFrame();
             cmdList->Begin();
@@ -198,9 +195,8 @@ namespace NovelRT::Ecs::Graphics
                 // 6. Prepare the render pass
                 auto pass = _renderPassManager.GetRenderPass(passId);
                 auto target = frameResources.RenderTargets.emplace_back(
-                    std::make_shared<NovelRT::Graphics::GraphicsRenderTarget<TGraphicsBackend>>(
-                        _graphicsDevice, imageViewData, pass, static_cast<uint32_t>(surface->GetWidth()),
-                        static_cast<uint32_t>(surface->GetHeight())));
+                    _graphicsDevice->CreateRenderTarget(image, pass, static_cast<uint32_t>(surface->GetWidth()),
+                                                        static_cast<uint32_t>(surface->GetHeight())));
 
                 cmdList->CmdBeginRenderPass(pass, target, std::vector<NovelRT::Graphics::ClearValue>{colourDataStruct});
 

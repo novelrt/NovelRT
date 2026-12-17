@@ -13,7 +13,6 @@
 #include <NovelRT/Utilities/Span.hpp>
 
 #include <memory>
-#include <stdexcept>
 
 namespace NovelRT::Graphics
 {
@@ -43,6 +42,10 @@ namespace NovelRT::Graphics
     class GraphicsSwapchain;
     template<typename TBackend>
     class GraphicsSwapchainImage;
+    template<typename TBackend>
+    class GraphicsRenderTarget;
+    template<typename TBackend>
+    class GraphicsTexture;
 
     template<typename TBackend>
     class GraphicsDevice : public std::enable_shared_from_this<GraphicsDevice<TBackend>>
@@ -81,6 +84,18 @@ namespace NovelRT::Graphics
 
         [[nodiscard]] std::shared_ptr<GraphicsContext<TBackend>> CreateGraphicsContext();
         [[nodiscard]] std::shared_ptr<GraphicsContext<TBackend>> CreateTransferContext();
+
+        [[nodiscard]] std::shared_ptr<GraphicsRenderTarget<TBackend>> CreateRenderTarget(
+            std::shared_ptr<GraphicsSwapchainImage<TBackend>> swapchainImage,
+            std::shared_ptr<GraphicsRenderPass<TBackend>> renderPass,
+            uint32_t width,
+            uint32_t height);
+
+        [[nodiscard]] std::shared_ptr<GraphicsRenderTarget<TBackend>> CreateRenderTarget(
+            std::shared_ptr<GraphicsTexture<TBackend>> texture,
+            std::shared_ptr<GraphicsRenderPass<TBackend>> renderPass,
+            uint32_t width,
+            uint32_t height);
 
         [[nodiscard]] std::shared_ptr<GraphicsSwapchainImage<TBackend>> BeginFrame();
         void EndFrame();
