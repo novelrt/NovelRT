@@ -66,17 +66,18 @@ TEST_F(ComponentCacheTest, RegisterComponentTypeWithoutMergeOperatorSupportsAssi
     cache.RegisterComponentType<Component>(Component{-1}, "THROW_AWAY");
     auto buffer = cache.GetComponentBuffer<Component>();
 
-    EXPECT_THROW(buffer.PushComponentUpdateInstruction(0, EntityHandle(0, 0), Component{10}), Exceptions::InvalidOperationException);
+    EXPECT_THROW(buffer.PushComponentUpdateInstruction(0, EntityHandle(0, 0), Component{10}),
+                 Exceptions::InvalidOperationException);
 
     Component state{10};
 
-    buffer.GetUnderlyingContainer()->PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &state);
+    buffer.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), state);
     cache.PrepAllBuffersForNextFrame({});
 
     EXPECT_EQ(buffer.GetComponent(EntityHandle(0, 0)), state);
 
     state = Component{3};
-    buffer.GetUnderlyingContainer()->PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &state);
+    buffer.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), state);
     cache.PrepAllBuffersForNextFrame({});
 
     EXPECT_EQ(buffer.GetComponent(EntityHandle(0, 0)), state);
@@ -95,7 +96,8 @@ TEST_F(ComponentCacheTest, RegisterComponentTypeUnsafeSupportsAssignmentOnly)
     auto buffer = cache.GetComponentBufferById(id);
     int32_t state = 10;
 
-    EXPECT_THROW(buffer->PushComponentUpdateInstruction(0, EntityHandle(0, 0), &state), Exceptions::InvalidOperationException);
+    EXPECT_THROW(buffer->PushComponentUpdateInstruction(0, EntityHandle(0, 0), &state),
+                 Exceptions::InvalidOperationException);
 
     buffer->PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &state);
     cache.PrepAllBuffersForNextFrame({});

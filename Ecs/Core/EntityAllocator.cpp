@@ -2,7 +2,6 @@
 // for more information.
 
 #include <limits>
-#include <mutex>
 #include <stdexcept>
 #include <utility>
 
@@ -25,7 +24,7 @@ namespace NovelRT::Ecs
     }
 
     EntityAllocator::EntityAllocator()
-        : _generationStates{}, _freedEntities{}, _accessMutex(std::make_unique<tbb::mutex>())
+        : _generationStates{}, _freedEntities{}, _accessMutex(std::make_unique<tbb::rw_mutex>())
     {
     }
 
@@ -44,7 +43,7 @@ namespace NovelRT::Ecs
 
     EntityHandle EntityAllocator::Allocate()
     {
-        std::scoped_lock lock(*_accessMutex);
+        tbb::rw_mutex::scoped_lock lock(*_accessMutex);
 
         static auto& factory = AtomFactoryDatabase::GetFactory("EntityHandle");
 
@@ -67,7 +66,7 @@ namespace NovelRT::Ecs
             throw std::overflow_error("Entity ID space exhausted");
         }
 
-        uint32_t newEntity = static_cast<uint32_t>(rawId);
+        auto newEntity = static_cast<uint32_t>(rawId);
         uint32_t generation = 0;
 
         _generationStates.emplace(newEntity,
@@ -78,7 +77,7 @@ namespace NovelRT::Ecs
 
     void EntityAllocator::Free(const EntityHandle& handle)
     {
-        std::scoped_lock lock(*_accessMutex);
+        tbb::rw_mutex::scoped_lock lock(*_accessMutex);
 
         auto* generation = GetGenerationIfTracked(static_cast<uint32_t>(handle.Id));
 
@@ -94,7 +93,7 @@ namespace NovelRT::Ecs
 
     EntityHandle EntityAllocator::CreateHandleForAllocated(uint32_t entity) const
     {
-        std::scoped_lock lock(*_accessMutex);
+        tbb::rw_mutex::scoped_lock lock(*_accessMutex, false);
 
         const auto* generation = GetGenerationIfTracked(entity);
 
@@ -108,7 +107,7 @@ namespace NovelRT::Ecs
 
     bool EntityAllocator::IsValid(const EntityHandle& handle) const noexcept
     {
-        std::scoped_lock lock(*_accessMutex);
+        tbb::rw_mutex::scoped_lock lock(*_accessMutex, false);
 
         const auto* generation = GetGenerationIfTracked(static_cast<uint32_t>(handle.Id));
 

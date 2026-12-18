@@ -177,7 +177,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] SparseSetInsertResult TryInsert(TKey key, TValue value) noexcept
         {
-            return _innerContainer.TryInsert(key, &value);
+            return _innerContainer.TryInsert(static_cast<size_t>(key), &value);
         }
 
         /**
@@ -189,7 +189,7 @@ namespace NovelRT::Ecs
          */
         void Remove(TKey key)
         {
-            _innerContainer.Remove(key);
+            _innerContainer.Remove(static_cast<size_t>(key));
         }
 
         /**
@@ -202,7 +202,7 @@ namespace NovelRT::Ecs
          */
         bool TryRemove(TKey key) noexcept
         {
-            return _innerContainer.TryRemove(key);
+            return _innerContainer.TryRemove(static_cast<size_t>(key));
         }
 
         /**
@@ -242,7 +242,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] TKey CopyKeyBasedOnDenseIndex(size_t denseIndex) const
         {
-            return _innerContainer.CopyKeyBasedOnDenseIndex(denseIndex);
+            return static_cast<TKey>(_innerContainer.CopyKeyBasedOnDenseIndex(denseIndex));
         }
 
         /**
@@ -258,7 +258,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] TKey CopyKeyBasedOnDenseIndexUnsafe(size_t denseIndex) const noexcept
         {
-            return _innerContainer.CopyKeyBasedOnDenseIndexUnsafe(denseIndex);
+            return static_cast<TKey>(_innerContainer.CopyKeyBasedOnDenseIndexUnsafe(denseIndex));
         }
 
         /**

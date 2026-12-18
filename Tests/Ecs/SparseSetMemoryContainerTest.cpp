@@ -1,6 +1,7 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Ecs/SparseSetMemoryContainer.hpp>
 #include <NovelRT/Exceptions/DuplicateKeyException.hpp>
 #include <NovelRT/Exceptions/InvalidOperationException.hpp>
@@ -10,6 +11,71 @@
 
 using namespace NovelRT;
 using namespace NovelRT::Ecs;
+
+TEST(SparseSetMemoryContainerTest, InsertAndRetrieveAdjacentEntityHandlesWorksCorrectly)
+{
+    SparseSetMemoryContainer container(sizeof(int32_t));
+    constexpr EntityHandle first{42, 7};
+    constexpr EntityHandle next{43, 7};
+    constexpr EntityHandle maximum{0xFFFFFFFFULL, 0xFFFFFFFFULL};
+    constexpr size_t firstKey = static_cast<size_t>(first);
+    constexpr size_t nextKey = static_cast<size_t>(next);
+    constexpr size_t maximumKey = static_cast<size_t>(maximum);
+    const int32_t firstValue = 10;
+    const int32_t nextValue = 20;
+    const int32_t maximumValue = 30;
+
+    EXPECT_EQ(firstKey, (size_t{7} << 32) | size_t{42});
+    EXPECT_EQ(nextKey, firstKey + 1);
+    EXPECT_EQ(EntityHandle(firstKey), first);
+    EXPECT_EQ(EntityHandle(maximumKey), maximum);
+
+    container.Insert(firstKey, &firstValue);
+    container.Insert(nextKey, &nextValue);
+    container.Insert(maximumKey, &maximumValue);
+
+    ASSERT_EQ(container.Length(), 3);
+    ASSERT_TRUE(container.ContainsKey(firstKey));
+    ASSERT_TRUE(container.ContainsKey(nextKey));
+    ASSERT_TRUE(container.ContainsKey(maximumKey));
+    EXPECT_EQ(*static_cast<const int32_t*>(container[firstKey].GetDataHandle()), firstValue);
+    EXPECT_EQ(*static_cast<const int32_t*>(container[nextKey].GetDataHandle()), nextValue);
+    EXPECT_EQ(*static_cast<const int32_t*>(container[maximumKey].GetDataHandle()), maximumValue);
+}
+
+TEST(SparseSetMemoryContainerTest, EntityHandlesWithDifferentGenerationsAreStoredAndRemovedSeparately)
+{
+    SparseSetMemoryContainer container(sizeof(int32_t));
+    const EntityHandle handles[] = {{42, 3}, {42, 4}};
+    const int32_t values[] = {10, 20};
+    const size_t firstKey = static_cast<size_t>(handles[0]);
+    const size_t secondKey = static_cast<size_t>(handles[1]);
+
+    ASSERT_EQ(container.TryInsert(firstKey, &values[0]), SparseSetInsertResult::Inserted);
+    ASSERT_EQ(container.TryInsert(secondKey, &values[1]), SparseSetInsertResult::Inserted);
+    EXPECT_EQ(container.TryInsert(firstKey, &values[1]), SparseSetInsertResult::AlreadyExists);
+    ASSERT_EQ(container.Length(), 2);
+    EXPECT_EQ(EntityHandle(container.CopyKeyBasedOnDenseIndex(0)), handles[0]);
+    EXPECT_EQ(EntityHandle(container.CopyKeyBasedOnDenseIndexUnsafe(1)), handles[1]);
+
+    size_t index = 0;
+    for (auto [key, value] : container)
+    {
+        ASSERT_LT(index, size_t{2});
+        EXPECT_EQ(EntityHandle(key), handles[index]);
+        EXPECT_EQ(*static_cast<const int32_t*>(value.GetDataHandle()), values[index]);
+        ++index;
+    }
+    EXPECT_EQ(index, 2);
+
+    container.Remove(firstKey);
+    EXPECT_FALSE(container.ContainsKey(firstKey));
+    ASSERT_TRUE(container.ContainsKey(secondKey));
+    EXPECT_EQ(*static_cast<const int32_t*>(container[secondKey].GetDataHandle()), values[1]);
+    EXPECT_TRUE(container.TryRemove(secondKey));
+    EXPECT_FALSE(container.TryRemove(secondKey));
+    EXPECT_EQ(container.Length(), 0);
+}
 
 TEST(SparseSetMemoryContainerTest, InsertCopiesBytesProperly)
 {

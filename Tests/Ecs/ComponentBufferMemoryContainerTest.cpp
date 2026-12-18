@@ -5,6 +5,7 @@
 #include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Exceptions/InvalidOperationException.hpp>
 #include <gtest/gtest.h>
+#include <thread>
 
 using namespace NovelRT;
 using namespace NovelRT::Ecs;
@@ -115,11 +116,221 @@ TEST(ComponentBufferMemoryContainerTest, PushComponentUpdateInstructionRemovesEn
 
     container.PushComponentUpdateInstruction(0, EntityHandle(0, 0), &updateState);
     container.PrepContainerForFrame(std::vector<EntityHandle>{});
-    container.PushComponentUpdateInstruction(0, EntityHandle(0, 0), container.GetDeleteInstructionState().GetDataHandle());
+    container.PushComponentUpdateInstruction(0, EntityHandle(0, 0),
+                                             container.GetDeleteInstructionState().GetDataHandle());
     container.PrepContainerForFrame(std::vector<EntityHandle>{});
 
     EXPECT_EQ(container.GetImmutableDataLength(), 0);
     EXPECT_FALSE(container.HasComponent(EntityHandle(0, 0)));
+}
+
+TEST(ComponentBufferMemoryContainerTest, RemovalWinsOverUpdatesInTheSamePool)
+{
+    auto container = CreateIntContainer(true, false);
+    const EntityHandle existing{42, 3};
+    const EntityHandle newEntity{43, 3};
+    const int32_t initial = 10;
+    const int32_t update = 5;
+    const int32_t deleteState = -1;
+
+    container.PushComponentUpdateInstruction(0, existing, &initial);
+    container.PrepContainerForFrame({});
+
+    container.PushComponentUpdateInstruction(0, existing, &update);
+    container.PushComponentUpdateInstruction(0, existing, &deleteState);
+    container.PushComponentUpdateInstruction(0, newEntity, &deleteState);
+    container.PushComponentUpdateInstruction(0, newEntity, &update);
+    container.PrepContainerForFrame({});
+
+    EXPECT_FALSE(container.HasComponent(existing));
+    EXPECT_FALSE(container.HasComponent(newEntity));
+}
+
+TEST(ComponentBufferMemoryContainerTest, RemovalWinsOverAssignmentsInTheSamePool)
+{
+    auto container = CreateIntContainer(false, true);
+    const EntityHandle existing{42, 3};
+    const EntityHandle newEntity{43, 3};
+    const int32_t initial = 10;
+    const int32_t assignment = 5;
+    const int32_t deleteState = -1;
+
+    container.PushComponentAssignmentInstruction(0, existing, &initial);
+    container.PrepContainerForFrame({});
+
+    container.PushComponentAssignmentInstruction(0, existing, &assignment);
+    container.PushComponentAssignmentInstruction(0, existing, &deleteState);
+    container.PushComponentAssignmentInstruction(0, newEntity, &deleteState);
+    container.PushComponentAssignmentInstruction(0, newEntity, &assignment);
+    container.PrepContainerForFrame({});
+
+    EXPECT_FALSE(container.HasComponent(existing));
+    EXPECT_FALSE(container.HasComponent(newEntity));
+}
+
+TEST(ComponentBufferMemoryContainerTest, RemovalWinsOverMixedInstructionsInTheSamePool)
+{
+    auto container = CreateIntContainer(true, true);
+    const EntityHandle first{42, 3};
+    const EntityHandle second{43, 3};
+    const EntityHandle third{44, 3};
+    const EntityHandle fourth{45, 3};
+    const int32_t update = 5;
+    const int32_t deleteState = -1;
+
+    container.PushComponentUpdateInstruction(0, first, &update);
+    container.PushComponentAssignmentInstruction(0, first, &deleteState);
+    container.PushComponentAssignmentInstruction(0, second, &update);
+    container.PushComponentUpdateInstruction(0, second, &deleteState);
+    container.PushComponentAssignmentInstruction(0, third, &deleteState);
+    container.PushComponentUpdateInstruction(0, third, &update);
+    container.PushComponentUpdateInstruction(0, fourth, &deleteState);
+    container.PushComponentAssignmentInstruction(0, fourth, &update);
+    container.PrepContainerForFrame({});
+
+    EXPECT_FALSE(container.HasComponent(first));
+    EXPECT_FALSE(container.HasComponent(second));
+    EXPECT_FALSE(container.HasComponent(third));
+    EXPECT_FALSE(container.HasComponent(fourth));
+}
+
+TEST(ComponentBufferMemoryContainerTest, RemovalWinsOverUpdatesAndAssignmentsFromOtherPools)
+{
+    auto container = CreateIntContainer(true, true, 2);
+    const EntityHandle first{42, 3};
+    const EntityHandle second{43, 3};
+    const EntityHandle third{44, 3};
+    const EntityHandle fourth{45, 3};
+    const int32_t update = 5;
+    const int32_t deleteState = -1;
+
+    // Pool 0 removes while pool 1 updates.
+    container.PushComponentAssignmentInstruction(0, first, &deleteState);
+    container.PushComponentUpdateInstruction(1, first, &update);
+    container.PushComponentUpdateInstruction(0, second, &deleteState);
+    container.PushComponentAssignmentInstruction(1, second, &update);
+
+    // Pool 1 removes while pool 0 updates.
+    container.PushComponentAssignmentInstruction(0, third, &update);
+    container.PushComponentUpdateInstruction(1, third, &deleteState);
+    container.PushComponentUpdateInstruction(0, fourth, &update);
+    container.PushComponentAssignmentInstruction(1, fourth, &deleteState);
+    container.PrepContainerForFrame({});
+
+    EXPECT_FALSE(container.HasComponent(first));
+    EXPECT_FALSE(container.HasComponent(second));
+    EXPECT_FALSE(container.HasComponent(third));
+    EXPECT_FALSE(container.HasComponent(fourth));
+}
+
+TEST(ComponentBufferMemoryContainerTest, RemovalDoesNotAffectAnotherEntityGeneration)
+{
+    auto container = CreateIntContainer(true, true);
+    const EntityHandle entity{42, 3};
+    const EntityHandle otherGeneration{42, 4};
+    const int32_t initial = 10;
+    const int32_t deleteState = -1;
+
+    container.PushComponentUpdateInstruction(0, entity, &initial);
+    container.PushComponentUpdateInstruction(0, otherGeneration, &initial);
+    container.PrepContainerForFrame({});
+    container.PushComponentUpdateInstruction(0, entity, &deleteState);
+    container.PrepContainerForFrame({});
+
+    EXPECT_FALSE(container.HasComponent(entity));
+    ASSERT_TRUE(container.HasComponent(otherGeneration));
+    EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(otherGeneration).GetDataHandle()), initial);
+}
+
+TEST(ComponentBufferMemoryContainerTest, ComponentCanBeAddedAfterRemovalIsProcessed)
+{
+    auto container = CreateIntContainer(true, true);
+    const EntityHandle entity{42, 3};
+    const int32_t initial = 10;
+    const int32_t replacement = 5;
+    const int32_t deleteState = -1;
+
+    container.PushComponentUpdateInstruction(0, entity, &initial);
+    container.PrepContainerForFrame({});
+    container.PushComponentUpdateInstruction(0, entity, &deleteState);
+    container.PushComponentAssignmentInstruction(0, entity, &replacement);
+    container.PrepContainerForFrame({});
+    EXPECT_FALSE(container.HasComponent(entity));
+
+    container.PushComponentAssignmentInstruction(0, entity, &replacement);
+    container.PrepContainerForFrame({});
+    ASSERT_TRUE(container.HasComponent(entity));
+    EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(entity).GetDataHandle()), replacement);
+}
+
+TEST(ComponentBufferMemoryContainerTest, CoalescedDeleteStateWinsOverUpdatesFromOtherPools)
+{
+    for (bool startsWithAssignment : {false, true})
+    {
+        auto container = CreateIntContainer(true, true, 2);
+        const EntityHandle entity{42, 3};
+        const int32_t initial = 10;
+        const int32_t firstUpdate = 5;
+        const int32_t secondUpdate = -6;
+        const int32_t otherPoolUpdate = 3;
+
+        container.PushComponentUpdateInstruction(0, entity, &initial);
+        container.PrepContainerForFrame({});
+        if (startsWithAssignment)
+        {
+            container.PushComponentAssignmentInstruction(0, entity, &firstUpdate);
+        }
+        else
+        {
+            container.PushComponentUpdateInstruction(0, entity, &firstUpdate);
+        }
+        container.PushComponentUpdateInstruction(0, entity, &secondUpdate);
+        container.PushComponentUpdateInstruction(1, entity, &otherPoolUpdate);
+        container.PrepContainerForFrame({});
+
+        EXPECT_FALSE(container.HasComponent(entity));
+    }
+}
+
+TEST(ComponentBufferMemoryContainerTest, ConcurrentRemovalsWinOverUpdatesFromOtherPools)
+{
+    auto container = CreateIntContainer(true, true, 2);
+    constexpr size_t entityCount = 64;
+    const int32_t initial = 10;
+    const int32_t update = 5;
+    const int32_t deleteState = -1;
+
+    for (size_t i = 0; i < entityCount; i++)
+    {
+        container.PushComponentUpdateInstruction(0, EntityHandle(i, 0), &initial);
+    }
+
+    container.PrepContainerForFrame({});
+
+    std::thread first(
+        [&]()
+        {
+            for (size_t i = 0; i < entityCount; i++)
+            {
+                const int32_t& instruction = i < entityCount / 2 ? deleteState : update;
+                container.PushComponentUpdateInstruction(0, EntityHandle(i, 0), &instruction);
+            }
+        });
+    std::thread second(
+        [&]()
+        {
+            for (size_t i = 0; i < entityCount; i++)
+            {
+                const int32_t& instruction = i < entityCount / 2 ? update : deleteState;
+                container.PushComponentUpdateInstruction(1, EntityHandle(i, 0), &instruction);
+            }
+        });
+
+    first.join();
+    second.join();
+    container.PrepContainerForFrame({});
+
+    EXPECT_EQ(container.GetImmutableDataLength(), 0);
 }
 
 TEST(ComponentBufferMemoryContainerTest, ForRangeSupportWorksCorrectly)
@@ -155,7 +366,7 @@ TEST(ComponentBufferMemoryContainerTest, ConcurrentAccessWorksCorrectly)
 
     int32_t updateState = 10;
 
-    for (size_t i = 0; i < 2000; ++i)
+    for (size_t i = 0; i < 2000; i++)
     {
         container.PushComponentUpdateInstruction(0, EntityHandle(i, 0), &updateState);
     }
@@ -165,7 +376,7 @@ TEST(ComponentBufferMemoryContainerTest, ConcurrentAccessWorksCorrectly)
     std::thread threadOne(
         [&]()
         {
-            for (size_t i = 0; i < 2000; ++i)
+            for (size_t i = 0; i < 2000; i++)
             {
                 container.PushComponentUpdateInstruction(0, EntityHandle(i, 0), &updateState);
             }
@@ -174,7 +385,7 @@ TEST(ComponentBufferMemoryContainerTest, ConcurrentAccessWorksCorrectly)
     std::thread threadTwo(
         [&]()
         {
-            for (size_t i = 0; i < 2000; ++i)
+            for (size_t i = 0; i < 2000; i++)
             {
                 container.PushComponentUpdateInstruction(1, EntityHandle(i, 0), &updateState);
             }
@@ -202,8 +413,10 @@ TEST(ComponentBufferMemoryContainerTest, UnsupportedInstructionsThrowWithoutAddi
     auto mergeOnly = CreateIntContainer(true, false);
     int32_t state = 10;
 
-    EXPECT_THROW(assignmentOnly.PushComponentUpdateInstruction(0, EntityHandle(0, 0), &state), Exceptions::InvalidOperationException);
-    EXPECT_THROW(mergeOnly.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &state), Exceptions::InvalidOperationException);
+    EXPECT_THROW(assignmentOnly.PushComponentUpdateInstruction(0, EntityHandle(0, 0), &state),
+                 Exceptions::InvalidOperationException);
+    EXPECT_THROW(mergeOnly.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &state),
+                 Exceptions::InvalidOperationException);
 
     assignmentOnly.PrepContainerForFrame({});
     mergeOnly.PrepContainerForFrame({});
@@ -268,7 +481,8 @@ TEST(ComponentBufferMemoryContainerTest, AssignmentCanRemoveComponentUsingDelete
 
     ASSERT_TRUE(container.HasComponent(EntityHandle(0, 0)));
 
-    container.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), container.GetDeleteInstructionState().GetDataHandle());
+    container.PushComponentAssignmentInstruction(0, EntityHandle(0, 0),
+                                                 container.GetDeleteInstructionState().GetDataHandle());
     container.PrepContainerForFrame({});
 
     EXPECT_FALSE(container.HasComponent(EntityHandle(0, 0)));
