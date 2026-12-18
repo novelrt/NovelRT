@@ -66,7 +66,7 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::UpdateCha
         auto characterIt = info.knownCharacters.find(speaker);
         if (characterIt == info.knownCharacters.end())
         {
-            CharacterInfo characterInfo{.knownPoses = {}, .runningAnimations = {}, .activePose = {}, .sprite = catalogue.CreateEntity().Id};
+            CharacterInfo characterInfo{.knownPoses = {}, .runningAnimations = {}, .activePose = {}, .sprite = catalogue.CreateEntity()};
             characterIt = info.knownCharacters.emplace_hint(characterIt, speaker, characterInfo);
         }
 
