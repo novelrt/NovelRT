@@ -120,7 +120,7 @@ static float GetDuration(lua_State* L, int arg)
     lua_pushliteral(L, "duration");
     if (lua_rawget(L, arg) == LUA_TNUMBER)
     {
-        result = lua_tonumber(L, -1);
+        result = float(lua_tonumber(L, -1));
     }
 
     if (result == std::nullopt)
