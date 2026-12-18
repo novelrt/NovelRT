@@ -23,6 +23,7 @@ namespace NovelRT::Ecs
         SparseSetMemoryContainer _rootSet;
         std::vector<SparseSetMemoryContainer> _updateSets;
         std::vector<std::vector<std::uint8_t>> _assignmentFlags;
+        std::vector<std::vector<size_t>> _removalQueues;
         std::vector<std::byte> _deleteInstructionState;
         size_t _sizeOfDataTypeInBytes;
         std::optional<std::function<void(void*, const void*, size_t)>> _componentUpdateLogic;
@@ -94,6 +95,10 @@ namespace NovelRT::Ecs
         {
             return _sizeOfDataTypeInBytes;
         }
+
+        [[nodiscard]] bool HasUpdateLogic() const noexcept;
+
+        [[nodiscard]] bool HasAssignmentLogic() const noexcept;
 
         [[nodiscard]] SparseSetMemoryContainer::ConstIterator begin() const noexcept;
 

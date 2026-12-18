@@ -21,10 +21,23 @@ namespace NovelRT::Ecs
         _memoryContainer->PushComponentUpdateInstruction(_poolId, entity, instructionState);
     }
 
+    void UnsafeComponentView::PushComponentAssignmentInstruction(EntityHandle entity, const void* instructionState)
+    {
+        _memoryContainer->PushComponentAssignmentInstruction(_poolId, entity, instructionState);
+    }
+
     void UnsafeComponentView::RemoveComponent(EntityHandle entity)
     {
-        _memoryContainer->PushComponentUpdateInstruction(_poolId, entity,
-                                                         _memoryContainer->GetDeleteInstructionState().GetDataHandle());
+        if (_memoryContainer->HasUpdateLogic())
+        {
+            _memoryContainer->PushComponentUpdateInstruction(
+                _poolId, entity, _memoryContainer->GetDeleteInstructionState().GetDataHandle());
+        }
+        else
+        {
+            _memoryContainer->PushComponentAssignmentInstruction(
+                _poolId, entity, _memoryContainer->GetDeleteInstructionState().GetDataHandle());
+        }
     }
 
     ComponentBufferMemoryContainer::ImmutableDataView UnsafeComponentView::GetComponent(EntityHandle entity) const

@@ -9,6 +9,9 @@
 #include <NovelRT/Ecs/EntityAllocator.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
 #include <NovelRT/Ecs/SystemScheduler.hpp>
+#include <NovelRT/Ecs/UnsafeComponentView.hpp>
+#include <NovelRT/Exceptions/InvalidOperationException.hpp>
+#include <array>
 #include <atomic>
 #include <gtest/gtest.h>
 #include <utility>
@@ -58,6 +61,29 @@ TEST_F(ComponentViewTest, CanPushComponentUpdateInstructionCorrectly)
     testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
 
     EXPECT_EQ(testView->GetComponent(testEntityHandle), 20);
+}
+
+TEST_F(ComponentViewTest, CanPushComponentAssignmentInstructionCorrectly)
+{
+    testView->PushComponentAssignmentInstruction(testEntityHandle, 10);
+    EXPECT_FALSE(testView->HasComponent(testEntityHandle));
+    testBuffer.PrepComponentBufferForFrame({});
+    EXPECT_EQ(testView->GetComponent(testEntityHandle), 10);
+
+    testView->PushComponentUpdateInstruction(testEntityHandle, 5);
+    testView->PushComponentAssignmentInstruction(testEntityHandle, 20);
+    EXPECT_EQ(testView->GetComponent(testEntityHandle), 10);
+    testBuffer.PrepComponentBufferForFrame({});
+    EXPECT_EQ(testView->GetComponent(testEntityHandle), 20);
+
+    testView->PushComponentAssignmentInstruction(testEntityHandle, 30);
+    testView->PushComponentUpdateInstruction(testEntityHandle, 5);
+    testBuffer.PrepComponentBufferForFrame({});
+    EXPECT_EQ(testView->GetComponent(testEntityHandle), 35);
+
+    testView->PushComponentAssignmentInstruction(testEntityHandle, testView->GetDeleteInstructionState());
+    testBuffer.PrepComponentBufferForFrame({});
+    EXPECT_FALSE(testView->HasComponent(testEntityHandle));
 }
 
 TEST_F(ComponentViewTest, AddComponentAddsNewComponentCorrectly)
@@ -161,6 +187,7 @@ TEST_F(ComponentViewTest, StaleHandlesCannotReadOrModifyAReplacementEntity)
     testView->PushComponentUpdateInstruction(replacement, 5);
 
     EXPECT_THROW(testView->PushComponentUpdateInstruction(stale, 100), Exceptions::KeyNotFoundException);
+    EXPECT_THROW(testView->PushComponentAssignmentInstruction(stale, 100), Exceptions::KeyNotFoundException);
     EXPECT_THROW(testView->AddComponent(stale, 100), Exceptions::KeyNotFoundException);
     EXPECT_THROW(testView->RemoveComponent(stale), Exceptions::KeyNotFoundException);
 
@@ -196,6 +223,7 @@ TEST_F(ComponentViewTest, FreedHandlesAreRejectedBeforeTheirIdsAreReused)
     EXPECT_FALSE(testView->TryRemoveComponent(entity));
 
     EXPECT_THROW(testView->PushComponentUpdateInstruction(entity, 5), Exceptions::KeyNotFoundException);
+    EXPECT_THROW(testView->PushComponentAssignmentInstruction(entity, 5), Exceptions::KeyNotFoundException);
 
     EXPECT_THROW(static_cast<void>(testView->GetComponent(entity)), Exceptions::KeyNotFoundException);
 }
@@ -217,6 +245,7 @@ TEST_F(ComponentViewTest, HandlesFromAnotherAllocatorAreRejected)
     EXPECT_THROW(testView->AddComponent(entity, 5), Exceptions::KeyNotFoundException);
 
     EXPECT_THROW(testView->PushComponentUpdateInstruction(entity, 5), Exceptions::KeyNotFoundException);
+    EXPECT_THROW(testView->PushComponentAssignmentInstruction(entity, 5), Exceptions::KeyNotFoundException);
 
     EXPECT_THROW(testView->RemoveComponent(entity), Exceptions::KeyNotFoundException);
 
@@ -289,4 +318,93 @@ TEST(ComponentViewCatalogueTest, BothViewFactoriesUseTheCatalogueAllocator)
     EXPECT_FALSE(singleView.HasComponent(entity));
     EXPECT_FALSE(intView.HasComponent(entity));
     EXPECT_FALSE(longView.HasComponent(entity));
+}
+
+TEST(ComponentViewCatalogueTest, AssignmentOnlyComponentCanBeAssignedThroughTypedView)
+{
+    // This seemed to be the fastest way for me to test this. I know it's weird. - Matt J.
+    using Component = std::array<int32_t, 1>;
+    SystemScheduler scheduler(1);
+    Catalogue catalogue(0, scheduler);
+
+    auto& cache = scheduler.GetComponentCache();
+    cache.RegisterComponentType<Component>(Component{-1}, "ASSIGNMENT_ONLY_VIEW");
+    const auto entity = catalogue.CreateEntity();
+    auto view = catalogue.GetComponentView<Component>();
+
+    EXPECT_THROW(view.PushComponentUpdateInstruction(entity, Component{5}), Exceptions::InvalidOperationException);
+    view.PushComponentAssignmentInstruction(entity, Component{10});
+    cache.PrepAllBuffersForNextFrame({});
+    EXPECT_EQ(view.GetComponent(entity), (Component{10}));
+
+    view.PushComponentAssignmentInstruction(entity, Component{20});
+    cache.PrepAllBuffersForNextFrame({});
+    EXPECT_EQ(view.GetComponent(entity), (Component{20}));
+
+    view.PushComponentAssignmentInstruction(entity, view.GetDeleteInstructionState());
+    cache.PrepAllBuffersForNextFrame({});
+    EXPECT_FALSE(view.HasComponent(entity));
+}
+
+TEST_F(ComponentViewTest, RemovalWinsOverUpdatesAcrossPoolsUntilNextFrame)
+{
+    EntityAllocator allocator{};
+    const EntityHandle entity = allocator.Allocate();
+    auto buffer = ComponentBuffer<int32_t>(2, -1, "THROW_AWAY");
+    ComponentView<int32_t> first(0, buffer, allocator);
+    ComponentView<int32_t> second(1, buffer, allocator);
+
+    first.AddComponent(entity, 10);
+    buffer.PrepComponentBufferForFrame({});
+
+    first.RemoveComponent(entity);
+    second.PushComponentAssignmentInstruction(entity, 20);
+    first.AddComponent(entity, 30);
+    buffer.PrepComponentBufferForFrame({});
+    EXPECT_FALSE(first.HasComponent(entity));
+
+    second.AddComponent(entity, 40);
+    buffer.PrepComponentBufferForFrame({});
+    EXPECT_EQ(first.GetComponent(entity), 40);
+}
+
+TEST(UnsafeComponentViewTest, AssignmentInstructionReplacesStateOnNextFrame)
+{
+    auto buffer = ComponentBuffer<int32_t>(1, -1, "THROW_AWAY");
+    UnsafeComponentView view(0, buffer.GetUnderlyingContainer());
+    const EntityHandle entity{42, 3};
+    const int32_t first = 10;
+    const int32_t second = 20;
+
+    view.PushComponentAssignmentInstruction(entity, &first);
+    EXPECT_EQ(view.GetImmutableDataLength(), 0);
+    buffer.PrepComponentBufferForFrame({});
+    EXPECT_EQ(*static_cast<const int32_t*>(view.GetComponent(entity).GetDataHandle()), first);
+
+    view.PushComponentAssignmentInstruction(entity, &second);
+    EXPECT_EQ(*static_cast<const int32_t*>(view.GetComponent(entity).GetDataHandle()), first);
+    buffer.PrepComponentBufferForFrame({});
+    EXPECT_EQ(*static_cast<const int32_t*>(view.GetComponent(entity).GetDataHandle()), second);
+}
+
+TEST(UnsafeComponentViewTest, AssignmentOnlyRemovalWinsUntilNextFrame)
+{
+    // This seemed to be the fastest way for me to test this. I know it's weird. - Matt J.
+    using Component = std::array<int32_t, 1>;
+    auto buffer = ComponentBuffer<Component>(1, Component{-1}, "THROW_AWAY");
+    UnsafeComponentView view(0, buffer.GetUnderlyingContainer());
+    const EntityHandle entity{42, 3};
+    const Component first{10};
+    const Component second{20};
+
+    view.PushComponentAssignmentInstruction(entity, &first);
+    buffer.PrepComponentBufferForFrame({});
+    view.RemoveComponent(entity);
+    view.PushComponentAssignmentInstruction(entity, &second);
+    buffer.PrepComponentBufferForFrame({});
+    EXPECT_FALSE(buffer.HasComponent(entity));
+
+    view.PushComponentAssignmentInstruction(entity, &second);
+    buffer.PrepComponentBufferForFrame({});
+    EXPECT_EQ(buffer.GetComponent(entity), second);
 }
