@@ -114,7 +114,7 @@ TEST(SparseSetTest, CanUseStruct)
         Maths::GeoVector3F fieldFour = Maths::GeoVector3F::One();
     };
 
-    SparseSet<EntityId, MyAwesomeStruct> testSet{};
+    SparseSet<Atom, MyAwesomeStruct> testSet{};
 
     testSet.Insert(0, MyAwesomeStruct{});
 

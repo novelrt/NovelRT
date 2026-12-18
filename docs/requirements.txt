@@ -1,0 +1,4 @@
+sphinx>=8,<10
+breathe>=4.35,<5
+myst-parser>=4,<6
+sphinx-rtd-theme>=3,<4

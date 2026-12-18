@@ -99,6 +99,6 @@ namespace NovelRT::Graphics
 
     void VulkanGraphicsResourceMemoryRegion<GraphicsResource>::UnmapBytesAndWrite()
     {
-        GetOwningResource()->UnmapBytesAndWrite();
+        GetOwningResource()->UnmapBytesAndWrite(GetOffset(), GetSize());
     }
 }

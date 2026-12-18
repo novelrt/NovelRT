@@ -2,8 +2,8 @@
 // for more information.
 
 #include <NovelRT/Ecs/ComponentBufferMemoryContainer.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Exceptions/InvalidOperationException.hpp>
-#include <atomic>
 #include <gtest/gtest.h>
 
 using namespace NovelRT;
@@ -28,11 +28,14 @@ namespace
             { *static_cast<int32_t*>(target) = *static_cast<const int32_t*>(update); };
         }
 
-        return ComponentBufferMemoryContainer(
-            poolSize, reinterpret_cast<const std::byte*>(&deleteState), sizeof(int32_t),
-            [](const void* lhs, const void* rhs)
-            { return *static_cast<const int32_t*>(lhs) == *static_cast<const int32_t*>(rhs); }, mergeLogic,
-            assignmentLogic, "THROW_AWAY");
+        return {poolSize,
+                reinterpret_cast<const std::byte*>(&deleteState),
+                sizeof(int32_t),
+                [](const void* lhs, const void* rhs)
+                { return *static_cast<const int32_t*>(lhs) == *static_cast<const int32_t*>(rhs); },
+                mergeLogic,
+                assignmentLogic,
+                "THROW_AWAY"};
     }
 }
 
@@ -43,7 +46,7 @@ TEST(ComponentBufferMemoryContainerTest, PrepComponentBuffersForFrameDoesNotThro
     EXPECT_NO_THROW(ComponentBufferMemoryContainer(
                         1, reinterpret_cast<std::byte*>(&deleteState), sizeof(int32_t), [](const void*, const void*)
                         { return false; }, [](auto, auto, auto) {}, std::nullopt, "THROW_AWAY")
-                        .PrepContainerForFrame(std::vector<EntityId>{}));
+                        .PrepContainerForFrame(std::vector<EntityHandle>{}));
 }
 
 TEST(ComponentBufferMemoryContainerTest, GetDeleteInstructionStateReturnsCorrectState)
@@ -67,13 +70,13 @@ TEST(ComponentBufferMemoryContainerTest, PushComponentUpdateInstructionAddsNewEn
 
     int32_t updateState = 10;
 
-    container.PushComponentUpdateInstruction(0, 0, &updateState);
-    container.PrepContainerForFrame(std::vector<EntityId>{});
+    container.PushComponentUpdateInstruction(0, EntityHandle(0, 0), &updateState);
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
 
     ASSERT_EQ(container.GetImmutableDataLength(), 1);
-    ASSERT_TRUE(container.HasComponent(0));
+    ASSERT_TRUE(container.HasComponent(EntityHandle(0, 0)));
 
-    EXPECT_EQ(*reinterpret_cast<const int32_t*>(container.GetComponent(0).GetDataHandle()), 10);
+    EXPECT_EQ(*reinterpret_cast<const int32_t*>(container.GetComponent(EntityHandle(0, 0)).GetDataHandle()), 10);
 }
 
 TEST(ComponentBufferMemoryContainerTest, PushComponentUpdateInstructionUpdatesExistingEntryCorrectly)
@@ -89,14 +92,14 @@ TEST(ComponentBufferMemoryContainerTest, PushComponentUpdateInstructionUpdatesEx
 
     int32_t updateState = 10;
 
-    container.PushComponentUpdateInstruction(0, 0, &updateState);
-    container.PrepContainerForFrame(std::vector<EntityId>{});
-    container.PushComponentUpdateInstruction(0, 0, &updateState);
-    container.PrepContainerForFrame(std::vector<EntityId>{});
+    container.PushComponentUpdateInstruction(0, EntityHandle(0, 0), &updateState);
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
+    container.PushComponentUpdateInstruction(0, EntityHandle(0, 0), &updateState);
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
 
     ASSERT_EQ(container.GetImmutableDataLength(), 1);
-    ASSERT_TRUE(container.HasComponent(0));
-    EXPECT_EQ(*reinterpret_cast<const int32_t*>(container.GetComponent(0).GetDataHandle()), 20);
+    ASSERT_TRUE(container.HasComponent(EntityHandle(0, 0)));
+    EXPECT_EQ(*reinterpret_cast<const int32_t*>(container.GetComponent(EntityHandle(0, 0)).GetDataHandle()), 20);
 }
 
 TEST(ComponentBufferMemoryContainerTest, PushComponentUpdateInstructionRemovesEntryCorrectly)
@@ -110,13 +113,13 @@ TEST(ComponentBufferMemoryContainerTest, PushComponentUpdateInstructionRemovesEn
 
     int32_t updateState = 10;
 
-    container.PushComponentUpdateInstruction(0, 0, &updateState);
-    container.PrepContainerForFrame(std::vector<EntityId>{});
-    container.PushComponentUpdateInstruction(0, 0, container.GetDeleteInstructionState().GetDataHandle());
-    container.PrepContainerForFrame(std::vector<EntityId>{});
+    container.PushComponentUpdateInstruction(0, EntityHandle(0, 0), &updateState);
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
+    container.PushComponentUpdateInstruction(0, EntityHandle(0, 0), container.GetDeleteInstructionState().GetDataHandle());
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
 
     EXPECT_EQ(container.GetImmutableDataLength(), 0);
-    EXPECT_FALSE(container.HasComponent(0));
+    EXPECT_FALSE(container.HasComponent(EntityHandle(0, 0)));
 }
 
 TEST(ComponentBufferMemoryContainerTest, ForRangeSupportWorksCorrectly)
@@ -128,10 +131,10 @@ TEST(ComponentBufferMemoryContainerTest, ForRangeSupportWorksCorrectly)
         [](auto, auto, auto) {}, std::nullopt, "THROW_AWAY");
     int32_t updateState = 10;
 
-    container.PushComponentUpdateInstruction(0, 0, &updateState);
-    container.PushComponentUpdateInstruction(0, 1, &updateState);
-    container.PushComponentUpdateInstruction(0, 2, &updateState);
-    container.PrepContainerForFrame(std::vector<EntityId>{});
+    container.PushComponentUpdateInstruction(0, EntityHandle(0, 0), &updateState);
+    container.PushComponentUpdateInstruction(0, EntityHandle(1, 0), &updateState);
+    container.PushComponentUpdateInstruction(0, EntityHandle(2, 0), &updateState);
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
 
     for (auto [entity, intComponent] : container)
     {
@@ -154,17 +157,17 @@ TEST(ComponentBufferMemoryContainerTest, ConcurrentAccessWorksCorrectly)
 
     for (size_t i = 0; i < 2000; ++i)
     {
-        container.PushComponentUpdateInstruction(0, i, &updateState);
+        container.PushComponentUpdateInstruction(0, EntityHandle(i, 0), &updateState);
     }
 
-    container.PrepContainerForFrame(std::vector<EntityId>{});
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
 
     std::thread threadOne(
         [&]()
         {
             for (size_t i = 0; i < 2000; ++i)
             {
-                container.PushComponentUpdateInstruction(0, i, &updateState);
+                container.PushComponentUpdateInstruction(0, EntityHandle(i, 0), &updateState);
             }
         });
 
@@ -173,14 +176,14 @@ TEST(ComponentBufferMemoryContainerTest, ConcurrentAccessWorksCorrectly)
         {
             for (size_t i = 0; i < 2000; ++i)
             {
-                container.PushComponentUpdateInstruction(1, i, &updateState);
+                container.PushComponentUpdateInstruction(1, EntityHandle(i, 0), &updateState);
             }
         });
 
     threadOne.join();
     threadTwo.join();
 
-    container.PrepContainerForFrame(std::vector<EntityId>{});
+    container.PrepContainerForFrame(std::vector<EntityHandle>{});
 
     for (auto [entity, intComponent] : container)
     {
@@ -199,14 +202,14 @@ TEST(ComponentBufferMemoryContainerTest, UnsupportedInstructionsThrowWithoutAddi
     auto mergeOnly = CreateIntContainer(true, false);
     int32_t state = 10;
 
-    EXPECT_THROW(assignmentOnly.PushComponentUpdateInstruction(0, 0, &state), Exceptions::InvalidOperationException);
-    EXPECT_THROW(mergeOnly.PushComponentAssignmentInstruction(0, 0, &state), Exceptions::InvalidOperationException);
+    EXPECT_THROW(assignmentOnly.PushComponentUpdateInstruction(0, EntityHandle(0, 0), &state), Exceptions::InvalidOperationException);
+    EXPECT_THROW(mergeOnly.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &state), Exceptions::InvalidOperationException);
 
     assignmentOnly.PrepContainerForFrame({});
     mergeOnly.PrepContainerForFrame({});
 
-    EXPECT_FALSE(assignmentOnly.HasComponent(0));
-    EXPECT_FALSE(mergeOnly.HasComponent(0));
+    EXPECT_FALSE(assignmentOnly.HasComponent(EntityHandle(0, 0)));
+    EXPECT_FALSE(mergeOnly.HasComponent(EntityHandle(0, 0)));
 }
 
 TEST(ComponentBufferMemoryContainerTest, AssignmentIsDeferredAndReplacesExistingState)
@@ -216,21 +219,21 @@ TEST(ComponentBufferMemoryContainerTest, AssignmentIsDeferredAndReplacesExisting
         SCOPED_TRACE(allowMerge);
         auto container = CreateIntContainer(allowMerge, true);
         int32_t state = 5;
-        container.PushComponentAssignmentInstruction(0, 0, &state);
-        EXPECT_FALSE(container.HasComponent(0));
+        container.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &state);
+        EXPECT_FALSE(container.HasComponent(EntityHandle(0, 0)));
         container.PrepContainerForFrame({});
-        ASSERT_TRUE(container.HasComponent(0));
-        EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(0).GetDataHandle()), 5);
+        ASSERT_TRUE(container.HasComponent(EntityHandle(0, 0)));
+        EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(EntityHandle(0, 0)).GetDataHandle()), 5);
 
         state = 10;
-        container.PushComponentAssignmentInstruction(0, 0, &state);
-        EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(0).GetDataHandle()), 5);
+        container.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &state);
+        EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(EntityHandle(0, 0)).GetDataHandle()), 5);
 
         container.PrepContainerForFrame({});
-        EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(0).GetDataHandle()), 10);
+        EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(EntityHandle(0, 0)).GetDataHandle()), 10);
 
         container.PrepContainerForFrame({});
-        EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(0).GetDataHandle()), 10);
+        EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(EntityHandle(0, 0)).GetDataHandle()), 10);
     }
 }
 
@@ -238,13 +241,13 @@ TEST(ComponentBufferMemoryContainerTest, RepeatedAssignmentsKeepLastState)
 {
     auto container = CreateIntContainer(false, true);
     int32_t state = 10;
-    container.PushComponentAssignmentInstruction(0, 0, &state);
+    container.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &state);
     state = 3;
-    container.PushComponentAssignmentInstruction(0, 0, &state);
+    container.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &state);
     container.PrepContainerForFrame({});
 
     ASSERT_EQ(container.GetImmutableDataLength(), 1);
-    EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(0).GetDataHandle()), 3);
+    EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(EntityHandle(0, 0)).GetDataHandle()), 3);
 }
 
 TEST(ComponentBufferMemoryContainerTest, AssignmentRejectsInvalidPoolId)
@@ -252,7 +255,7 @@ TEST(ComponentBufferMemoryContainerTest, AssignmentRejectsInvalidPoolId)
     auto container = CreateIntContainer(false, true);
     int32_t state = 10;
 
-    EXPECT_THROW(container.PushComponentAssignmentInstruction(1, 0, &state), std::out_of_range);
+    EXPECT_THROW(container.PushComponentAssignmentInstruction(1, EntityHandle(0, 0), &state), std::out_of_range);
 }
 
 TEST(ComponentBufferMemoryContainerTest, AssignmentCanRemoveComponentUsingDeleteState)
@@ -260,15 +263,15 @@ TEST(ComponentBufferMemoryContainerTest, AssignmentCanRemoveComponentUsingDelete
     auto container = CreateIntContainer(false, true);
     int32_t state = 10;
 
-    container.PushComponentAssignmentInstruction(0, 0, &state);
+    container.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &state);
     container.PrepContainerForFrame({});
 
-    ASSERT_TRUE(container.HasComponent(0));
+    ASSERT_TRUE(container.HasComponent(EntityHandle(0, 0)));
 
-    container.PushComponentAssignmentInstruction(0, 0, container.GetDeleteInstructionState().GetDataHandle());
+    container.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), container.GetDeleteInstructionState().GetDataHandle());
     container.PrepContainerForFrame({});
 
-    EXPECT_FALSE(container.HasComponent(0));
+    EXPECT_FALSE(container.HasComponent(EntityHandle(0, 0)));
     EXPECT_EQ(container.GetImmutableDataLength(), 0);
 }
 
@@ -279,17 +282,17 @@ TEST(ComponentBufferMemoryContainerTest, AssignmentThenMergePreservesBothOperati
         SCOPED_TRACE(mergePool);
         auto container = CreateIntContainer(true, true, 2);
         int32_t initial = 5;
-        container.PushComponentUpdateInstruction(0, 0, &initial);
+        container.PushComponentUpdateInstruction(0, EntityHandle(0, 0), &initial);
         container.PrepContainerForFrame({});
 
         int32_t assignment = 10;
         int32_t update = 3;
 
-        container.PushComponentAssignmentInstruction(0, 0, &assignment);
-        container.PushComponentUpdateInstruction(mergePool, 0, &update);
+        container.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &assignment);
+        container.PushComponentUpdateInstruction(mergePool, EntityHandle(0, 0), &update);
         container.PrepContainerForFrame({});
 
-        int32_t result = *static_cast<const int32_t*>(container.GetComponent(0).GetDataHandle());
+        int32_t result = *static_cast<const int32_t*>(container.GetComponent(EntityHandle(0, 0)).GetDataHandle());
 
         if (mergePool == 0)
         {
@@ -313,17 +316,17 @@ TEST(ComponentBufferMemoryContainerTest, MergeThenAssignmentDiscardsEarlierState
         auto container = CreateIntContainer(true, true, 2);
         int32_t initial = 5;
 
-        container.PushComponentUpdateInstruction(0, 0, &initial);
+        container.PushComponentUpdateInstruction(0, EntityHandle(0, 0), &initial);
         container.PrepContainerForFrame({});
 
         int32_t update = 3;
         int32_t assignment = 10;
 
-        container.PushComponentUpdateInstruction(0, 0, &update);
-        container.PushComponentAssignmentInstruction(assignmentPool, 0, &assignment);
+        container.PushComponentUpdateInstruction(0, EntityHandle(0, 0), &update);
+        container.PushComponentAssignmentInstruction(assignmentPool, EntityHandle(0, 0), &assignment);
         container.PrepContainerForFrame({});
 
-        int32_t result = *static_cast<const int32_t*>(container.GetComponent(0).GetDataHandle());
+        int32_t result = *static_cast<const int32_t*>(container.GetComponent(EntityHandle(0, 0)).GetDataHandle());
 
         if (assignmentPool == 0)
         {
@@ -342,25 +345,25 @@ TEST(ComponentBufferMemoryContainerTest, AssignmentFlagsFollowDenseOrderAndReset
     auto container = CreateIntContainer(true, true);
     int32_t initial = 5;
 
-    container.PushComponentUpdateInstruction(0, 7, &initial);
-    container.PushComponentUpdateInstruction(0, 2, &initial);
+    container.PushComponentUpdateInstruction(0, EntityHandle(7, 0), &initial);
+    container.PushComponentUpdateInstruction(0, EntityHandle(2, 0), &initial);
     container.PrepContainerForFrame({});
 
     int32_t update = 3;
     int32_t assignment = 10;
 
-    container.PushComponentUpdateInstruction(0, 7, &update);
-    container.PushComponentUpdateInstruction(0, 2, &update);
-    container.PushComponentAssignmentInstruction(0, 2, &assignment);
+    container.PushComponentUpdateInstruction(0, EntityHandle(7, 0), &update);
+    container.PushComponentUpdateInstruction(0, EntityHandle(2, 0), &update);
+    container.PushComponentAssignmentInstruction(0, EntityHandle(2, 0), &assignment);
     container.PrepContainerForFrame({});
 
-    EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(7).GetDataHandle()), 8);
-    EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(2).GetDataHandle()), 10);
+    EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(EntityHandle(7, 0)).GetDataHandle()), 8);
+    EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(EntityHandle(2, 0)).GetDataHandle()), 10);
 
-    container.PushComponentUpdateInstruction(0, 2, &update);
-    container.PushComponentUpdateInstruction(0, 7, &update);
+    container.PushComponentUpdateInstruction(0, EntityHandle(2, 0), &update);
+    container.PushComponentUpdateInstruction(0, EntityHandle(7, 0), &update);
     container.PrepContainerForFrame({});
 
-    EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(2).GetDataHandle()), 13);
-    EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(7).GetDataHandle()), 11);
+    EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(EntityHandle(2, 0)).GetDataHandle()), 13);
+    EXPECT_EQ(*static_cast<const int32_t*>(container.GetComponent(EntityHandle(7, 0)).GetDataHandle()), 11);
 }

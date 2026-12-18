@@ -13,6 +13,7 @@
 #include <NovelRT/Maths/GeoVector2F.hpp>
 #include <nlohmann/json_fwd.hpp>
 
+#include <NovelRT/Ecs/Components/EntityGraphComponent.hpp>
 #include <NovelRT/Ecs/Components/TransformComponent.hpp>
 
 #include <NovelRT/Ecs/Graphics/Components/Camera.hpp>
@@ -115,7 +116,7 @@ private:
 
     std::shared_ptr<ResourceLoader> _resourceLoader;
     std::vector<SceneData> _sceneData;
-    std::optional<EntityId> _backgroundSprite;
+    std::optional<EntityHandle> _backgroundSprite;
     size_t _index;
     std::shared_ptr<WindowProvider<NovelRT::Windowing::Glfw::GlfwWindowingBackend>> _wndProvider;
 
@@ -153,27 +154,30 @@ public:
     void Update(Timestamp /* now */, Timestamp::duration /* delta */, Catalogue catalogue) final
     {
         auto [spritesView, transformsView, decisionTreeLoadRequestView, activeDecisionTreesView,
-              loadedDecisionTreesView] =
+              loadedDecisionTreesView, entityGraphView] =
             catalogue.GetComponentViews<NovelRT::Ecs::Graphics::Components::Sprite,
                                         NovelRT::Ecs::Components::TransformComponent,
                                         NovelRT::Ecs::Scripting::Components::DecisionTreeLoadRequest,
                                         NovelRT::Ecs::Scripting::Components::ActiveDecisionTree,
-                                        NovelRT::Ecs::Scripting::Components::LoadedDecisionTree>();
+                                        NovelRT::Ecs::Scripting::Components::LoadedDecisionTree,
+                                        NovelRT::Ecs::Components::EntityGraphComponent>();
 
         if (!_backgroundSprite.has_value())
         {
             auto entity = catalogue.CreateEntity();
 
-            transformsView.AddComponent(entity.Id);
+            transformsView.AddComponent(entity);
 
             spritesView.AddComponent(
-                entity.Id, NovelRT::Ecs::Graphics::Components::Sprite{.assetId = _sceneData.at(0).backgroundImage});
+                entity, NovelRT::Ecs::Graphics::Components::Sprite{.assetId = _sceneData.at(0).backgroundImage});
 
             decisionTreeLoadRequestView.AddComponent(
-                entity.Id,
+                entity,
                 NovelRT::Ecs::Scripting::Components::DecisionTreeLoadRequest{.assetId = _sceneData.at(0).scriptPath});
 
-            _backgroundSprite = entity.Id;
+            entityGraphView.AddComponent(entity);
+
+            _backgroundSprite = entity;
         }
 
         if (decisionTreeLoadRequestView.HasComponent(_backgroundSprite.value()) ||
@@ -273,7 +277,13 @@ public:
 
         for (const auto& [entity, tree] : loadedTrees)
         {
-            if (activeTrees.HasComponent(entity))
+            if (activeTrees.HasComponent(entity) || !loadRequests.HasComponent(entity))
+            {
+                continue;
+            }
+
+            const auto& request = loadRequests.GetComponent(entity);
+            if (request.assetId != tree.assetId)
             {
                 continue;
             }

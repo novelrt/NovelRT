@@ -88,8 +88,8 @@ using namespace NovelRT::Input;
 class SpriteSetupSystem : public IEcsSystem
 {
 private:
-    std::optional<EntityId> _spriteEntity;
-    std::optional<EntityId> _cameraViewportEntity;
+    std::optional<EntityHandle> _spriteEntity;
+    std::optional<EntityHandle> _cameraViewportEntity;
     std::shared_ptr<DesktopResourceLoader> _resourceLoader;
 
 public:
@@ -111,7 +111,7 @@ public:
             NovelRT::Ecs::Graphics::Components::Viewport>();
 
         auto spriteEntity = catalogue.CreateEntity();
-        _spriteEntity = spriteEntity.Id;
+        _spriteEntity = spriteEntity;
 
         auto assetId = _resourceLoader->TryGetAssetIdBasedOnFilePath("Images/milk-carton-hi.png").value();
 
@@ -126,12 +126,12 @@ public:
         transformView.AddComponent(spriteEntity, transform);
 
         EntityGraphComponent graphComp{};
-        graphComp.parent = std::numeric_limits<EntityId>::max();
-        graphComp.childrenStartNode = std::numeric_limits<EntityId>::max();
+        graphComp.parent = std::numeric_limits<EntityHandle>::max();
+        graphComp.childrenStartNode = std::numeric_limits<EntityHandle>::max();
         graphView.AddComponent(spriteEntity, graphComp);
 
         auto cameraViewportEntity = catalogue.CreateEntity();
-        _cameraViewportEntity = cameraViewportEntity.Id;
+        _cameraViewportEntity = cameraViewportEntity;
 
         NovelRT::Ecs::Components::TransformComponent viewportTransform{};
         viewportTransform.position = NovelRT::Maths::GeoVector2F(0.0f, 0.0f);
@@ -197,15 +197,15 @@ public:
                                    TransformComponent{GeoVector2F(350.0f, 500.0f), GeoVector2F(612.0f, 200.0f), 0.0f});
         graphView.AddComponent(rootId, EntityGraphComponent{});
 
-        EntityGraphView rootView{catalogue, rootId.Id, EntityGraphComponent{}};
+        EntityGraphView rootView{catalogue, rootId, EntityGraphComponent{}};
 
         // Now the text
         auto textId = catalogue.CreateEntity();
 
         elementView.AddComponent(textId, UIElement{UIComponentType::Text});
         textView.AddComponent(textId, UIText{new std::string(""), RGBAColour(255, 255, 255, 255)});
-        graphView.AddComponent(textId, EntityGraphComponent{true, rootId.Id});
-        rootView.AddInsertChildInstruction(textId.Id);
+        graphView.AddComponent(textId, EntityGraphComponent{true, rootId});
+        rootView.AddInsertChildInstruction(textId);
 
         // Now the button - ordering is important!
         auto buttonId = catalogue.CreateEntity();
@@ -222,8 +222,8 @@ public:
                                           });
         transformView.AddComponent(buttonId,
                                    TransformComponent{GeoVector2F(500.0f, 150.0f), GeoVector2F(80.0f, 30.0f), 0.0f});
-        graphView.AddComponent(buttonId, EntityGraphComponent{true, rootId.Id});
-        rootView.AddInsertChildInstruction(buttonId.Id);
+        graphView.AddComponent(buttonId, EntityGraphComponent{true, rootId});
+        rootView.AddInsertChildInstruction(buttonId);
     }
 };
 
@@ -256,9 +256,9 @@ public:
         std::string backgroundMusicName = (_sndDirectory / "light-rain.wav").string();
         auto bgHandle = _system->RegisterSound(backgroundMusicName);
 
-        auto bgMusicEntityId = catalogue.CreateEntity();
-        emitterView.AddComponent(bgMusicEntityId, AudioEmitterComponent{bgHandle, true, -1, 0.75f});
-        emitterStateView.AddComponent(bgMusicEntityId,
+        auto bgMusicEntityHandle = catalogue.CreateEntity();
+        emitterView.AddComponent(bgMusicEntityHandle, AudioEmitterComponent{bgHandle, true, -1, 0.75f});
+        emitterStateView.AddComponent(bgMusicEntityHandle,
                                       AudioEmitterStateComponent{AudioEmitterState::ToFadeIn, 4.0f, 0.75f});
     }
 };
@@ -266,8 +266,8 @@ public:
 class UIInteractionSystem : public IEcsSystem
 {
 private:
-    std::optional<EntityId> _button;
-    std::optional<EntityId> _text;
+    std::optional<EntityHandle> _button;
+    std::optional<EntityHandle> _text;
     std::string _endingText = "...";
     uint32_t _strIndex = 0;
 

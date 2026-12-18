@@ -5,6 +5,7 @@
 
 #include <NovelRT/Ecs/IEcsSystem.hpp>
 
+#include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/ResourceManagement/ResourceLoader.hpp>
 #include <NovelRT/Scripting/DecisionTreeStatus.hpp>
 
@@ -18,13 +19,13 @@ namespace NovelRT::Ecs::Scripting::UI
     private:
         struct TreeInfo
         {
-            EntityId container;
-            EntityId speaker;
-            EntityId message;
-            EntityId next;
+            EntityHandle container;
+            EntityHandle speaker;
+            EntityHandle message;
+            EntityHandle next;
         };
 
-        std::unordered_map<EntityId, TreeInfo> _activeTrees;
+        std::unordered_map<EntityHandle, TreeInfo> _activeTrees;
 
         void CleanupInactiveTrees(Catalogue& catalogue);
         void IdentifyNewTrees(Catalogue& catalogue);

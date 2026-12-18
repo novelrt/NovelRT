@@ -81,7 +81,7 @@ TEST(SparseSetTest, CanUseStruct)
         Maths::GeoVector3F fieldFour = Maths::GeoVector3F::One();
     };
 
-    SparseSet<EntityId, MyAwesomeStruct> testSet{};
+    SparseSet<EntityHandle, MyAwesomeStruct> testSet{};
     testSet.Insert(0, MyAwesomeStruct{});
     EXPECT_EQ(testSet[0].fieldOne, 1);
     EXPECT_EQ(testSet[0].fieldFour, Maths::GeoVector3F::One());

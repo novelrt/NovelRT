@@ -6,6 +6,7 @@
 #include <deque>
 #include <functional>
 #include <memory>
+#include <utility>
 
 namespace NovelRT::Utilities
 {
@@ -28,17 +29,38 @@ namespace NovelRT::Utilities
         ObjectPoolRef(const ObjectPoolRef&) = delete;
         ObjectPoolRef& operator=(const ObjectPoolRef&) = delete;
 
-        ObjectPoolRef(ObjectPoolRef&&) = default;
-        ObjectPoolRef& operator=(ObjectPoolRef&&) = default;
+        ObjectPoolRef(ObjectPoolRef&&) noexcept = default;
+
+        // NOLINTNEXTLINE - This can throw!
+        ObjectPoolRef& operator=(ObjectPoolRef&& other)
+        {
+            if (&other != this)
+            {
+                if (_object != nullptr)
+                {
+                    _owningPool.get().Return(this);
+                }
+
+                _object = std::move(other._object);
+                _owningPool = other._owningPool;
+            }
+
+            return *this;
+        }
 
         ~ObjectPoolRef() noexcept
         {
+            if (_object == nullptr)
+            {
+                return;
+            }
+
             _owningPool.get().Return(this);
         }
 
         T& operator*() const noexcept
         {
-            return _object.get();
+            return *_object.get();
         }
 
         T* operator->() const noexcept
@@ -60,6 +82,8 @@ namespace NovelRT::Utilities
     template<typename T>
     class ObjectPool
     {
+        friend class ObjectPoolRef<T>;
+
     public:
         using size_type = typename std::deque<std::shared_ptr<T>>::size_type;
         using iterator = typename std::deque<std::shared_ptr<T>>::iterator;
@@ -69,10 +93,27 @@ namespace NovelRT::Utilities
         std::deque<std::shared_ptr<T>> _objects;
         std::function<std::shared_ptr<T>()> _factory;
 
+        void Return(ObjectPoolRef<T>* ref)
+        {
+            if (&ref->GetOwningPool() != this)
+            {
+                return; // how did you get here?
+            }
+
+            _objects.emplace_back(ref->GetObject());
+        }
+
     public:
         ObjectPool(std::function<std::shared_ptr<T>()> factory) noexcept : _factory(factory)
         {
         }
+
+        ~ObjectPool() noexcept = default;
+
+        ObjectPool(ObjectPool&) = delete;
+        ObjectPool(ObjectPool&&) = delete;
+        ObjectPool& operator=(ObjectPool&) = delete;
+        ObjectPool& operator=(ObjectPool&&) = delete;
 
         ObjectPoolRef<T> Get()
         {
@@ -84,16 +125,6 @@ namespace NovelRT::Utilities
             auto ptr = _objects.front();
             _objects.pop_front();
             return ObjectPoolRef<T>(std::move(ptr), *this);
-        }
-
-        void Return(ObjectPoolRef<T>* ref)
-        {
-            if (&ref->GetOwningPool() != this)
-            {
-                return; // how did you get here?
-            }
-
-            _objects.emplace_back(ref->GetObject());
         }
 
         // NOLINTNEXTLINE(readability-identifier-naming) - stdlib compatibility

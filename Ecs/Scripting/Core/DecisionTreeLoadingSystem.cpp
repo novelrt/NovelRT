@@ -16,13 +16,13 @@
 
 struct NovelRT::Ecs::Scripting::DecisionTreeLoadingSystem::LoadRequest
 {
-    NovelRT::Ecs::EntityId entity;
+    NovelRT::Ecs::EntityHandle entity;
     uuids::uuid assetId;
 };
 
 struct NovelRT::Ecs::Scripting::DecisionTreeLoadingSystem::LoadResult
 {
-    NovelRT::Ecs::EntityId entity;
+    NovelRT::Ecs::EntityHandle entity;
     uuids::uuid assetId;
     NovelRT::Scripting::DecisionTree* decisionTree;
 };
@@ -47,7 +47,9 @@ NovelRT::Ecs::Scripting::DecisionTreeLoadingSystem::DecisionTreeLoadingSystem(
 {
 }
 
-void NovelRT::Ecs::Scripting::DecisionTreeLoadingSystem::Update(Timing::Timestamp /* now */, Timing::Timestamp::duration /* delta */, Catalogue catalogue)
+void NovelRT::Ecs::Scripting::DecisionTreeLoadingSystem::Update(Timing::Timestamp /* now */,
+                                                                Timing::Timestamp::duration /* delta */,
+                                                                Catalogue catalogue)
 {
     auto loadRequests = catalogue.GetComponentView<Components::DecisionTreeLoadRequest>();
     if (loadRequests.begin() == loadRequests.end())
@@ -62,17 +64,22 @@ void NovelRT::Ecs::Scripting::DecisionTreeLoadingSystem::Update(Timing::Timestam
         {
             std::scoped_lock lock(mutex);
 
-            std::vector<std::pair<EntityId, NovelRT::ResourceManagement::ScriptMetadata>> sources(requests.size());
+            std::vector<std::pair<EntityHandle, NovelRT::ResourceManagement::ScriptMetadata>> sources(requests.size());
             std::transform(requests.begin(), requests.end(), sources.begin(), [&loader](const auto& request)
                            { return std::make_pair(request.entity, loader->LoadScript(request.assetId)); });
 
             std::vector<LoadResult> results(requests.size());
-            std::transform(sources.begin(), sources.end(), results.begin(), [&manager](const auto& pair)
-                           { return LoadResult{pair.first, pair.second.databaseHandle, manager->LoadDecisionTree(pair.second.scriptCode).release()}; });
+            std::transform(sources.begin(), sources.end(), results.begin(),
+                           [&manager](const auto& pair)
+                           {
+                               return LoadResult{pair.first, pair.second.databaseHandle,
+                                                 manager->LoadDecisionTree(pair.second.scriptCode).release()};
+                           });
 
             return results;
         },
-        [](Timing::Timestamp /* now */, Timing::Timestamp::duration /* delta */, Catalogue catalogue, std::vector<LoadResult> results)
+        [](Timing::Timestamp /* now */, Timing::Timestamp::duration /* delta */, Catalogue catalogue,
+           std::vector<LoadResult> results)
         {
             auto loadedTrees = catalogue.GetComponentView<Components::LoadedDecisionTree>();
             std::for_each(results.begin(), results.end(),

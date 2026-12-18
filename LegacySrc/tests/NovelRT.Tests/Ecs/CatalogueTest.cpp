@@ -29,7 +29,7 @@ protected:
         componentCache.GetComponentBuffer<size_t>().PushComponentUpdateInstruction(0, 0, 100);
         componentCache.GetComponentBuffer<char>().PushComponentUpdateInstruction(0, 0, 'a');
 
-        componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+        componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
         catalogue = new Catalogue(0, componentCache, entityCache);
     }
 
@@ -79,7 +79,7 @@ TEST_F(CatalogueTest, CanRemoveComponentFromEntityBasedOnView)
         buffer.RemoveComponent(entity);
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
     EXPECT_EQ(buffer.GetImmutableDataLength(), 0);
 }
 
@@ -95,7 +95,7 @@ TEST_F(CatalogueTest, CanHandleEntityDeletionBetweenFrames)
 
 TEST_F(CatalogueTest, CanHandleEntityDeletionInSameFrame)
 {
-    EntityId id = catalogue->CreateEntity();
+    EntityHandle id = catalogue->CreateEntity();
     catalogue->DeleteEntity(id);
     entityCache.ProcessEntityDeletionRequestsFromThreads();
     componentCache.PrepAllBuffersForNextFrame(entityCache.GetEntitiesToRemoveThisFrame());

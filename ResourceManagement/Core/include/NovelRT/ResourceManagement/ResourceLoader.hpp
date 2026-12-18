@@ -8,6 +8,8 @@
 #include <memory>
 #include <uuid.h>
 
+#include <tbb/mutex.h>
+
 #include <NovelRT/ResourceManagement/AudioMetadata.hpp>
 #include <NovelRT/ResourceManagement/BinaryPackage.hpp>
 #include <NovelRT/ResourceManagement/FontMetadata.hpp>
@@ -35,6 +37,7 @@ namespace NovelRT::ResourceManagement
     protected:
         std::filesystem::path _resourcesRootDirectory = Utilities::GetExecutableDirPath() / "Resources";
         std::string _assetDatabaseFileName = "AssetDB.txt";
+        std::unique_ptr<tbb::mutex> _diskOperationMutex;
 
         [[nodiscard]] inline std::map<uuids::uuid, std::filesystem::path>& GetGuidsToFilePathsMap() noexcept
         {
@@ -54,6 +57,10 @@ namespace NovelRT::ResourceManagement
         void UnregisterAssetNoFileWrite(uuids::uuid assetId);
 
     public:
+        ResourceLoader() : _diskOperationMutex(std::make_unique<tbb::mutex>())
+        {
+        }
+
         [[nodiscard]] inline std::filesystem::path& ResourcesRootDirectory() noexcept
         {
             return _resourcesRootDirectory;
@@ -62,16 +69,6 @@ namespace NovelRT::ResourceManagement
         [[nodiscard]] inline const std::filesystem::path& ResourcesRootDirectory() const noexcept
         {
             return _resourcesRootDirectory;
-        }
-
-        [[nodiscard]] inline const std::map<uuids::uuid, std::filesystem::path>& GetGuidsToFilePathsMap() const noexcept
-        {
-            return _guidsToFilePathsMap;
-        }
-
-        [[nodiscard]] inline const std::map<std::filesystem::path, uuids::uuid>& GetFilePathsToGuidsMap() const noexcept
-        {
-            return _filePathsToGuidsMap;
         }
 
         [[nodiscard]] virtual bool GetIsAssetDBInitialised() const noexcept = 0;

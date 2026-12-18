@@ -30,7 +30,7 @@ TEST_F(ComponentCacheTest, GetComponentBufferReturnsValidBuffer)
     cache.RegisterComponentType<int32_t>(-1, "THROW_AWAY");
     auto buffer = cache.GetComponentBuffer<int32_t>();
     buffer.PushComponentUpdateInstruction(0, 0, 10);
-    buffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    buffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
 
     for (auto [entity, component] : buffer)
     {
@@ -43,8 +43,8 @@ TEST_F(ComponentCacheTest, PrepAllBuffersForNextFrameUpdatesEntitiesCorrectly)
     cache.RegisterComponentType<int32_t>(-1, "THROW_AWAY");
     auto buffer = cache.GetComponentBuffer<int32_t>();
     buffer.PushComponentUpdateInstruction(0, 0, 10);
-    ASSERT_NO_THROW(cache.PrepAllBuffersForNextFrame(std::vector<EntityId>{}));
+    ASSERT_NO_THROW(cache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{}));
     ASSERT_EQ(buffer.GetComponent(0), 10);
-    ASSERT_NO_THROW(cache.PrepAllBuffersForNextFrame(std::vector<EntityId>{0}));
+    ASSERT_NO_THROW(cache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{0}));
     EXPECT_EQ(buffer.GetImmutableDataLength(), 0);
 }

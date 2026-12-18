@@ -32,7 +32,7 @@ protected:
 TEST_F(ComponentViewTest, CanReadImmutableDataSetCorrectly)
 {
     testBuffer.PushComponentUpdateInstruction(0, 0, 10);
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
 
     for (auto [entity, component] : *testView)
     {
@@ -43,9 +43,9 @@ TEST_F(ComponentViewTest, CanReadImmutableDataSetCorrectly)
 TEST_F(ComponentViewTest, CanPushComponentUpdateInstructionCorrectly)
 {
     testBuffer.PushComponentUpdateInstruction(0, 0, 10);
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
     testView->PushComponentUpdateInstruction(0, 10);
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
 
     EXPECT_EQ(testView->GetComponent(0), 20);
 }
@@ -53,29 +53,29 @@ TEST_F(ComponentViewTest, CanPushComponentUpdateInstructionCorrectly)
 TEST_F(ComponentViewTest, AddComponentAddsNewComponentCorrectly)
 {
     testView->AddComponent(0, 30);
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
     EXPECT_EQ(testView->GetComponent(0), 30);
 }
 
 TEST_F(ComponentViewTest, RemoveComponentRemovesComponentCorrectly)
 {
     testView->RemoveComponent(0);
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
     EXPECT_EQ(testView->GetImmutableDataLength(), 0);
 }
 
 TEST_F(ComponentViewTest, TryAddComponentAddsComponentIfEntityDoesNotHaveExistingComponent)
 {
     ASSERT_TRUE(testView->TryAddComponent(0, 20));
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
     EXPECT_EQ(testView->GetComponent(0), 20);
 }
 
 TEST_F(ComponentViewTest, TryAddComponentDoesNotAddComponentIfEntityDoesHaveExistingComponentBetweenFrames)
 {
     ASSERT_TRUE(testView->TryAddComponent(0, 10));
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
     ASSERT_FALSE(testView->TryAddComponent(0, 20));
-    testBuffer.PrepComponentBufferForFrame(std::vector<EntityId>{});
+    testBuffer.PrepComponentBufferForFrame(std::vector<EntityHandle>{});
     EXPECT_EQ(testView->GetComponent(0), 10);
 }

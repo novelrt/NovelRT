@@ -19,7 +19,7 @@ NovelRT::Ecs::Scripting::DecisionTreeStepSystem::DecisionTreeStepSystem(Decision
 
 void NovelRT::Ecs::Scripting::DecisionTreeStepSystem::Continue(
     Catalogue& catalogue,
-    EntityId entity,
+    EntityHandle entity,
     std::unique_ptr<NovelRT::Scripting::DecisionTreeStatus>&& status)
 {
     auto decisionTrees = catalogue.GetComponentView<Components::ActiveDecisionTree>();

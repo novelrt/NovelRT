@@ -19,7 +19,7 @@ public:
     std::function<void(Timestamp, Catalogue)> sysOne;
     std::function<void(Timestamp, Catalogue)> sysTwo;
     std::function<void(Timestamp, Catalogue)> sysThree;
-    inline static NovelRT::AtomFactory& entityIdFactory = NovelRT::AtomFactoryDatabase::GetFactory("EntityId");
+    inline static NovelRT::AtomFactory& entityIdFactory = NovelRT::AtomFactoryDatabase::GetFactory("EntityHandle");
 
 protected:
     void SetUp() override
@@ -72,18 +72,20 @@ TEST_F(SystemSchedulerTest, IndependentSystemsObtainValidCatalogue)
 {
     bool isEqual = false;
 
-    EntityId entity = entityIdFactory.GetNext();
+    EntityHandle entity = entityIdFactory.GetNext();
     scheduler->GetComponentCache().RegisterComponentType<int32_t>(-1, "THROW_AWAY");
     scheduler->GetComponentCache().GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, entity, 10);
     scheduler->ExecuteIteration(Timestamp(0));
-    scheduler->RegisterSystem([&](Timestamp, Catalogue catalogue) {
-        auto intSystem = catalogue.GetComponentView<int32_t>();
-        for (auto [entity, component] : intSystem)
+    scheduler->RegisterSystem(
+        [&](Timestamp, Catalogue catalogue)
         {
-            isEqual = component == 10;
-            intSystem.PushComponentUpdateInstruction(entity, 10);
-        }
-    });
+            auto intSystem = catalogue.GetComponentView<int32_t>();
+            for (auto [entity, component] : intSystem)
+            {
+                isEqual = component == 10;
+                intSystem.PushComponentUpdateInstruction(entity, 10);
+            }
+        });
 
     scheduler->ExecuteIteration(Timestamp(0));
     ASSERT_TRUE(isEqual);
@@ -100,7 +102,7 @@ TEST_F(SystemSchedulerTest, IndependentSystemsCanHandleRemainderWithThreeThreads
     scheduler = new SystemScheduler(3);
     scheduler->SpinThreads();
 
-    EntityId entity = entityIdFactory.GetNext();
+    EntityHandle entity = entityIdFactory.GetNext();
 
     scheduler->GetComponentCache().RegisterComponentType<int32_t>(-1, "THROW_AWAY");
     scheduler->GetComponentCache().GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, entity, 10);
@@ -109,46 +111,54 @@ TEST_F(SystemSchedulerTest, IndependentSystemsCanHandleRemainderWithThreeThreads
     scheduler->RegisterSystem(sysOne);
     scheduler->RegisterSystem(sysTwo);
     scheduler->RegisterSystem(sysThree);
-    scheduler->RegisterSystem([&](Timestamp, Catalogue catalogue) {
-        auto intSystem = catalogue.GetComponentView<int32_t>();
-        for (auto [entity, component] : intSystem)
+    scheduler->RegisterSystem(
+        [&](Timestamp, Catalogue catalogue)
         {
-            intSystem.PushComponentUpdateInstruction(entity, 9);
-        }
-    });
+            auto intSystem = catalogue.GetComponentView<int32_t>();
+            for (auto [entity, component] : intSystem)
+            {
+                intSystem.PushComponentUpdateInstruction(entity, 9);
+            }
+        });
 
     scheduler->ExecuteIteration(Timestamp(0));
     EXPECT_EQ(scheduler->GetComponentCache().GetComponentBuffer<int32_t>().GetComponent(entity), 19);
 
-    scheduler->RegisterSystem([&](Timestamp, Catalogue catalogue) {
-        auto intSystem = catalogue.GetComponentView<int32_t>();
-        for (auto [entity, component] : intSystem)
+    scheduler->RegisterSystem(
+        [&](Timestamp, Catalogue catalogue)
         {
-            intSystem.PushComponentUpdateInstruction(entity, 8);
-        }
-    });
+            auto intSystem = catalogue.GetComponentView<int32_t>();
+            for (auto [entity, component] : intSystem)
+            {
+                intSystem.PushComponentUpdateInstruction(entity, 8);
+            }
+        });
 
     scheduler->ExecuteIteration(Timestamp(0));
     EXPECT_EQ(scheduler->GetComponentCache().GetComponentBuffer<int32_t>().GetComponent(entity), 36);
 
-    scheduler->RegisterSystem([&](Timestamp, Catalogue catalogue) {
-        auto intSystem = catalogue.GetComponentView<int32_t>();
-        for (auto [entity, component] : intSystem)
+    scheduler->RegisterSystem(
+        [&](Timestamp, Catalogue catalogue)
         {
-            intSystem.PushComponentUpdateInstruction(entity, 7);
-        }
-    });
+            auto intSystem = catalogue.GetComponentView<int32_t>();
+            for (auto [entity, component] : intSystem)
+            {
+                intSystem.PushComponentUpdateInstruction(entity, 7);
+            }
+        });
 
     scheduler->ExecuteIteration(Timestamp(0));
     EXPECT_EQ(scheduler->GetComponentCache().GetComponentBuffer<int32_t>().GetComponent(entity), 60);
 
-    scheduler->RegisterSystem([&](Timestamp, Catalogue catalogue) {
-        auto intSystem = catalogue.GetComponentView<int32_t>();
-        for (auto [entity, component] : intSystem)
+    scheduler->RegisterSystem(
+        [&](Timestamp, Catalogue catalogue)
         {
-            intSystem.PushComponentUpdateInstruction(entity, 6);
-        }
-    });
+            auto intSystem = catalogue.GetComponentView<int32_t>();
+            for (auto [entity, component] : intSystem)
+            {
+                intSystem.PushComponentUpdateInstruction(entity, 6);
+            }
+        });
 
     scheduler->ExecuteIteration(Timestamp(0));
     EXPECT_EQ(scheduler->GetComponentCache().GetComponentBuffer<int32_t>().GetComponent(entity), 90);
@@ -161,7 +171,7 @@ TEST_F(SystemSchedulerTest, IndependentSystemsCanHandleRemainderWithThirtyTwoThr
     scheduler = new SystemScheduler(32);
     scheduler->SpinThreads();
 
-    EntityId entity = entityIdFactory.GetNext();
+    EntityHandle entity = entityIdFactory.GetNext();
 
     scheduler->GetComponentCache().RegisterComponentType<int32_t>(-1, "THROW_AWAY");
     scheduler->GetComponentCache().GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, entity, 10);
@@ -170,46 +180,54 @@ TEST_F(SystemSchedulerTest, IndependentSystemsCanHandleRemainderWithThirtyTwoThr
     scheduler->RegisterSystem(sysOne);
     scheduler->RegisterSystem(sysTwo);
     scheduler->RegisterSystem(sysThree);
-    scheduler->RegisterSystem([&](Timestamp, Catalogue catalogue) {
-        auto intSystem = catalogue.GetComponentView<int32_t>();
-        for (auto [entity, component] : intSystem)
+    scheduler->RegisterSystem(
+        [&](Timestamp, Catalogue catalogue)
         {
-            intSystem.PushComponentUpdateInstruction(entity, 9);
-        }
-    });
+            auto intSystem = catalogue.GetComponentView<int32_t>();
+            for (auto [entity, component] : intSystem)
+            {
+                intSystem.PushComponentUpdateInstruction(entity, 9);
+            }
+        });
 
     scheduler->ExecuteIteration(Timestamp(0));
     EXPECT_EQ(scheduler->GetComponentCache().GetComponentBuffer<int32_t>().GetComponent(entity), 19);
 
-    scheduler->RegisterSystem([&](Timestamp, Catalogue catalogue) {
-        auto intSystem = catalogue.GetComponentView<int32_t>();
-        for (auto [entity, component] : intSystem)
+    scheduler->RegisterSystem(
+        [&](Timestamp, Catalogue catalogue)
         {
-            intSystem.PushComponentUpdateInstruction(entity, 8);
-        }
-    });
+            auto intSystem = catalogue.GetComponentView<int32_t>();
+            for (auto [entity, component] : intSystem)
+            {
+                intSystem.PushComponentUpdateInstruction(entity, 8);
+            }
+        });
 
     scheduler->ExecuteIteration(Timestamp(0));
     EXPECT_EQ(scheduler->GetComponentCache().GetComponentBuffer<int32_t>().GetComponent(entity), 36);
 
-    scheduler->RegisterSystem([&](Timestamp, Catalogue catalogue) {
-        auto intSystem = catalogue.GetComponentView<int32_t>();
-        for (auto [entity, component] : intSystem)
+    scheduler->RegisterSystem(
+        [&](Timestamp, Catalogue catalogue)
         {
-            intSystem.PushComponentUpdateInstruction(entity, 7);
-        }
-    });
+            auto intSystem = catalogue.GetComponentView<int32_t>();
+            for (auto [entity, component] : intSystem)
+            {
+                intSystem.PushComponentUpdateInstruction(entity, 7);
+            }
+        });
 
     scheduler->ExecuteIteration(Timestamp(0));
     EXPECT_EQ(scheduler->GetComponentCache().GetComponentBuffer<int32_t>().GetComponent(entity), 60);
 
-    scheduler->RegisterSystem([&](Timestamp, Catalogue catalogue) {
-        auto intSystem = catalogue.GetComponentView<int32_t>();
-        for (auto [entity, component] : intSystem)
+    scheduler->RegisterSystem(
+        [&](Timestamp, Catalogue catalogue)
         {
-            intSystem.PushComponentUpdateInstruction(entity, 6);
-        }
-    });
+            auto intSystem = catalogue.GetComponentView<int32_t>();
+            for (auto [entity, component] : intSystem)
+            {
+                intSystem.PushComponentUpdateInstruction(entity, 6);
+            }
+        });
 
     scheduler->ExecuteIteration(Timestamp(0));
     EXPECT_EQ(scheduler->GetComponentCache().GetComponentBuffer<int32_t>().GetComponent(entity), 90);
@@ -217,7 +235,7 @@ TEST_F(SystemSchedulerTest, IndependentSystemsCanHandleRemainderWithThirtyTwoThr
 
 TEST_F(SystemSchedulerTest, IndependentSystemsCanHandleManySystems)
 {
-    EntityId entity = entityIdFactory.GetNext();
+    EntityHandle entity = entityIdFactory.GetNext();
 
     scheduler->GetComponentCache().RegisterComponentType<int32_t>(-1, "THROW_AWAY");
     scheduler->GetComponentCache().GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, entity, 10);
@@ -225,13 +243,15 @@ TEST_F(SystemSchedulerTest, IndependentSystemsCanHandleManySystems)
 
     for (int i = 0; i < 8; ++i) // 11 total systems
     {
-        scheduler->RegisterSystem([&](Timestamp, Catalogue catalogue) {
-            auto intSystem = catalogue.GetComponentView<int32_t>();
-            for (auto [entity, component] : intSystem)
+        scheduler->RegisterSystem(
+            [&](Timestamp, Catalogue catalogue)
             {
-                intSystem.PushComponentUpdateInstruction(entity, 1);
-            }
-        });
+                auto intSystem = catalogue.GetComponentView<int32_t>();
+                for (auto [entity, component] : intSystem)
+                {
+                    intSystem.PushComponentUpdateInstruction(entity, 1);
+                }
+            });
     }
 
     scheduler->ExecuteIteration(Timestamp(0));
@@ -239,13 +259,15 @@ TEST_F(SystemSchedulerTest, IndependentSystemsCanHandleManySystems)
 
     for (int i = 0; i < 6; ++i) // 17 total systems
     {
-        scheduler->RegisterSystem([&](Timestamp, Catalogue catalogue) {
-            auto intSystem = catalogue.GetComponentView<int32_t>();
-            for (auto [entity, component] : intSystem)
+        scheduler->RegisterSystem(
+            [&](Timestamp, Catalogue catalogue)
             {
-                intSystem.PushComponentUpdateInstruction(entity, 1);
-            }
-        });
+                auto intSystem = catalogue.GetComponentView<int32_t>();
+                for (auto [entity, component] : intSystem)
+                {
+                    intSystem.PushComponentUpdateInstruction(entity, 1);
+                }
+            });
     }
 
     scheduler->ExecuteIteration(Timestamp(0));
@@ -253,13 +275,15 @@ TEST_F(SystemSchedulerTest, IndependentSystemsCanHandleManySystems)
 
     for (int i = 0; i < 6; ++i) // 23 total systems
     {
-        scheduler->RegisterSystem([&](Timestamp, Catalogue catalogue) {
-            auto intSystem = catalogue.GetComponentView<int32_t>();
-            for (auto [entity, component] : intSystem)
+        scheduler->RegisterSystem(
+            [&](Timestamp, Catalogue catalogue)
             {
-                intSystem.PushComponentUpdateInstruction(entity, 1);
-            }
-        });
+                auto intSystem = catalogue.GetComponentView<int32_t>();
+                for (auto [entity, component] : intSystem)
+                {
+                    intSystem.PushComponentUpdateInstruction(entity, 1);
+                }
+            });
     }
 
     scheduler->ExecuteIteration(Timestamp(0));
@@ -267,13 +291,15 @@ TEST_F(SystemSchedulerTest, IndependentSystemsCanHandleManySystems)
 
     for (int i = 0; i < 14; ++i) // 37 total systems
     {
-        scheduler->RegisterSystem([&](Timestamp, Catalogue catalogue) {
-            auto intSystem = catalogue.GetComponentView<int32_t>();
-            for (auto [entity, component] : intSystem)
+        scheduler->RegisterSystem(
+            [&](Timestamp, Catalogue catalogue)
             {
-                intSystem.PushComponentUpdateInstruction(entity, 1);
-            }
-        });
+                auto intSystem = catalogue.GetComponentView<int32_t>();
+                for (auto [entity, component] : intSystem)
+                {
+                    intSystem.PushComponentUpdateInstruction(entity, 1);
+                }
+            });
     }
 
     scheduler->ExecuteIteration(Timestamp(0));

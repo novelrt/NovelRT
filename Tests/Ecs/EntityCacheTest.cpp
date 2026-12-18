@@ -24,28 +24,28 @@ protected:
 
 TEST_F(EntityCacheTest, AddEntityAddsEntityCorrectly)
 {
-    cache.AddEntity(0, EntityHandle{.Id = 10, .Generation = 0});
+    cache.AddEntity(0, EntityHandle(10, 0));
     cache.ProcessEntityRegistrationRequestsFromThreads();
 
     EXPECT_NE(std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(),
-                        EntityHandle{.Id = 10, .Generation = 0}),
+                        EntityHandle(10, 0)),
               cache.GetRegisteredEntities().end());
 }
 
 TEST_F(EntityCacheTest, AddEntityAddsEntityCorrectlyMultipleTimes)
 {
-    cache.AddEntity(0, EntityHandle{.Id = 10, .Generation = 0});
+    cache.AddEntity(0, EntityHandle(10, 0));
     cache.ProcessEntityRegistrationRequestsFromThreads();
 
-    cache.AddEntity(0, EntityHandle{.Id = 20, .Generation = 0});
+    cache.AddEntity(0, EntityHandle(20, 0));
     cache.ProcessEntityRegistrationRequestsFromThreads();
 
     EXPECT_NE(std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(),
-                        EntityHandle{.Id = 10, .Generation = 0}),
+                        EntityHandle(10, 0)),
               cache.GetRegisteredEntities().end());
 
     EXPECT_NE(std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(),
-                        EntityHandle{.Id = 20, .Generation = 0}),
+                        EntityHandle(20, 0)),
               cache.GetRegisteredEntities().end());
 }
 
@@ -56,7 +56,7 @@ TEST_F(EntityCacheTest, ProcessEntityDeletionRequestsFromThreadsDoesNotThrow)
 
 TEST_F(EntityCacheTest, RemoveEntityGetsProcessedCorrectlyForGivenPoolId)
 {
-    EntityHandle handle{.Id = 0, .Generation = 0};
+    EntityHandle handle{0, 0};
     cache.RemoveEntity(0, handle);
     cache.ProcessEntityDeletionRequestsFromThreads();
 
@@ -66,24 +66,24 @@ TEST_F(EntityCacheTest, RemoveEntityGetsProcessedCorrectlyForGivenPoolId)
 
 TEST_F(EntityCacheTest, ApplyEntityDeletionRequestsToRegisteredEntitiesAppliesEntityDeletionCorrectly)
 {
-    cache.AddEntity(0, EntityHandle{.Id = 10, .Generation = 0});
-    cache.AddEntity(0, EntityHandle{.Id = 20, .Generation = 0});
-    cache.AddEntity(0, EntityHandle{.Id = 30, .Generation = 0});
+    cache.AddEntity(0, EntityHandle(10, 0));
+    cache.AddEntity(0, EntityHandle(20, 0));
+    cache.AddEntity(0, EntityHandle(30, 0));
     cache.ProcessEntityRegistrationRequestsFromThreads();
 
-    cache.RemoveEntity(0, EntityHandle{.Id = 10, .Generation = 0});
+    cache.RemoveEntity(0, EntityHandle(10, 0));
     cache.ProcessEntityDeletionRequestsFromThreads();
     cache.ApplyEntityDeletionRequestsToRegisteredEntities();
 
     ASSERT_EQ(std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(),
-                        EntityHandle{.Id = 10, .Generation = 0}),
+                        EntityHandle(10, 0)),
               cache.GetRegisteredEntities().end());
 
     EXPECT_NE(std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(),
-                        EntityHandle{.Id = 20, .Generation = 0}),
+                        EntityHandle(20, 0)),
               cache.GetRegisteredEntities().end());
 
     EXPECT_NE(std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(),
-                        EntityHandle{.Id = 30, .Generation = 0}),
+                        EntityHandle(30, 0)),
               cache.GetRegisteredEntities().end());
 }

@@ -2,29 +2,39 @@
 // for more information.
 
 #include <NovelRT/ResourceManagement/ResourceLoader.hpp>
+#include <algorithm>
+
+#include <mutex>
 
 namespace NovelRT::ResourceManagement
 {
     uuids::uuid ResourceLoader::RegisterAsset(const std::filesystem::path& filePath)
     {
+
         auto returnValue = RegisterAssetNoFileWrite(filePath);
-        //WriteAssetDatabaseFile();
+        // WriteAssetDatabaseFile();
         return returnValue;
     }
 
     uuids::uuid ResourceLoader::RegisterAssetNoFileWrite(const std::filesystem::path& filePath)
     {
-        static std::random_device rd;
-        static auto seed_data = std::array<int, std::mt19937::state_size>{};
-        std::generate(std::begin(seed_data), std::end(seed_data), std::ref(rd));
-        static std::seed_seq seq(std::begin(seed_data), std::end(seed_data));
-        static std::mt19937 generator(seq);
+        static auto generator = []
+        {
+            std::random_device rd;
+            auto seedData = std::array<int, std::mt19937::state_size>{};
+            std::ranges::generate(seedData, std::ref(rd));
+            std::seed_seq seq(seedData.begin(), seedData.end());
+            return std::mt19937(seq);
+        }();
+
         static uuids::uuid_random_generator gen{generator};
+
+        std::lock_guard guard(*_diskOperationMutex);
 
         if (!_hasLoadedAssetDatabase)
         {
             _hasLoadedAssetDatabase = true;
-            //LoadAssetDatabaseFile();
+            // LoadAssetDatabaseFile();
         }
 
         auto& pathGuidMap = GetFilePathsToGuidsMap();
@@ -37,7 +47,7 @@ namespace NovelRT::ResourceManagement
 
             uuids::uuid guid = gen();
 
-            while (guidPathMap.find(guid) != guidPathMap.end())
+            while (guidPathMap.contains(guid))
             {
                 guid = gen();
             }
@@ -52,6 +62,8 @@ namespace NovelRT::ResourceManagement
 
     void ResourceLoader::UnregisterAssetNoFileWrite(uuids::uuid assetId)
     {
+        std::lock_guard guard(*_diskOperationMutex);
+
         auto path = _guidsToFilePathsMap.at(assetId);
 
         _filePathsToGuidsMap.erase(path);
@@ -61,14 +73,19 @@ namespace NovelRT::ResourceManagement
     std::optional<uuids::uuid> ResourceLoader::TryGetAssetIdBasedOnFilePath(
         const std::filesystem::path& pathToAsset) const noexcept
     {
-        std::optional<uuids::uuid> returnOptional;
+        std::optional<uuids::uuid> returnOptional{};
 
-        const auto& map = GetFilePathsToGuidsMap();
-        auto it = map.find(pathToAsset);
-
-        if (it != map.end())
+        // scoped for the lock - Matt J.
         {
-            returnOptional = it->second;
+            std::lock_guard guard(*_diskOperationMutex);
+
+            const auto& map = _filePathsToGuidsMap;
+            auto it = map.find(pathToAsset);
+
+            if (it != map.end())
+            {
+                returnOptional = it->second;
+            }
         }
 
         return returnOptional;
@@ -77,14 +94,19 @@ namespace NovelRT::ResourceManagement
     std::optional<std::filesystem::path> ResourceLoader::TryGetFilePathBasedOnAssetId(
         uuids::uuid assetId) const noexcept
     {
-        std::optional<std::filesystem::path> returnOptional;
+        std::optional<std::filesystem::path> returnOptional{};
 
-        const auto& map = GetGuidsToFilePathsMap();
-        auto it = map.find(assetId);
-
-        if (it != map.end())
+        // scoped for the lock - Matt J.
         {
-            returnOptional = it->second;
+            std::lock_guard guard(*_diskOperationMutex);
+
+            const auto& map = _guidsToFilePathsMap;
+            auto it = map.find(assetId);
+
+            if (it != map.end())
+            {
+                returnOptional = it->second;
+            }
         }
 
         return returnOptional;

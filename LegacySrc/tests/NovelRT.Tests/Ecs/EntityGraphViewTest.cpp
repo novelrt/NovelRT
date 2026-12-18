@@ -12,14 +12,14 @@ public:
     ComponentCache componentCache = ComponentCache(1);
     EntityCache entityCache = EntityCache(1);
     Catalogue* catalogue = nullptr;
-    EntityId parentId = 0;
-    EntityId childId = 0;
-    EntityId max = std::numeric_limits<EntityId>::max();
+    EntityHandle parentId = 0;
+    EntityHandle childId = 0;
+    EntityHandle max = std::numeric_limits<EntityHandle>::max();
 
 protected:
     void SetUp() override
     {
-        static NovelRT::AtomFactory& _entityIdFactory = NovelRT::AtomFactoryDatabase::GetFactory("EntityId");
+        static NovelRT::AtomFactory& _entityIdFactory = NovelRT::AtomFactoryDatabase::GetFactory("EntityHandle");
 
         componentCache = ComponentCache(1);
         componentCache.RegisterComponentType(LinkedEntityListNodeComponent{false}, "THROW_AWAY");
@@ -34,7 +34,7 @@ protected:
         componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PushComponentUpdateInstruction(
             0, childId, LinkedEntityListNodeComponent());
 
-        componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+        componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
         catalogue = new Catalogue(0, componentCache, entityCache);
     }
 
@@ -53,14 +53,14 @@ TEST_F(EntityGraphViewTest, CanCreateEntityGraphView)
 
 TEST_F(EntityGraphViewTest, CanAddNewEntityAsChild)
 {
-    EntityId newChild = catalogue->CreateEntity();
+    EntityHandle newChild = catalogue->CreateEntity();
     {
         EntityGraphView view(*catalogue, parentId,
                              catalogue->GetComponentView<EntityGraphComponent>().GetComponentUnsafe(parentId));
         ASSERT_NO_THROW(view.AddInsertChildInstruction(newChild));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, componentCache, entityCache);
@@ -70,8 +70,8 @@ TEST_F(EntityGraphViewTest, CanAddNewEntityAsChild)
 
     auto children = view.GetOriginalChildren();
 
-    EXPECT_EQ(children[0].get().GetRawEntityId(), childId);
-    EXPECT_EQ(children[1].get().GetRawEntityId(), newChild);
+    EXPECT_EQ(children[0].get().GetRawEntityHandle(), childId);
+    EXPECT_EQ(children[1].get().GetRawEntityHandle(), newChild);
 }
 
 TEST_F(EntityGraphViewTest, CanRemoveExistingChild)
@@ -82,7 +82,7 @@ TEST_F(EntityGraphViewTest, CanRemoveExistingChild)
         ASSERT_NO_THROW(view.AddRemoveChildInstruction(childId));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, componentCache, entityCache);
@@ -96,7 +96,7 @@ TEST_F(EntityGraphViewTest, CanRemoveExistingChild)
 
 TEST_F(EntityGraphViewTest, CanAddAndRemoveChildren)
 {
-    EntityId newChild = catalogue->CreateEntity();
+    EntityHandle newChild = catalogue->CreateEntity();
     {
         EntityGraphView view(*catalogue, parentId,
                              catalogue->GetComponentView<EntityGraphComponent>().GetComponentUnsafe(parentId));
@@ -104,7 +104,7 @@ TEST_F(EntityGraphViewTest, CanAddAndRemoveChildren)
         ASSERT_NO_THROW(view.AddRemoveChildInstruction(childId));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, componentCache, entityCache);
@@ -114,12 +114,12 @@ TEST_F(EntityGraphViewTest, CanAddAndRemoveChildren)
 
     auto children = view.GetOriginalChildren();
 
-    EXPECT_EQ(children[0].get().GetRawEntityId(), newChild);
+    EXPECT_EQ(children[0].get().GetRawEntityHandle(), newChild);
 }
 
 TEST_F(EntityGraphViewTest, CanRemoveAndAddChildren)
 {
-    EntityId newChild = catalogue->CreateEntity();
+    EntityHandle newChild = catalogue->CreateEntity();
     {
         EntityGraphView view(*catalogue, parentId,
                              catalogue->GetComponentView<EntityGraphComponent>().GetComponentUnsafe(parentId));
@@ -127,7 +127,7 @@ TEST_F(EntityGraphViewTest, CanRemoveAndAddChildren)
         ASSERT_NO_THROW(view.AddInsertChildInstruction(newChild));
     }
 
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityId>{});
+    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
 
     delete catalogue;
     catalogue = new Catalogue(0, componentCache, entityCache);
@@ -137,5 +137,5 @@ TEST_F(EntityGraphViewTest, CanRemoveAndAddChildren)
 
     auto children = view.GetOriginalChildren();
 
-    EXPECT_EQ(children[0].get().GetRawEntityId(), newChild);
+    EXPECT_EQ(children[0].get().GetRawEntityHandle(), newChild);
 }

@@ -4,6 +4,7 @@
 // for more information.
 
 #include <NovelRT/Ecs/EcsUtils.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Ecs/IEcsSystem.hpp>
 
 #include <memory>
@@ -26,10 +27,14 @@ namespace NovelRT::Ecs::Scripting
         DecisionTreeStepSystem(DecisionTreeStateManager&);
 
         void Continue(Catalogue& catalogue,
-                      EntityId entity,
+                      EntityHandle entity,
                       std::unique_ptr<NovelRT::Scripting::DecisionTreeStatus>&& status);
 
     public:
-        virtual ~DecisionTreeStepSystem() override = default;
+        DecisionTreeStepSystem(const DecisionTreeStepSystem&) = default;
+        DecisionTreeStepSystem(DecisionTreeStepSystem&&) = delete;
+        DecisionTreeStepSystem& operator=(const DecisionTreeStepSystem&) = delete;
+        DecisionTreeStepSystem& operator=(DecisionTreeStepSystem&&) = delete;
+        ~DecisionTreeStepSystem() override = default;
     };
 }

@@ -20,10 +20,10 @@ extern "C"
                                           NrtBool isMusic,
                                           uint32_t* result);
     NrtResult Nrt_AudioSystem_PushEmitterComponentUpdate(NrtSystemSchedulerHandle system,
-                                                         NrtEntityId entity,
+                                                         NrtEntityHandle entity,
                                                          NrtAudioEmitterComponent emitter);
     NrtResult Nrt_AudioSystem_PushEmitterStateComponentUpdate(NrtSystemSchedulerHandle system,
-                                                              NrtEntityId entity,
+                                                              NrtEntityHandle entity,
                                                               NrtAudioEmitterStateComponent state);
 
 #ifdef __cplusplus

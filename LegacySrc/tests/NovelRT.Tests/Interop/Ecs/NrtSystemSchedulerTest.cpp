@@ -21,7 +21,7 @@ public:
     std::function<void(Timestamp, Catalogue)> sysOne;
     std::function<void(Timestamp, Catalogue)> sysTwo;
     std::function<void(Timestamp, Catalogue)> sysThree;
-    inline static NovelRT::AtomFactory& entityIdFactory = NovelRT::AtomFactoryDatabase::GetFactory("EntityId");
+    inline static NovelRT::AtomFactory& entityIdFactory = NovelRT::AtomFactoryDatabase::GetFactory("EntityHandle");
 
 protected:
     void SetUp() override
@@ -73,7 +73,7 @@ TEST_F(InteropSystemSchedulerTest, IndependentSystemsCanModifyValues)
 
 TEST_F(InteropSystemSchedulerTest, IndependentSystemsObtainValidCatalogue)
 {
-    EntityId entity = entityIdFactory.GetNext();
+    EntityHandle entity = entityIdFactory.GetNext();
 
     auto cache = Nrt_SystemScheduler_GetComponentCache(scheduler);
     reinterpret_cast<SystemScheduler*>(scheduler)->GetComponentCache().RegisterComponentType<int32_t>(-1, "THROW_AWAY");
@@ -88,7 +88,8 @@ TEST_F(InteropSystemSchedulerTest, IndependentSystemsObtainValidCatalogue)
 
     Nrt_SystemScheduler_RegisterSystem(
         scheduler,
-        [](auto, auto catalogue, auto) {
+        [](auto, auto catalogue, auto)
+        {
             auto intSystem = reinterpret_cast<Catalogue*>(catalogue)->GetComponentView<int32_t>();
 
             for (auto [entity, component] : intSystem)
@@ -123,7 +124,7 @@ TEST_F(InteropSystemSchedulerTest, IndependentSystemsCanHandleRemainderWithThree
     cppScheduler->RegisterSystem(sysThree);
     scheduler = reinterpret_cast<NrtSystemSchedulerHandle>(cppScheduler);
 
-    EntityId entity = entityIdFactory.GetNext();
+    EntityHandle entity = entityIdFactory.GetNext();
 
     auto cache = Nrt_SystemScheduler_GetComponentCache(scheduler);
     reinterpret_cast<SystemScheduler*>(scheduler)->GetComponentCache().RegisterComponentType<int32_t>(-1, "THROW_AWAY");
@@ -142,7 +143,8 @@ TEST_F(InteropSystemSchedulerTest, IndependentSystemsCanHandleRemainderWithThree
 
     Nrt_SystemScheduler_RegisterSystem(
         scheduler,
-        [](auto, auto catalogue, auto) {
+        [](auto, auto catalogue, auto)
+        {
             auto intSystem = reinterpret_cast<Catalogue*>(catalogue)->GetComponentView<int32_t>();
 
             for (auto [entity, component] : intSystem)
@@ -160,7 +162,8 @@ TEST_F(InteropSystemSchedulerTest, IndependentSystemsCanHandleRemainderWithThree
 
     Nrt_SystemScheduler_RegisterSystem(
         scheduler,
-        [](auto, auto catalogue, auto) {
+        [](auto, auto catalogue, auto)
+        {
             auto intSystem = reinterpret_cast<Catalogue*>(catalogue)->GetComponentView<int32_t>();
 
             for (auto [entity, component] : intSystem)
@@ -178,7 +181,8 @@ TEST_F(InteropSystemSchedulerTest, IndependentSystemsCanHandleRemainderWithThree
 
     Nrt_SystemScheduler_RegisterSystem(
         scheduler,
-        [](auto, auto catalogue, auto) {
+        [](auto, auto catalogue, auto)
+        {
             auto intSystem = reinterpret_cast<Catalogue*>(catalogue)->GetComponentView<int32_t>();
 
             for (auto [entity, component] : intSystem)
@@ -196,7 +200,8 @@ TEST_F(InteropSystemSchedulerTest, IndependentSystemsCanHandleRemainderWithThree
 
     Nrt_SystemScheduler_RegisterSystem(
         scheduler,
-        [](auto, auto catalogue, auto) {
+        [](auto, auto catalogue, auto)
+        {
             auto intSystem = reinterpret_cast<Catalogue*>(catalogue)->GetComponentView<int32_t>();
 
             for (auto [entity, component] : intSystem)
@@ -215,7 +220,7 @@ TEST_F(InteropSystemSchedulerTest, IndependentSystemsCanHandleRemainderWithThree
 
 TEST_F(InteropSystemSchedulerTest, IndependentSystemsCanHandleManySystems)
 {
-    EntityId entity = entityIdFactory.GetNext();
+    EntityHandle entity = entityIdFactory.GetNext();
 
     auto cache = Nrt_SystemScheduler_GetComponentCache(scheduler);
     reinterpret_cast<SystemScheduler*>(scheduler)->GetComponentCache().RegisterComponentType<int32_t>(-1, "THROW_AWAY");
@@ -231,7 +236,8 @@ TEST_F(InteropSystemSchedulerTest, IndependentSystemsCanHandleManySystems)
     for (int i = 0; i < 8; ++i) // 11 total systems
         Nrt_SystemScheduler_RegisterSystem(
             scheduler,
-            [](auto, auto catalogue, auto) {
+            [](auto, auto catalogue, auto)
+            {
                 auto intSystem = reinterpret_cast<Catalogue*>(catalogue)->GetComponentView<int32_t>();
 
                 for (auto [entity, component] : intSystem)
@@ -250,7 +256,8 @@ TEST_F(InteropSystemSchedulerTest, IndependentSystemsCanHandleManySystems)
     for (int i = 0; i < 6; ++i) // 17 total systems
         Nrt_SystemScheduler_RegisterSystem(
             scheduler,
-            [](auto, auto catalogue, auto) {
+            [](auto, auto catalogue, auto)
+            {
                 auto intSystem = reinterpret_cast<Catalogue*>(catalogue)->GetComponentView<int32_t>();
 
                 for (auto [entity, component] : intSystem)
@@ -269,7 +276,8 @@ TEST_F(InteropSystemSchedulerTest, IndependentSystemsCanHandleManySystems)
     for (int i = 0; i < 6; ++i) // 23 total systems
         Nrt_SystemScheduler_RegisterSystem(
             scheduler,
-            [](auto, auto catalogue, auto) {
+            [](auto, auto catalogue, auto)
+            {
                 auto intSystem = reinterpret_cast<Catalogue*>(catalogue)->GetComponentView<int32_t>();
 
                 for (auto [entity, component] : intSystem)
@@ -288,7 +296,8 @@ TEST_F(InteropSystemSchedulerTest, IndependentSystemsCanHandleManySystems)
     for (int i = 0; i < 14; ++i) // 37 total systems
         Nrt_SystemScheduler_RegisterSystem(
             scheduler,
-            [](auto, auto catalogue, auto) {
+            [](auto, auto catalogue, auto)
+            {
                 auto intSystem = reinterpret_cast<Catalogue*>(catalogue)->GetComponentView<int32_t>();
 
                 for (auto [entity, component] : intSystem)

@@ -1,7 +1,7 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
-#include <NovelRT.Interop/Ecs/NrtEntityIdVector.h>
+#include <NovelRT.Interop/Ecs/NrtEntityHandleVector.h>
 #include <NovelRT.Interop/NrtErrorHandling.h>
 #include <NovelRT/Ecs/Ecs.h>
 
@@ -12,12 +12,12 @@ using namespace NovelRT::Ecs;
 
 extern "C"
 {
-    NrtEntityIdVectorHandle Nrt_EntityIdVector_Create()
+    NrtEntityHandleVectorHandle Nrt_EntityHandleVector_Create()
     {
-        return reinterpret_cast<NrtEntityIdVectorHandle>(new std::vector<EntityId>());
+        return reinterpret_cast<NrtEntityHandleVectorHandle>(new std::vector<EntityHandle>());
     }
 
-    NrtResult Nrt_EntityIdVector_Insert(NrtEntityIdVectorHandle vector, NrtEntityId entity)
+    NrtResult Nrt_EntityHandleVector_Insert(NrtEntityHandleVectorHandle vector, NrtEntityHandle entity)
     {
         if (vector == nullptr)
         {
@@ -25,12 +25,12 @@ extern "C"
             return NRT_FAILURE_NULL_INSTANCE_PROVIDED;
         }
 
-        reinterpret_cast<std::vector<EntityId>*>(vector)->emplace_back(entity);
+        reinterpret_cast<std::vector<EntityHandle>*>(vector)->emplace_back(entity);
 
         return NRT_SUCCESS;
     }
 
-    NrtResult Nrt_EntityIdVector_Remove(NrtEntityIdVectorHandle vector, NrtEntityId entity)
+    NrtResult Nrt_EntityHandleVector_Remove(NrtEntityHandleVectorHandle vector, NrtEntityHandle entity)
     {
         if (vector == nullptr)
         {
@@ -38,10 +38,10 @@ extern "C"
             return NRT_FAILURE_NULL_INSTANCE_PROVIDED;
         }
 
-        auto vecPtr = reinterpret_cast<std::vector<EntityId>*>(vector);
+        auto vecPtr = reinterpret_cast<std::vector<EntityHandle>*>(vector);
         size_t lengthBefore = vecPtr->size();
         static_cast<void>(std::remove_if(vecPtr->begin(), vecPtr->end(),
-                                         [=](EntityId val) { return val == static_cast<NovelRT::Atom>(entity); }));
+                                         [=](EntityHandle val) { return val == static_cast<NovelRT::Atom>(entity); }));
 
         if (vecPtr->size() == lengthBefore)
         {
@@ -51,7 +51,7 @@ extern "C"
         return NRT_SUCCESS;
     }
 
-    NrtResult Nrt_EntityIdVector_Destroy(NrtEntityIdVectorHandle vector)
+    NrtResult Nrt_EntityHandleVector_Destroy(NrtEntityHandleVectorHandle vector)
     {
         if (vector == nullptr)
         {
@@ -59,7 +59,7 @@ extern "C"
             return NRT_FAILURE_NULL_INSTANCE_PROVIDED;
         }
 
-        delete reinterpret_cast<std::vector<EntityId>*>(vector);
+        delete reinterpret_cast<std::vector<EntityHandle>*>(vector);
 
         return NRT_SUCCESS;
     }

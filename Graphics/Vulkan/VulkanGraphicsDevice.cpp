@@ -18,6 +18,8 @@
 #include <NovelRT/Graphics/Vulkan/VulkanGraphicsSemaphore.hpp>
 #include <NovelRT/Graphics/Vulkan/VulkanGraphicsSurfaceContext.hpp>
 #include <NovelRT/Graphics/Vulkan/VulkanGraphicsSwapchain.hpp>
+#include <NovelRT/Graphics/Vulkan/VulkanGraphicsSwapchainImage.hpp>
+#include <NovelRT/Graphics/Vulkan/VulkanGraphicsTexture.hpp>
 #include <NovelRT/Graphics/Vulkan/VulkanShaderProgram.hpp>
 #include <NovelRT/Logging/BuiltInLogSections.hpp>
 #include <NovelRT/Utilities/Macros.hpp>
@@ -25,7 +27,6 @@
 #include <NovelRT/Utilities/Strings.hpp>
 
 #include <algorithm>
-#include <ranges>
 #include <set>
 #include <vulkan/vulkan_core.h>
 
@@ -358,6 +359,30 @@ namespace NovelRT::Graphics
     {
         unused(GetVulkanDevice());
         return std::make_shared<VulkanGraphicsContext>(shared_from_this(), _indicesData.transferFamily.value());
+    }
+
+    std::shared_ptr<GraphicsRenderTarget<Vulkan::VulkanGraphicsBackend>> VulkanGraphicsDevice::CreateRenderTarget(
+        std::shared_ptr<GraphicsSwapchainImage<Vulkan::VulkanGraphicsBackend>> swapchainImage,
+        std::shared_ptr<GraphicsRenderPass<Vulkan::VulkanGraphicsBackend>> renderPass,
+        uint32_t width,
+        uint32_t height)
+    {
+        std::vector<VkImageView> imageViewData{swapchainImage->GetVulkanImageView()};
+
+        return std::make_shared<GraphicsRenderTarget<Vulkan::VulkanGraphicsBackend>>(shared_from_this(), imageViewData,
+                                                                                     renderPass, width, height);
+    }
+
+    std::shared_ptr<GraphicsRenderTarget<Vulkan::VulkanGraphicsBackend>> VulkanGraphicsDevice::CreateRenderTarget(
+        std::shared_ptr<GraphicsTexture<Vulkan::VulkanGraphicsBackend>> texture,
+        std::shared_ptr<GraphicsRenderPass<Vulkan::VulkanGraphicsBackend>> renderPass,
+        uint32_t width,
+        uint32_t height)
+    {
+        std::vector<VkImageView> imageViewData{texture->GetVulkanImageView()};
+
+        return std::make_shared<GraphicsRenderTarget<Vulkan::VulkanGraphicsBackend>>(shared_from_this(), imageViewData,
+                                                                                     renderPass, width, height);
     }
 
     std::shared_ptr<GraphicsSwapchainImage<Vulkan::VulkanGraphicsBackend>> VulkanGraphicsDevice::BeginFrame()

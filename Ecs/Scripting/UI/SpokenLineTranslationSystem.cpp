@@ -56,10 +56,10 @@ void NovelRT::Ecs::Scripting::UI::SpokenLineTranslationSystem::IdentifyNewTrees(
         }
 
         it = _activeTrees.emplace_hint(it, entity,
-                                       TreeInfo{.container = catalogue.CreateEntity().Id,
-                                                .speaker = catalogue.CreateEntity().Id,
-                                                .message = catalogue.CreateEntity().Id,
-                                                .next = catalogue.CreateEntity().Id});
+                                       TreeInfo{.container = catalogue.CreateEntity(),
+                                                .speaker = catalogue.CreateEntity(),
+                                                .message = catalogue.CreateEntity(),
+                                                .next = catalogue.CreateEntity()});
 
         uiButtons.PushComponentUpdateInstruction(it->second.next, NovelRT::Ecs::UI::Components::UIButton{
                                                                       .label = new std::string("Next"),

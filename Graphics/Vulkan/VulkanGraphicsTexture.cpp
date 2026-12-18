@@ -11,6 +11,7 @@
 #include <NovelRT/Graphics/Vulkan/VulkanGraphicsTexture.hpp>
 #include <NovelRT/Utilities/Macros.hpp>
 #include <NovelRT/Utilities/Span.hpp>
+#include <vulkan/vulkan_core.h>
 
 namespace NovelRT::Graphics
 {
@@ -85,7 +86,6 @@ namespace NovelRT::Graphics
         samplerCreateInfo.minFilter = VK_FILTER_LINEAR;
         samplerCreateInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
         samplerCreateInfo.maxLod = 1.0f;
-        samplerCreateInfo.borderColor = VK_BORDER_COLOR_INT_OPAQUE_WHITE;
 
         VkSamplerAddressMode vkAddressMode = Vulkan::Utilities::GetVulkanAddressMode(addressMode);
         samplerCreateInfo.addressModeU = vkAddressMode;
@@ -303,7 +303,7 @@ namespace NovelRT::Graphics
     void VulkanGraphicsTexture::UnmapBytesAndWrite()
     {
         auto allocationInfo = GetAllocationInfo();
-        UnmapBytesAndWrite(static_cast<size_t>(allocationInfo.offset), static_cast<size_t>(allocationInfo.size));
+        UnmapBytesAndWrite(0ULL, static_cast<size_t>(allocationInfo.size));
     }
 
     void VulkanGraphicsTexture::UnmapBytesAndWrite(size_t writtenRangeOffset, size_t writtenRangeLength)

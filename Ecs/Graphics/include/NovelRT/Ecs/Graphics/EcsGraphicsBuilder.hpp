@@ -18,7 +18,6 @@
 
 #include <limits>
 #include <memory>
-#include <utility>
 
 namespace NovelRT::Ecs::Graphics
 {
@@ -55,8 +54,16 @@ namespace NovelRT::Ecs::Graphics
               _defaultRenderPassComponent{std::numeric_limits<Components::RenderPassId>::max(), nullptr},
               _defaultTrackedSemaphoreComponent{nullptr, 0},
               _defaultSpriteComponent{},
-              _defaultCameraComponent{0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0, false},
-              _defaultViewportComponent{0.0f, 0.0f, 0.0f, 0.0f}
+              _defaultCameraComponent{.left = 0.0f,
+                                      .right = 0.0f,
+                                      .bottom = 0.0f,
+                                      .top = 0.0f,
+                                      .nearPlane = 0.0f,
+                                      .farPlane = 0.0f,
+                                      .referenceResolutionWidth = 0,
+                                      .referenceResolutionHeight = 0,
+                                      .isScreenSpace = false},
+              _defaultViewportComponent{.x = 0.0f, .y = 0.0f, .width = 0.0f, .height = 0.0f}
         {
         }
 
@@ -85,12 +92,11 @@ namespace NovelRT::Ecs::Graphics
         }
 
         EcsGraphicsBuilder& WithMemoryAllocator(
-             std::shared_ptr<NovelRT::Graphics::GraphicsMemoryAllocator<NovelRT::Graphics::Vulkan::VulkanGraphicsBackend>>& memoryAllocator)
+            std::shared_ptr<NovelRT::Graphics::GraphicsMemoryAllocator<TGraphicsBackend>>& memoryAllocator)
         {
             _memoryAllocator = memoryAllocator;
             return *this;
         }
-
 
         EcsGraphicsBuilder& WithSurfaceContext(
             std::shared_ptr<NovelRT::Graphics::GraphicsSurfaceContext<TGraphicsBackend>>& context)
@@ -152,15 +158,16 @@ namespace NovelRT::Ecs::Graphics
             cache.RegisterComponentType(_defaultCameraComponent, "NovelRT::Ecs::Graphics::Camera");
             cache.RegisterComponentType(_defaultViewportComponent, "NovelRT::Ecs::Graphics::Viewport");
 
-            if(_defaultSpriteRenderer != nullptr) {
+            if (_defaultSpriteRenderer != nullptr)
+            {
                 unused(scheduler.RegisterSystem(_defaultSpriteRenderer));
             }
             unused(scheduler.RegisterSystemDependsOnAll(_orchestrator));
         }
-        
-        EcsGraphicsBuilder& WithDefaultSpriteRendering() 
+
+        EcsGraphicsBuilder& WithDefaultSpriteRendering()
         {
-           typename SpriteRendererSystem<TGraphicsBackend>::SpritePass pass{};
+            typename SpriteRendererSystem<TGraphicsBackend>::SpritePass pass{};
 
             ConfigureRenderPasses(
                 [&](RenderPassManager<TGraphicsBackend>& renderPassManager)
@@ -178,29 +185,34 @@ namespace NovelRT::Ecs::Graphics
                     pass.RenderPass = _graphicsDevice->CreateRenderPass(passDesc);
                     pass.RenderPassId = renderPassManager.RegisterRenderPass(pass.RenderPass);
                 });
-            
-                if(_graphicsDevice == nullptr) 
-                {
-                    throw std::invalid_argument("A graphics device has not been provided. Call WithGraphicsDevice to provide one.");
-                } 
-                else if( _resourceLoader == nullptr) 
-                {
-                    throw std::invalid_argument("A desktop resource loader has not been provided. Call WithResourceLoader to provide one.");
-                } 
-                else if(_memoryAllocator == nullptr) 
-                {
-                    throw std::invalid_argument("A graphics memory allocator has not been provided. Call WithMemoryAllocator to provide one.");
-                } 
-                else if (_context == nullptr) 
-                {
-                    throw std::invalid_argument("A graphics surface context has not been provided. Call WithSurfaceContext to provide one.");
-                }
-                else {
-                    _defaultSpriteRenderer = std::make_shared<SpriteRendererSystem<TGraphicsBackend>>( 
-                    _graphicsDevice, pass, _resourceLoader, _memoryAllocator, _context);
-                }
 
-                return *this;
+            if (_graphicsDevice == nullptr)
+            {
+                throw std::invalid_argument(
+                    "A graphics device has not been provided. Call WithGraphicsDevice to provide one.");
+            }
+            else if (_resourceLoader == nullptr)
+            {
+                throw std::invalid_argument(
+                    "A desktop resource loader has not been provided. Call WithResourceLoader to provide one.");
+            }
+            else if (_memoryAllocator == nullptr)
+            {
+                throw std::invalid_argument(
+                    "A graphics memory allocator has not been provided. Call WithMemoryAllocator to provide one.");
+            }
+            else if (_context == nullptr)
+            {
+                throw std::invalid_argument(
+                    "A graphics surface context has not been provided. Call WithSurfaceContext to provide one.");
+            }
+            else
+            {
+                _defaultSpriteRenderer = std::make_shared<SpriteRendererSystem<TGraphicsBackend>>(
+                    _graphicsDevice, pass, _resourceLoader, _memoryAllocator, _context);
+            }
+
+            return *this;
         }
     };
 

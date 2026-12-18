@@ -61,12 +61,12 @@ extern "C"
         return reinterpret_cast<NrtUnsafeComponentViewHandle>(returnPtr);
     }
 
-    NrtEntityId Nrt_Catalogue_CreateEntity(NrtCatalogueHandle catalogue)
+    NrtEntityHandle Nrt_Catalogue_CreateEntity(NrtCatalogueHandle catalogue)
     {
         return reinterpret_cast<Catalogue*>(catalogue)->CreateEntity();
     }
 
-    NrtResult Nrt_Catalogue_DeleteEntity(NrtCatalogueHandle catalogue, NrtEntityId entity)
+    NrtResult Nrt_Catalogue_DeleteEntity(NrtCatalogueHandle catalogue, NrtEntityHandle entity)
     {
         if (catalogue == nullptr)
         {

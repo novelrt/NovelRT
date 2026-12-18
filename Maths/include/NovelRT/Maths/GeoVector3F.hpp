@@ -73,7 +73,7 @@ namespace NovelRT::Maths
          *
          * @details
          * To normalise a vector you need to divide its components by its magnitude. As a result, a vector with the
-         * resulting components will have a magnitude of 1, also known as a unit vector. \f{align*}{
+         * resulting components will have a magnitude of 1, also known as a unit vector. \f[\begin{aligned}
          *      \vec{v}&= \begin{pmatrix}
          *      2\\
          *      6\\
@@ -93,7 +93,7 @@ namespace NovelRT::Maths
          *      \left \| \hat{v} \right \| &= \sqrt{\tfrac{2}{7}^{2} + \tfrac{6}{7}^{2} + \tfrac{3}{7}^{2}} =
          *      \sqrt{\tfrac{4}{49} + \tfrac{36}{49} + \tfrac{9}{49}} \rightarrow \sqrt{\tfrac{49}{49}} \rightarrow
          *      \sqrt{1} = 1
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -110,7 +110,7 @@ namespace NovelRT::Maths
          * calculating the vector's length.
          *
          * @details
-         * To find a vector's magnitude you can use the Pythagorean theorem:\f{align*}{
+         * To find a vector's magnitude you can use the Pythagorean theorem:\f[\begin{aligned}
          *      \vec{v}&= \begin{pmatrix}
          *      2\\
          *      6\\
@@ -120,7 +120,7 @@ namespace NovelRT::Maths
          *      &= \sqrt{2^{2} + 6^{2} + 3^{2}} \rightarrow \sqrt{4 + 36 + 9}
          *      &= \sqrt{49}
          *      &= 7
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -137,7 +137,7 @@ namespace NovelRT::Maths
          * vector's magnitude.
          *
          * @details
-         * To find a vector's length you can use the Pythagorean theorem:\f{align*}{
+         * To find a vector's length you can use the Pythagorean theorem:\f[\begin{aligned}
          *      \vec{v}&= \begin{pmatrix}
          *      2\\
          *      6\\
@@ -147,7 +147,7 @@ namespace NovelRT::Maths
          *      &= \sqrt{2^{2} + 6^{2} + 3^{2}} \rightarrow \sqrt{4 + 36 + 9}
          *      &= \sqrt{49}
          *      &= 7
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -164,7 +164,7 @@ namespace NovelRT::Maths
          * calculating the vector's squared length.
          *
          * @details
-         * To find a vector's squared magnitude you can use the Pythagorean theorem:\f{align*}{
+         * To find a vector's squared magnitude you can use the Pythagorean theorem:\f[\begin{aligned}
          *      \vec{v}&= \begin{pmatrix}
          *      2\\
          *      6\\
@@ -173,7 +173,7 @@ namespace NovelRT::Maths
          *      \left \| \vec{v} \right \|^{2} &= v_{x}^{2} + v_{y}^{2} + v_{z}^{2}
          *      &= 2^{2} + 6^{2} + 3^{2} \rightarrow 4 + 36 + 9
          *      &= 49
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -190,7 +190,7 @@ namespace NovelRT::Maths
          * calculating the vector's squared magnitude.
          *
          * @details
-         * To find a vector's squared length you can use the Pythagorean theorem:\f{align*}{
+         * To find a vector's squared length you can use the Pythagorean theorem:\f[\begin{aligned}
          *      \vec{v}&= \begin{pmatrix}
          *      2\\
          *      6\\
@@ -199,7 +199,7 @@ namespace NovelRT::Maths
          *      \left \| \vec{v} \right \|^{2} &= v_{x}^{2} + v_{y}^{2} + v_{z}^{2}
          *      &= 2^{2} + 6^{2} + 3^{2} \rightarrow 4 + 36 + 9
          *      &= 49
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -315,7 +315,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise sum of this GeoVector3F and another GeoVector3F.
          *
          * @details
-         * An example of an entrywise addition using three-dimensional vectors: \f{align*}{
+         * An example of an entrywise addition using three-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3\\
@@ -339,7 +339,7 @@ namespace NovelRT::Maths
          *      8\\
          *      10
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -357,7 +357,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise difference of this GeoVector3F and another GeoVector3F.
          *
          * @details
-         * An example of an entrywise subtraction using three-dimensional vectors: \f{align*}{
+         * An example of an entrywise subtraction using three-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3\\
@@ -381,7 +381,7 @@ namespace NovelRT::Maths
          *      -1\\
          *      -2
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -399,7 +399,7 @@ namespace NovelRT::Maths
          * @brief Calculates the Hadamard product of this GeoVector3F and another GeoVector3F.
          *
          * @details
-         * An example of a Hadamard product of two three-dimensional vectors: \f{align*}{
+         * An example of a Hadamard product of two three-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3\\
@@ -423,7 +423,7 @@ namespace NovelRT::Maths
          *      15\\
          *      24
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -441,7 +441,7 @@ namespace NovelRT::Maths
          * @brief Calculates the quotients of a Hadamard division using this GeoVector3F and another GeoVector3F.
          *
          * @details
-         * An example of a Hadamard division of two three-dimensional vectors: \f{align*}{
+         * An example of a Hadamard division of two three-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6\\
@@ -465,7 +465,7 @@ namespace NovelRT::Maths
          *      2\\
          *      5
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -483,7 +483,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise sum of this GeoVector3F and the provided scalar.
          *
          * @details
-         * An example of summing up a three-dimensional vector and a scalar: \f{align*}{
+         * An example of summing up a three-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6\\
@@ -515,7 +515,7 @@ namespace NovelRT::Maths
          *      12\\
          *      9
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -533,7 +533,7 @@ namespace NovelRT::Maths
          * @brief Calculates the entrywise difference of this GeoVector3F and the provided scalar.
          *
          * @details
-         * An example of subtracting a scalar from a three-dimensional vector: \f{align*}{
+         * An example of subtracting a scalar from a three-dimensional vector: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6\\
@@ -565,7 +565,7 @@ namespace NovelRT::Maths
          *      3\\
          *      0
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -583,7 +583,7 @@ namespace NovelRT::Maths
          * @brief Calculates the Hadamard product of this GeoVector3F and the provided scalar.
          *
          * @details
-         * An example of a multiplication between a three-dimensional vector and a scalar: \f{align*}{
+         * An example of a multiplication between a three-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6\\
@@ -615,7 +615,7 @@ namespace NovelRT::Maths
          *      24\\
          *      12
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -633,7 +633,7 @@ namespace NovelRT::Maths
          * @brief Calculates the quotients of a Hadamard division using this GeoVector3F and the provided scalar.
          *
          * @details
-         * An example of a division between a three-dimensional vector and a scalar: \f{align*}{
+         * An example of a division between a three-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      16\\
          *      12\\
@@ -665,7 +665,7 @@ namespace NovelRT::Maths
          *      3\\
          *      2
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -684,7 +684,7 @@ namespace NovelRT::Maths
          * with the result.
          *
          * @details
-         * An example of an entrywise addition using three-dimensional vectors: \f{align*}{
+         * An example of an entrywise addition using three-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3\\
@@ -708,7 +708,7 @@ namespace NovelRT::Maths
          *      8\\
          *      10
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other vector whose components get added together with this vector.
          * @return This GeoVector3F where the components consist of the entrywise sum of this GeoVector3F and another
@@ -726,7 +726,7 @@ namespace NovelRT::Maths
          * instance with the result.
          *
          * @details
-         * An example of an entrywise subtraction using three-dimensional vectors: \f{align*}{
+         * An example of an entrywise subtraction using three-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3\\
@@ -750,7 +750,7 @@ namespace NovelRT::Maths
          *      -1\\
          *      -2
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other vector whose components get subtracted from this vector.
          * @return This GeoVector3F where the components consist of the entrywise difference of this GeoVector3F and
@@ -768,7 +768,7 @@ namespace NovelRT::Maths
          * instance with the result.
          *
          * @details
-         * An example of a Hadamard product of two three-dimensional vectors: \f{align*}{
+         * An example of a Hadamard product of two three-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      2\\
          *      3\\
@@ -792,7 +792,7 @@ namespace NovelRT::Maths
          *      15\\
          *      24
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other vector whose components get multiplied by this vector's components.
          * @return This GeoVector3F where the components consist of the Hadamard product of this GeoVector3F and another
@@ -810,7 +810,7 @@ namespace NovelRT::Maths
          * overwrites this instance with the result.
          *
          * @details
-         * An example of a Hadamard division of two three-dimensional vectors: \f{align*}{
+         * An example of a Hadamard division of two three-dimensional vectors: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6\\
@@ -834,7 +834,7 @@ namespace NovelRT::Maths
          *      2\\
          *      5
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other vector whose components act as a divisor for this vector's components.
          * @return This GeoVector3F where the components consist of the entrywise quotient of this GeoVector3F and
@@ -852,7 +852,7 @@ namespace NovelRT::Maths
          * with the result.
          *
          * @details
-         * An example of summing up a three-dimensional vector and a scalar: \f{align*}{
+         * An example of summing up a three-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6\\
@@ -884,7 +884,7 @@ namespace NovelRT::Maths
          *      12\\
          *      9
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other scalar that gets added up with each component of this vector.
          * @return This GeoVector3F where the components consist of the entrywise sum of this GeoVector3F and the
@@ -901,7 +901,7 @@ namespace NovelRT::Maths
          * instance with the result.
          *
          * @details
-         * An example of subtracting a scalar from a three-dimensional vector: \f{align*}{
+         * An example of subtracting a scalar from a three-dimensional vector: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6\\
@@ -933,7 +933,7 @@ namespace NovelRT::Maths
          *      3\\
          *      0
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other scalar that gets subtracted from each component of this vector.
          * @return This GeoVector3F where the components consist of the entrywise difference of this GeoVector3F and the
@@ -950,7 +950,7 @@ namespace NovelRT::Maths
          * instance with the result.
          *
          * @details
-         * An example of a multiplication between a three-dimensional vector and a scalar: \f{align*}{
+         * An example of a multiplication between a three-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      8\\
          *      6\\
@@ -982,7 +982,7 @@ namespace NovelRT::Maths
          *      24\\
          *      12
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other scalar who get multiplied by this vector's components.
          * @return This GeoVector3F where the components consist of the Hadamard product of this GeoVector3F and the
@@ -999,7 +999,7 @@ namespace NovelRT::Maths
          * overwrites this instance with the result.
          *
          * @details
-         * An example of a division between a three-dimensional vector and a scalar: \f{align*}{
+         * An example of a division between a three-dimensional vector and a scalar: \f[\begin{aligned}
          *      \begin{pmatrix}
          *      16\\
          *      12
@@ -1031,7 +1031,7 @@ namespace NovelRT::Maths
          *      3\\
          *      2
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          *
          * @param other The other scalar that acts as the divisor for each component of this vector.
          * @return This GeoVector3F where the components consist of the entrywise quotient of this GeoVector3F and the
@@ -1098,7 +1098,7 @@ namespace NovelRT::Maths
          * @brief Returns the sum of products of this GeoVector3Fs components and the other GeoVector3Fs components.
          *
          * @details
-         * The calculation used to obtain the dot product can be seen in this example: \f{align*}{
+         * The calculation used to obtain the dot product can be seen in this example: \f[\begin{aligned}
          *      \vec{u} &= \begin{pmatrix}
          *      2\\
          *      3\\
@@ -1114,7 +1114,7 @@ namespace NovelRT::Maths
          *      &= 2 \times 4 + 3 \times 5 + 4 \times 6\\
          *      &= 8 + 15 + 24\\
          *      &= 47
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -1135,7 +1135,7 @@ namespace NovelRT::Maths
          * sides.
          *
          * @details
-         * To calculate the cross product of two vectors you take the following steps: \f{align*}{
+         * To calculate the cross product of two vectors you take the following steps: \f[\begin{aligned}
          *      \vec{a} &= \begin{pmatrix}
          *      1\\
          *      5\\
@@ -1166,7 +1166,7 @@ namespace NovelRT::Maths
          *      4\\
          *      -3
          *      \end{pmatrix}
-         * \f}
+         * \end{aligned}\f]
          * It should be noted that by flipping the left hand side vector with the right hand side vector will result in
          * a cross product of equal length with opposite polarity.
          *
@@ -1187,7 +1187,7 @@ namespace NovelRT::Maths
          * @brief Calculates the distance between this GeoVector3F and another GeoVector3F.
          *
          * @details
-         * The calculation used to obtain the distance can be seen in this example: \f{align*}{
+         * The calculation used to obtain the distance can be seen in this example: \f[\begin{aligned}
          *      \vec{v}_{1} &= \begin{pmatrix}
          *      6\\
          *      8\\
@@ -1213,7 +1213,7 @@ namespace NovelRT::Maths
          *      &= \sqrt{4^2 + 4^2 + 2^2} \rightarrow \sqrt{16 + 16 + 4}\\
          *      &= \sqrt{36}\\
          *      &= 6
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -1231,7 +1231,7 @@ namespace NovelRT::Maths
          * @brief Calculates the squared distance between this GeoVector3F and another GeoVector3F.
          *
          * @details
-         * The calculation used to obtain the squared distance can be seen in this example: \f{align*}{
+         * The calculation used to obtain the squared distance can be seen in this example: \f[\begin{aligned}
          *      \vec{v}_{1} &= \begin{pmatrix}
          *      6\\
          *      8\\
@@ -1256,7 +1256,7 @@ namespace NovelRT::Maths
          *      \left \| \vec{\Delta v} \right \|^2 &= {\Delta v}_x^2 + {\Delta v}_y^2 + {\Delta v}_z^2\\
          *      &= 4^2 + 4^2 + 2^2 \rightarrow 16 + 16 + 4\\
          *      &= 36
-         * \f}
+         * \end{aligned}\f]
          *
          * This is a pure method. Calling this without using the result has no effect and can introduce overhead for
          * calling the method.
@@ -1317,7 +1317,7 @@ namespace NovelRT::Maths
      * @brief Calculates the product of the provided GeoVector3F and the provided scalar.
      *
      * @details
-     * An example of a multiplication between a three-dimensional vector and a scalar: \f{align*}{
+     * An example of a multiplication between a three-dimensional vector and a scalar: \f[\begin{aligned}
      *      4
      *      \times
      *      \begin{pmatrix}
@@ -1349,7 +1349,7 @@ namespace NovelRT::Maths
      *      24\\
      *      12
      *      \end{pmatrix}
-     * \f}
+     * \end{aligned}\f]
      *
      * This is a pure method. Calling this without using the result has no effect and can introduce overhead for calling
      * the method.

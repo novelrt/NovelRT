@@ -1,7 +1,9 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include <limits>
 #include <mutex>
+#include <stdexcept>
 #include <utility>
 
 #include <NovelRT/Ecs/EntityAllocator.hpp>
@@ -10,7 +12,7 @@
 namespace NovelRT::Ecs
 {
     const EntityAllocator::GenerationAllocationState* EntityAllocator::GetGenerationIfTracked(
-        EntityId entity) const noexcept
+        uint32_t entity) const noexcept
     {
         auto it = _generationStates.find(entity);
 
@@ -27,7 +29,7 @@ namespace NovelRT::Ecs
     {
     }
 
-    EntityAllocator::GenerationAllocationState* EntityAllocator::GetGenerationIfTracked(EntityId entity) noexcept
+    EntityAllocator::GenerationAllocationState* EntityAllocator::GetGenerationIfTracked(uint32_t entity) noexcept
     {
         // TODO: Find a better way to do this than just duplicating code because of the const constraint. - Matt J.
         auto it = _generationStates.find(entity);
@@ -44,11 +46,11 @@ namespace NovelRT::Ecs
     {
         std::scoped_lock lock(*_accessMutex);
 
-        static auto& factory = AtomFactoryDatabase::GetFactory("EntityId");
+        static auto& factory = AtomFactoryDatabase::GetFactory("EntityHandle");
 
         if (!_freedEntities.empty())
         {
-            EntityId freedEntity = _freedEntities.back();
+            uint32_t freedEntity = _freedEntities.back();
             _freedEntities.pop_back();
 
             auto& state = _generationStates.at(freedEntity);
@@ -56,35 +58,41 @@ namespace NovelRT::Ecs
             state.Generation++;
             state.IsCurrentlyAllocated = true;
 
-            return {.Id = freedEntity, .Generation = state.Generation};
+            return {freedEntity, state.Generation};
         }
 
-        EntityId newEntity = factory.GetNext();
-        size_t generation = 0ULL;
+        const auto rawId = factory.GetNext();
+        if (rawId > std::numeric_limits<uint32_t>::max())
+        {
+            throw std::overflow_error("Entity ID space exhausted");
+        }
+
+        uint32_t newEntity = static_cast<uint32_t>(rawId);
+        uint32_t generation = 0;
 
         _generationStates.emplace(newEntity,
                                   GenerationAllocationState{.Generation = generation, .IsCurrentlyAllocated = true});
 
-        return {.Id = newEntity, .Generation = generation};
+        return {newEntity, generation};
     }
 
     void EntityAllocator::Free(const EntityHandle& handle)
     {
         std::scoped_lock lock(*_accessMutex);
 
-        auto* generation = GetGenerationIfTracked(handle.Id);
+        auto* generation = GetGenerationIfTracked(static_cast<uint32_t>(handle.Id));
 
         if (generation == nullptr || !generation->IsCurrentlyAllocated || generation->Generation != handle.Generation)
         {
             return;
         }
 
-        _freedEntities.emplace_back(handle.Id);
+        _freedEntities.emplace_back(static_cast<uint32_t>(handle.Id));
 
         generation->IsCurrentlyAllocated = false;
     }
 
-    EntityHandle EntityAllocator::CreateHandleForAllocated(EntityId entity) const
+    EntityHandle EntityAllocator::CreateHandleForAllocated(uint32_t entity) const
     {
         std::scoped_lock lock(*_accessMutex);
 
@@ -95,14 +103,14 @@ namespace NovelRT::Ecs
             throw Exceptions::KeyNotFoundException();
         }
 
-        return {.Id = entity, .Generation = generation->Generation};
+        return {entity, generation->Generation};
     }
 
     bool EntityAllocator::IsValid(const EntityHandle& handle) const noexcept
     {
         std::scoped_lock lock(*_accessMutex);
 
-        const auto* generation = GetGenerationIfTracked(handle.Id);
+        const auto* generation = GetGenerationIfTracked(static_cast<uint32_t>(handle.Id));
 
         return generation != nullptr && generation->IsCurrentlyAllocated && generation->Generation == handle.Generation;
     }

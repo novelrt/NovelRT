@@ -19,17 +19,17 @@ namespace NovelRT::Ecs
     {
     private:
         Catalogue& _catalogue;
-        EntityId _owningEntity;
+        EntityHandle _owningEntity;
         Components::EntityGraphComponent _component;
         std::optional<LinkedEntityListView> _childrenChanges;
-        std::map<EntityId, EntityGraphView> _externalChanges;
+        std::map<EntityHandle, EntityGraphView> _externalChanges;
         bool _hasBeenCommitted;
 
         LinkedEntityListView& GetChildrenChanges();
 
     public:
         EntityGraphView(Catalogue& catalogue,
-                        EntityId owningEntity,
+                        EntityHandle owningEntity,
                         Components::EntityGraphComponent component) noexcept;
 
         EntityGraphView(EntityGraphView&& other) noexcept = default;
@@ -37,35 +37,20 @@ namespace NovelRT::Ecs
 
         ~EntityGraphView();
 
-        [[nodiscard]] inline EntityId GetRawEntityId() const noexcept
-        {
-            return _owningEntity;
-        }
+        [[nodiscard]] EntityHandle GetRawEntityHandle() const noexcept;
 
-        [[nodiscard]] inline bool HasParent() const noexcept
-        {
-            return _component.parent != std::numeric_limits<EntityId>::max();
-        }
+        [[nodiscard]] bool HasParent() const noexcept;
 
-        [[nodiscard]] inline bool HasChildren() const noexcept
-        {
-            return _component.childrenStartNode != std::numeric_limits<EntityId>::max();
-        }
+        [[nodiscard]] bool HasChildren() const noexcept;
 
-        [[nodiscard]] inline Components::EntityGraphComponent& GetRawComponentData() noexcept
-        {
-            return _component;
-        }
+        [[nodiscard]] Components::EntityGraphComponent& GetRawComponentData() noexcept;
 
-        [[nodiscard]] inline const Components::EntityGraphComponent& GetRawComponentData() const noexcept
-        {
-            return _component;
-        }
+        [[nodiscard]] const Components::EntityGraphComponent& GetRawComponentData() const noexcept;
 
         [[nodiscard]] std::vector<std::reference_wrapper<EntityGraphView>> GetOriginalChildren();
 
-        EntityGraphView& AddInsertChildInstruction(EntityId newChildEntity);
-        EntityGraphView& AddRemoveChildInstruction(EntityId childToRemove);
+        EntityGraphView& AddInsertChildInstruction(EntityHandle newChildEntity);
+        EntityGraphView& AddRemoveChildInstruction(EntityHandle childToRemove);
         void Commit();
     };
 }
