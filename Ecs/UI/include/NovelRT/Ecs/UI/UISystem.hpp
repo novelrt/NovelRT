@@ -139,7 +139,17 @@ namespace NovelRT::Ecs::UI
             {
                 ImGui::SetNextWindowSize(ImVec2(transform.scale.x * scaleX, transform.scale.y * scaleY));
                 ImGui::SetNextWindowPos(ImVec2(transform.position.x * scaleX, transform.position.y * scaleY));
-                ImGui::Begin(container.title->c_str(), NULL,
+                
+                // Adding ## + the entity handle allows windows to always be unique, even w/o a title defined.
+                std::string imguiTitle = "";
+                if(container.title != nullptr)
+                {
+                    imguiTitle += *container.title;
+                }
+                imguiTitle += "##";
+                imguiTitle += std::to_string(static_cast<size_t>(entity));
+                
+                ImGui::Begin(imguiTitle.c_str(), NULL,
                              ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize);
             }
         }
