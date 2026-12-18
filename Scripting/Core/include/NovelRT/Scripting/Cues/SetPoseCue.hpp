@@ -19,11 +19,11 @@ namespace NovelRT::Scripting::Cues
         };
 
     private:
-        std::string _character;
+        std::string _speaker;
         Pose _pose;
 
     public:
-        explicit SetPoseCue(std::string character, Pose pose);
+        explicit SetPoseCue(std::string speaker, Pose pose);
         virtual ~SetPoseCue() override = default;
 
         SetPoseCue(const SetPoseCue&) = delete;
@@ -32,8 +32,8 @@ namespace NovelRT::Scripting::Cues
         SetPoseCue& operator=(const SetPoseCue&) = delete;
         SetPoseCue& operator=(SetPoseCue&&) = default;
 
-        const std::string GetCharacter() const;
-        const Pose GetPose() const;
+        const std::string GetSpeaker() const;
+        const Pose& GetPose() const;
 
         std::unique_ptr<DecisionTreeCue> Clone() const override;
 

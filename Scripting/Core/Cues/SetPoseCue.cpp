@@ -1,21 +1,21 @@
 #include <NovelRT/Scripting/Cues/SetPoseCue.hpp>
 
-NovelRT::Scripting::Cues::SetPoseCue::SetPoseCue(std::string character, Pose pose)
-    : _character(character), _pose(pose)
+NovelRT::Scripting::Cues::SetPoseCue::SetPoseCue(std::string speaker, Pose pose)
+    : _speaker(speaker), _pose(pose)
 {
 }
 
-const std::string NovelRT::Scripting::Cues::SetPoseCue::GetCharacter() const
+const std::string NovelRT::Scripting::Cues::SetPoseCue::GetSpeaker() const
 {
-    return _character;
+    return _speaker;
 }
 
-auto NovelRT::Scripting::Cues::SetPoseCue::GetPose() const -> const Pose
+auto NovelRT::Scripting::Cues::SetPoseCue::GetPose() const -> const Pose&
 {
     return _pose;
 }
 
 auto NovelRT::Scripting::Cues::SetPoseCue::Clone() const -> std::unique_ptr<DecisionTreeCue>
 {
-    return std::make_unique<SetPoseCue>(_character, _pose);
+    return std::make_unique<SetPoseCue>(_speaker, _pose);
 }

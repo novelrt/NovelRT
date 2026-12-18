@@ -55,7 +55,7 @@ void LogCue(const NovelRT::Scripting::DecisionTreeCue* cue, size_t depth = 0)
     if (const auto* compound = dynamic_cast<const NovelRT::Scripting::Cues::CompoundCue*>(cue))
     {
         std::cout << indent << "- Compound cue:\n";
-        for (const auto* member : compound->children())
+        for (const auto* member : compound->Children())
         {
             LogCue(member, depth + 2);
         }
@@ -66,7 +66,7 @@ void LogCue(const NovelRT::Scripting::DecisionTreeCue* cue, size_t depth = 0)
     }
     else if (const auto* pose = dynamic_cast<const NovelRT::Scripting::Cues::SetPoseCue*>(cue))
     {
-        std::cout << indent << "- " << pose->GetCharacter() << " to pose " << pose->GetPose().Name << '\n';
+        std::cout << indent << "- " << pose->GetSpeaker() << " to pose " << pose->GetPose().Name << '\n';
     }
     else if (const auto* animate = dynamic_cast<const NovelRT::Scripting::Cues::AnimateCue<double>*>(cue))
     {

@@ -8,8 +8,8 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Scripting::Graphics
     NovelRT::ResourceManagement
 
   SOURCES
-    PoseToSpriteTranslationSystem.cpp
+    ScriptingGraphicsSystem.cpp
 
   HEADERS
-    include/NovelRT/Ecs/Scripting/Graphics/PoseToSpriteTranslationSystem.hpp
+    include/NovelRT/Ecs/Scripting/Graphics/ScriptingGraphicsSystem.hpp
 )

@@ -28,7 +28,7 @@ namespace NovelRT::Scripting::Cues
         CompoundCue& operator=(CompoundCue&&) = default;
 
         // N.B. This needs to be declared here because ranges are weird.
-        std::ranges::view auto children() const
+        std::ranges::view auto Children() const
         {
             return _cues | std::views::transform([](const auto& it){ return it.get(); });
         };

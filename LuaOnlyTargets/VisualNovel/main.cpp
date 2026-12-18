@@ -31,8 +31,9 @@
 #include <NovelRT/Ecs/Scripting/EcsScriptingBuilder.hpp>
 #include <NovelRT/Ecs/Scripting/StepSystems/BranchStepSystem.hpp>
 #include <NovelRT/Ecs/Scripting/StepSystems/SpokenLineStepSystem.hpp>
+#include <NovelRT/Ecs/Scripting/StepSystems/TriggerCueStepSystem.hpp>
 
-#include <NovelRT/Ecs/Scripting/Graphics/PoseToSpriteTranslationSystem.hpp>
+#include <NovelRT/Ecs/Scripting/Graphics/ScriptingGraphicsSystem.hpp>
 #include <NovelRT/Ecs/Scripting/UI/BranchTranslationSystem.hpp>
 #include <NovelRT/Ecs/Scripting/UI/SpokenLineTranslationSystem.hpp>
 
@@ -335,6 +336,8 @@ int main()
                             { return std::make_shared<BranchStepSystem>(manager, scheduler); })
         .RegisterStepSystem([](auto& manager, auto& scheduler)
                             { return std::make_shared<SpokenLineStepSystem>(manager, scheduler); })
+        .RegisterStepSystem([](auto& manager, auto& scheduler)
+                            { return std::make_shared<TriggerCueStepSystem>(manager, scheduler); })
         .RegisterStepSystem([](auto& manager, auto&) { return std::make_shared<BeginDecisionTreeSystem>(manager); });
 
     AddUI<Vulkan::VulkanGraphicsBackend, NovelRT::Input::Glfw::GlfwInputBackend,

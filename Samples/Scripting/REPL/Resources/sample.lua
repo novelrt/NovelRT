@@ -8,13 +8,12 @@ speaker "character" {
   }
 }
 
-local shock = cue.sfx { sound = "shock.ogg" }
-local awe = cue.sfx { sound = "awe.ogg" }
-local shockAndAwe = cue.compound { shock, awe }
+--local shock = cue.sfx { sound = "shock.ogg" }
+--local awe = cue.sfx { sound = "awe.ogg" }
+--local shockAndAwe = cue.compound { shock, awe }
 
 local makeSad = cue.compound{
-  shockAndAwe,
-  -- TODO: this doesn't actually validate anything yet. It probably should...
+  --shockAndAwe,
   cue.pose { speaker = character, pose = "sad" },
   cue.animate {
     speaker = character,
@@ -34,10 +33,10 @@ while true do
 
   local chosen = choice "This is a choice" { "Option 1", "Option 2" }
   if chosen == 1 then
-    awe()
+    --awe()
     narrator "You chose the first option."
   else
-    shock()
+    --shock()
     narrator "You chose the second option."
     break
   end
