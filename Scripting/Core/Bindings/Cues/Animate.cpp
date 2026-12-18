@@ -18,7 +18,7 @@ using namespace NovelRT::Scripting::Cues;
 
 static std::string GetSpeakerName(lua_State* L, int arg)
 {
-    std::optional<std::string> speaker = std::nullopt;
+    std::optional<SpeakerInfo*> speaker = std::nullopt;
 
     lua_pushliteral(L, "speaker");
     if (lua_rawget(L, arg) == LUA_TUSERDATA)
@@ -32,7 +32,7 @@ static std::string GetSpeakerName(lua_State* L, int arg)
     }
 
     lua_pop(L, 1);
-    return speaker.value();
+    return speaker.value()->Name;
 }
 
 static std::string GetPropertyName(lua_State* L, int arg)

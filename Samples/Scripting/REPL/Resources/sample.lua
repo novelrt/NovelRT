@@ -4,9 +4,7 @@ speaker "character" {
   poses = {
     happy = { sprite = "happy.png" },
     angry = { sprite = "angry.png" },
-    angry_left = { sprite = "angry.png", position = { -100, 0 } },
-    sad = { sprite = "sad.png", scale = { 1, 1 } },
-    sad_flip = { sprite = "sad.png", scale = { -1, 1 } }
+    sad = { sprite = "sad.png" }
   }
 }
 
@@ -17,7 +15,7 @@ local shockAndAwe = cue.compound { shock, awe }
 local makeSad = cue.compound{
   shockAndAwe,
   -- TODO: this doesn't actually validate anything yet. It probably should...
-  cue.pose { character = "character", pose = "sad" },
+  cue.pose { speaker = character, pose = "sad" },
   cue.animate {
     speaker = character,
     property = "position",

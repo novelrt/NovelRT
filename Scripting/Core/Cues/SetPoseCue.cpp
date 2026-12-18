@@ -1,6 +1,6 @@
 #include <NovelRT/Scripting/Cues/SetPoseCue.hpp>
 
-NovelRT::Scripting::Cues::SetPoseCue::SetPoseCue(std::string character, std::string pose)
+NovelRT::Scripting::Cues::SetPoseCue::SetPoseCue(std::string character, Pose pose)
     : _character(character), _pose(pose)
 {
 }
@@ -10,7 +10,7 @@ const std::string NovelRT::Scripting::Cues::SetPoseCue::GetCharacter() const
     return _character;
 }
 
-const std::string NovelRT::Scripting::Cues::SetPoseCue::GetPose() const
+auto NovelRT::Scripting::Cues::SetPoseCue::GetPose() const -> const Pose
 {
     return _pose;
 }

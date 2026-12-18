@@ -7,6 +7,8 @@
 
 #include <memory>
 #include <optional>
+#include <string>
+#include <unordered_map>
 
 // clang-format off
 // Lua includes operate in this order.
@@ -26,8 +28,20 @@ void RegisterSpeaker(lua_State* L);
 void RegisterChoice(lua_State* L);
 void RegisterCue(lua_State* L);
 
+struct PoseInfo
+{
+    std::string Sprite;
+};
+
+struct SpeakerInfo
+{
+    std::string Name;
+    std::optional<std::string> ActivePose;
+    std::unordered_map<std::string, PoseInfo> Poses;
+};
+
 int CreateSpeaker(lua_State* L);
-std::optional<std::string> GetSpeaker(lua_State* L, int idx);
+SpeakerInfo* GetSpeaker(lua_State* L, int idx);
 
 int CreateChoice(lua_State* L);
 

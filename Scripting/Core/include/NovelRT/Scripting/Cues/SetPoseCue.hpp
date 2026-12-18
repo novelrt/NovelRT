@@ -11,12 +11,19 @@ namespace NovelRT::Scripting::Cues
 {
     class SetPoseCue final : public DecisionTreeCue
     {
+    public:
+        struct Pose
+        {
+            std::string Name;
+            std::string Sprite;
+        };
+
     private:
         std::string _character;
-        std::string _pose;
+        Pose _pose;
 
     public:
-        explicit SetPoseCue(std::string character, std::string pose);
+        explicit SetPoseCue(std::string character, Pose pose);
         virtual ~SetPoseCue() override = default;
 
         SetPoseCue(const SetPoseCue&) = delete;
@@ -26,8 +33,10 @@ namespace NovelRT::Scripting::Cues
         SetPoseCue& operator=(SetPoseCue&&) = default;
 
         const std::string GetCharacter() const;
-        const std::string GetPose() const;
+        const Pose GetPose() const;
 
         std::unique_ptr<DecisionTreeCue> Clone() const override;
+
+
     };
 }

@@ -7,25 +7,6 @@
 
 #include "../Bindings.hpp"
 
-#include <optional>
-#include <string>
-#include <unordered_map>
-
-struct PoseInfo
-{
-    std::string sprite;
-    double xPos = 0;
-    double yPos = 0;
-    double xScale = 1;
-    double yScale = 1;
-};
-
-struct SpeakerInfo
-{
-    std::string name;
-    std::optional<std::string> activePose;
-    std::unordered_map<std::string, PoseInfo> poses;
-};
 
 PoseInfo ReadPoseInfo(lua_State* L, int arg, int idx, const char* name)
 {
@@ -36,61 +17,13 @@ PoseInfo ReadPoseInfo(lua_State* L, int arg, int idx, const char* name)
     {
         std::size_t spriteLength;
         const char* sprite = lua_tolstring(L, -1, &spriteLength);
-        result.sprite = std::string(sprite, spriteLength);
+        result.Sprite = std::string(sprite, spriteLength);
         lua_pop(L, 1);
     }
     else if (!lua_isnoneornil(L, -1))
     {
         int spriteIdx = lua_absindex(L, -1);
         NovelRT::FieldTypeError(L, arg, spriteIdx, lua_pushfstring(L, "poses.%s.sprite", name), lua_typename(L, LUA_TSTRING));
-    }
-
-    if (lua_getfield(L, idx, "position") == LUA_TTABLE)
-    {
-        if (lua_rawgeti(L, -1, 1) != LUA_TNUMBER)
-        {
-            int positionIdx = lua_absindex(L, -1);
-            NovelRT::FieldTypeError(L, arg, positionIdx, lua_pushfstring(L, "poses.%s.position[1]", name), lua_typename(L, LUA_TNUMBER));
-        }
-        result.xPos = lua_tonumber(L, -1);
-        lua_pop(L, 1);
-
-        if (lua_rawgeti(L, -1, 2) != LUA_TNUMBER)
-        {
-            int positionIdx = lua_absindex(L, -1);
-            NovelRT::FieldTypeError(L, arg, positionIdx, lua_pushfstring(L, "poses.%s.position[2]", name), lua_typename(L, LUA_TNUMBER));
-        }
-        result.yPos = lua_tonumber(L, -1);
-        lua_pop(L, 2);
-    }
-    else if (!lua_isnoneornil(L, -1))
-    {
-        int positionIdx = lua_absindex(L, -1);
-        NovelRT::FieldTypeError(L, arg, positionIdx, lua_pushfstring(L, "poses.%s.position", name), lua_typename(L, LUA_TNUMBER));
-    }
-
-    if (lua_getfield(L, idx, "scale") == LUA_TTABLE)
-    {
-        if (lua_rawgeti(L, -1, 1) != LUA_TNUMBER)
-        {
-            int scaleIdx = lua_absindex(L, -1);
-            NovelRT::FieldTypeError(L, arg, scaleIdx, lua_pushfstring(L, "poses.%s.scale[1]", name), lua_typename(L, LUA_TNUMBER));
-        }
-        result.xScale = lua_tonumber(L, -1);
-        lua_pop(L, 1);
-
-        if (lua_rawgeti(L, -1, 2) != LUA_TNUMBER)
-        {
-            int scaleIdx = lua_absindex(L, -1);
-            NovelRT::FieldTypeError(L, arg, scaleIdx, lua_pushfstring(L, "poses.%s.scale[2]", name), lua_typename(L, LUA_TNUMBER));
-        }
-        result.yScale = lua_tonumber(L, -1);
-        lua_pop(L, 2);
-    }
-    else if (!lua_isnoneornil(L, -1))
-    {
-        int scaleIdx = lua_absindex(L, -1);
-        NovelRT::FieldTypeError(L, arg, scaleIdx, lua_pushfstring(L, "poses.%s.scale", name), lua_typename(L, LUA_TNUMBER));
     }
 
     return result;
@@ -141,9 +74,9 @@ int SetSpeakerAdditionalProps(lua_State* L)
 
     if (lua_getfield(L, 1, "poses") == LUA_TTABLE)
     {
-        it->poses = ReadPoses(L, 1, -1);
-        if (it->poses.size() > 0)
-            it->activePose = it->poses.begin()->first;
+        it->Poses = ReadPoses(L, 1, -1);
+        if (it->Poses.size() > 0)
+            it->ActivePose = it->Poses.begin()->first;
     }
     else if (!lua_isnoneornil(L, -1))
     {
@@ -156,13 +89,13 @@ int SetSpeakerAdditionalProps(lua_State* L)
         const char* p = luaL_tolstring(L, -1, &pLength);
         std::string pose(p, pLength);
 
-        if (auto search = it->poses.find(pose); search == it->poses.end())
+        if (auto search = it->Poses.find(pose); search == it->Poses.end())
         {
             const char* msg = lua_pushfstring(L, "bad field %s (unknown pose %s)", "pose", p);
             return luaL_argerror(L, 1, msg);
         }
 
-        it->activePose = pose;
+        it->ActivePose = pose;
     }
     else if (!lua_isnoneornil(L, -1))
     {
@@ -192,11 +125,11 @@ int CreateSpeaker(lua_State* L)
     return 1;
 }
 
-std::optional<std::string> GetSpeaker(lua_State* L, int idx)
+SpeakerInfo* GetSpeaker(lua_State* L, int idx)
 {
     SpeakerInfo* it = static_cast<SpeakerInfo*>(luaL_testudata(L, idx, "Speaker"));
-    if (it == nullptr) return std::nullopt;
-    return it->name;
+    if (it == nullptr) return nullptr;
+    return it;
 }
 
 int CleanupSpeaker(lua_State* L)
@@ -222,7 +155,7 @@ int ProduceSpeakerLine(lua_State* L)
     lua_rawget(L, LUA_REGISTRYINDEX);
     auto* manager = static_cast<NovelRT::Scripting::ScriptManager*>(lua_touserdata(L, -1));
 
-    auto* data = new NovelRT::Scripting::Statuses::SpokenLine(it->name, text, L, manager->shared_from_this());
+    auto* data = new NovelRT::Scripting::Statuses::SpokenLine(it->Name, text, L, manager->shared_from_this());
     lua_pushlightuserdata(L, data);
     return lua_yieldk(L, 1, 0, ProduceSpeakerLine_Cont);
 }
