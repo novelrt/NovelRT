@@ -159,6 +159,8 @@ namespace NovelRT::Ecs::UI
 
             if (buttons.TryGetComponent(entity, button) && transforms.TryGetComponent(entity, transform))
             {
+                ImGui::PushID(reinterpret_cast<const void*>(static_cast<uintptr_t>(static_cast<size_t>(entity))));
+
                 // Gotta push styling first, then call button
                 ImGui::PushStyleColor(ImGuiCol_Button,
                                       ImVec4(button.bgColour.getRScalar(), button.bgColour.getGScalar(),
@@ -188,6 +190,8 @@ namespace NovelRT::Ecs::UI
 
                 // Remove the styling lest there be demons ahead... or oddities.
                 ImGui::PopStyleColor(4);
+
+                ImGui::PopID();
             }
         }
 
