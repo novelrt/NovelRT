@@ -23,6 +23,8 @@ namespace NovelRT::Ecs
 
         void PushComponentUpdateInstruction(EntityHandle entity, void* instructionState);
 
+        void PushComponentAssignmentInstruction(EntityHandle entity, const void* instructionState);
+
         void RemoveComponent(EntityHandle entity);
 
         [[nodiscard]] ComponentBufferMemoryContainer::ImmutableDataView GetComponent(EntityHandle entity) const;

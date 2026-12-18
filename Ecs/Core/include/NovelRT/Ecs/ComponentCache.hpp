@@ -58,6 +58,7 @@ namespace NovelRT::Ecs
          *
          * @param sizeOfDataType The size of the object type, in bytes.
          * @param deleteInstructionState The object state that indicates that the component should be deleted.
+         * @param componentComparatorLogic Compares component states. Concurrent invocations may occur.
          * @param componentUpdateLogic The function to use for concurrent update consolidation.
          * @param serialisedTypeName The type name to use for data serialisation.
          * @return the ID of the new component type and associated ComponentBufferMemoryContainer

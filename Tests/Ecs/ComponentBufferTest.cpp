@@ -68,6 +68,37 @@ TEST(ComponentBufferTest, PushComponentUpdateInstructionRemovesEntryCorrectly)
     EXPECT_EQ(buffer.GetImmutableDataLength(), 0);
 }
 
+TEST(ComponentBufferTest, PushComponentAssignmentInstructionReplacesStateOnNextFrame)
+{
+    auto buffer = ComponentBuffer<int32_t>(1, -1, "THROW_AWAY");
+    const EntityHandle entity{7, 3};
+
+    buffer.PushComponentAssignmentInstruction(0, entity, 5);
+    EXPECT_FALSE(buffer.HasComponent(entity));
+    buffer.PrepComponentBufferForFrame({});
+    ASSERT_TRUE(buffer.HasComponent(entity));
+    EXPECT_EQ(buffer.GetComponent(entity), 5);
+
+    buffer.PushComponentAssignmentInstruction(0, entity, 10);
+    buffer.PushComponentAssignmentInstruction(0, entity, 20);
+    EXPECT_EQ(buffer.GetComponent(entity), 5);
+    buffer.PrepComponentBufferForFrame({});
+    EXPECT_EQ(buffer.GetComponent(entity), 20);
+
+    buffer.PushComponentAssignmentInstruction(0, entity, buffer.GetDeleteInstructionState());
+    buffer.PrepComponentBufferForFrame({});
+    EXPECT_FALSE(buffer.HasComponent(entity));
+}
+
+TEST(ComponentBufferTest, PushComponentAssignmentInstructionRejectsInvalidPoolId)
+{
+    auto buffer = ComponentBuffer<int32_t>(1, -1, "THROW_AWAY");
+
+    EXPECT_THROW(buffer.PushComponentAssignmentInstruction(1, EntityHandle(0, 0), 10), std::out_of_range);
+    buffer.PrepComponentBufferForFrame({});
+    EXPECT_EQ(buffer.GetImmutableDataLength(), 0);
+}
+
 TEST(ComponentBufferTest, ForRangeSupportWorksCorrectly)
 {
     auto buffer = ComponentBuffer<int32_t>(1, -1, "THROW_AWAY");
@@ -80,6 +111,30 @@ TEST(ComponentBufferTest, ForRangeSupportWorksCorrectly)
     {
         EXPECT_EQ(intComponent, 10);
     }
+}
+
+TEST(ComponentBufferTest, IteratorReturnsCorrectHandlesAndValuesForDifferentGenerations)
+{
+    auto buffer = ComponentBuffer<int32_t>(1, -1, "THROW_AWAY");
+    const EntityHandle first{42, 3};
+    const EntityHandle nextGeneration{42, 4};
+
+    buffer.PushComponentUpdateInstruction(0, first, 10);
+    buffer.PushComponentUpdateInstruction(0, nextGeneration, 20);
+    buffer.PrepComponentBufferForFrame({});
+
+    ASSERT_EQ(buffer.GetImmutableDataLength(), 2);
+    EXPECT_EQ(buffer.GetComponent(first), 10);
+    EXPECT_EQ(buffer.GetComponent(nextGeneration), 20);
+
+    auto it = buffer.begin();
+    auto [firstKey, firstValue] = *it;
+    ++it;
+    auto [secondKey, secondValue] = *it;
+    EXPECT_EQ(firstKey, first);
+    EXPECT_EQ(firstValue, 10);
+    EXPECT_EQ(secondKey, nextGeneration);
+    EXPECT_EQ(secondValue, 20);
 }
 
 TEST(ComponentBufferTest, ConcurrentAccessWorksCorrectly)
@@ -139,17 +194,17 @@ TEST(ComponentBufferTest, TypeWithoutMergeOperatorSupportsAssignmentOnly)
     using Component = std::array<int32_t, 1>;
     auto buffer = ComponentBuffer<Component>(1, Component{-1}, "THROW_AWAY");
 
-    EXPECT_THROW(buffer.PushComponentUpdateInstruction(0, EntityHandle(0, 0), Component{10}), Exceptions::InvalidOperationException);
+    EXPECT_THROW(buffer.PushComponentUpdateInstruction(0, EntityHandle(0, 0), Component{10}),
+                 Exceptions::InvalidOperationException);
 
-    auto container = buffer.GetUnderlyingContainer();
     Component state{10};
-    container->PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &state);
+    buffer.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), state);
     buffer.PrepComponentBufferForFrame({});
 
     EXPECT_EQ(buffer.GetComponent(EntityHandle(0, 0)), state);
 
     state = Component{3};
-    container->PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &state);
+    buffer.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), state);
     buffer.PrepComponentBufferForFrame({});
 
     EXPECT_EQ(buffer.GetComponent(EntityHandle(0, 0)), state);
@@ -179,7 +234,7 @@ TEST(ComponentBufferTest, TypeWithoutAssignmentOperatorSupportsMergeOnly)
     auto buffer = ComponentBuffer<MergeOnlyComponent>(1, MergeOnlyComponent{-1}, "THROW_AWAY");
     MergeOnlyComponent state{10};
 
-    EXPECT_THROW(buffer.GetUnderlyingContainer()->PushComponentAssignmentInstruction(0, EntityHandle(0, 0), &state),
+    EXPECT_THROW(buffer.PushComponentAssignmentInstruction(0, EntityHandle(0, 0), state),
                  Exceptions::InvalidOperationException);
 
     buffer.PushComponentUpdateInstruction(0, EntityHandle(0, 0), state);
@@ -188,4 +243,32 @@ TEST(ComponentBufferTest, TypeWithoutAssignmentOperatorSupportsMergeOnly)
     buffer.PrepComponentBufferForFrame({});
 
     EXPECT_EQ(buffer.GetComponent(EntityHandle(0, 0)).value, 20);
+}
+
+TEST(ComponentBufferTest, AssignmentFlagsFollowDenseOrderAndResetBetweenFrames)
+{
+    auto container = ComponentBuffer<int32_t>(1, -1, "THROW_AWAY");
+    int32_t initial = 5;
+
+    container.PushComponentUpdateInstruction(0, EntityHandle(7, 0), initial);
+    container.PushComponentUpdateInstruction(0, EntityHandle(2, 0), initial);
+    container.PrepComponentBufferForFrame({});
+
+    int32_t update = 3;
+    int32_t assignment = 10;
+
+    container.PushComponentUpdateInstruction(0, EntityHandle(7, 0), update);
+    container.PushComponentUpdateInstruction(0, EntityHandle(2, 0), update);
+    container.PushComponentAssignmentInstruction(0, EntityHandle(2, 0), assignment);
+    container.PrepComponentBufferForFrame({});
+
+    EXPECT_EQ(container.GetComponent(EntityHandle(7, 0)), 8);
+    EXPECT_EQ(container.GetComponent(EntityHandle(2, 0)), 10);
+
+    container.PushComponentUpdateInstruction(0, EntityHandle(2, 0), update);
+    container.PushComponentUpdateInstruction(0, EntityHandle(7, 0), update);
+    container.PrepComponentBufferForFrame({});
+
+    EXPECT_EQ(container.GetComponent(EntityHandle(2, 0)), 13);
+    EXPECT_EQ(container.GetComponent(EntityHandle(7, 0)), 11);
 }

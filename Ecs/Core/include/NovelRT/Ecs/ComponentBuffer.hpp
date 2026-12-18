@@ -26,9 +26,8 @@ namespace NovelRT::Ecs
      * You should not have component types that are massively complex as there may be many copy instructions that are
      * not SIMDifiable if the type is too complicated. The type T of the ComponentBuffer must be trivially copyable as
      * defined by the C++ language reference. This is due to the internal language binding mechanisms of NovelRT, and is
-     * enforced by a check against std::is_trivally_copyable. The type in question will need to have addition and an
-     * equality comparison operator implemented in order for it to function as a type a ComponentBuffer can manage for
-     * you.
+     * enforced by a check against std::is_trivially_copyable. The type must support equality comparison and at least
+     * one of update merging using operator+= or copy assignment.
      *
      * @tparam T The type of component this ComponentBuffer will manage.
      */
@@ -53,7 +52,7 @@ namespace NovelRT::Ecs
         ComponentBuffer(size_t poolSize, T deleteInstructionState, const std::string& serialisedTypeName) noexcept
             : _innerContainer(nullptr)
         {
-            static_assert(std::is_trivially_copyable<T>::value,
+            static_assert(std::is_trivially_copyable_v<T>,
                           "Value type must be trivially copyable for use with a ComponentBuffer. See the documentation "
                           "for more information.");
 
@@ -133,14 +132,43 @@ namespace NovelRT::Ecs
          * @brief Gets the delete instruction state for type T.
          *
          * If this state is pushed in as an update instruction, the entity in question will no longer have this
-         * component attached and the component will be deleted. This is a pure method. Calling this without using the
-         * result has no effect and introduces overhead for calling a method.
+         * component attached and the component will be deleted. Removal takes precedence over updates and assignments
+         * queued in the same frame. This is a pure method. Calling this without using the result has no effect and
+         * introduces overhead for calling a method.
          *
          * @return T in the specified state that represents deletion.
          */
         [[nodiscard]] T GetDeleteInstructionState() const noexcept
         {
             return *reinterpret_cast<const T*>(_innerContainer->GetDeleteInstructionState().GetDataHandle());
+        }
+
+        /**
+         * @brief Checks whether T has supported update and merge logic.
+         *
+         * This is a pure method. Calling this without using the result has no effect and introduces overhead for
+         * calling a method.
+         *
+         * @return true if it does.
+         * @return false if it doesn't.
+         */
+        [[nodiscard]] bool HasUpdateLogic() const noexcept
+        {
+            return _innerContainer->HasUpdateLogic();
+        }
+
+        /**
+         * @brief Checks whether T has supported direct assignment logic.
+         *
+         * This is a pure method. Calling this without using the result has no effect and introduces overhead for
+         * calling a method.
+         *
+         * @return true if it does.
+         * @return false if it doesn't.
+         */
+        [[nodiscard]] bool HasAssignmentLogic() const noexcept
+        {
+            return _innerContainer->HasAssignmentLogic();
         }
 
         /**
@@ -157,6 +185,25 @@ namespace NovelRT::Ecs
         void PushComponentUpdateInstruction(size_t poolId, EntityHandle entity, T component)
         {
             _innerContainer->PushComponentUpdateInstruction(poolId, entity, &component);
+        }
+
+        /**
+         * @brief Queues a component assignment for the next frame.
+         *
+         * The assigned state replaces the existing component state. Assigning the delete instruction state removes the
+         * component instead.
+         *
+         * @param poolId The pool ID associated with the thread attempting to push the assignment instruction.
+         * @param entity The target entity within this particular ECS instance.
+         * @param component The component state to assign.
+         *
+         * @exception Exceptions::InvalidOperationException if the component type does not support assignment.
+         * @exception std::out_of_range if an invalid poolId is provided.
+         * @exception std::bad_alloc if memory allocation fails.
+         */
+        void PushComponentAssignmentInstruction(size_t poolId, EntityHandle entity, T component)
+        {
+            _innerContainer->PushComponentAssignmentInstruction(poolId, entity, &component);
         }
 
         /**

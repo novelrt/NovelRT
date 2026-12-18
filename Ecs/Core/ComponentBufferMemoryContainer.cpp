@@ -26,6 +26,7 @@ namespace NovelRT::Ecs
         : _rootSet(SparseSetMemoryContainer(sizeOfDataTypeInBytes)),
           _updateSets{},
           _assignmentFlags(poolSize),
+          _removalQueues(poolSize),
           _deleteInstructionState(sizeOfDataTypeInBytes),
           _sizeOfDataTypeInBytes(sizeOfDataTypeInBytes),
           _componentUpdateLogic(std::move(componentUpdateLogic)),
@@ -63,9 +64,9 @@ namespace NovelRT::Ecs
                 const bool isAssignment = flags[denseIndex++] != 0;
                 if (_componentComparatorLogic(component.GetDataHandle(), _deleteInstructionState.data()))
                 {
-                    _rootSet.TryRemove(entity);
+                    continue;
                 }
-                else if (!_rootSet.ContainsKey(entity))
+                if (!_rootSet.ContainsKey(entity))
                 {
                     _rootSet.Insert(entity, component.GetDataHandle());
                 }
@@ -83,9 +84,31 @@ namespace NovelRT::Ecs
                     }
                 }
             }
+        }
+
+        for (size_t poolId = 0; poolId < _updateSets.size(); poolId++)
+        {
+            auto& updateSet = _updateSets[poolId];
+
+            for (auto [entity, component] : updateSet)
+            {
+                if (_componentComparatorLogic(component.GetDataHandle(), _deleteInstructionState.data()))
+                {
+                    unused(_rootSet.TryRemove(entity));
+                }
+            }
 
             updateSet.Clear();
-            flags.clear();
+            _assignmentFlags[poolId].clear();
+
+            auto& removals = _removalQueues[poolId];
+
+            for (size_t entity : removals)
+            {
+                unused(_rootSet.TryRemove(entity));
+            }
+
+            removals.clear();
         }
 
         for (EntityHandle entity : destroyedEntities)
@@ -113,6 +136,12 @@ namespace NovelRT::Ecs
 
         auto& set = _updateSets.at(poolId);
         auto& flags = _assignmentFlags.at(poolId);
+        if (_componentComparatorLogic(componentData, _deleteInstructionState.data()))
+        {
+            _removalQueues[poolId].push_back(static_cast<size_t>(entity));
+            return;
+        }
+
         if (set.ContainsKey(static_cast<size_t>(entity)))
         {
             _componentUpdateLogic.value()(set[static_cast<size_t>(entity)].GetDataHandle(), componentData,
@@ -145,6 +174,12 @@ namespace NovelRT::Ecs
 
         auto& set = _updateSets.at(poolId);
         auto& flags = _assignmentFlags.at(poolId);
+        if (_componentComparatorLogic(componentData, _deleteInstructionState.data()))
+        {
+            _removalQueues[poolId].push_back(static_cast<size_t>(entity));
+            return;
+        }
+
         if (set.ContainsKey(static_cast<size_t>(entity)))
         {
             _componentAssignmentLogic.value()(set[static_cast<size_t>(entity)].GetDataHandle(), componentData,
@@ -192,6 +227,16 @@ namespace NovelRT::Ecs
     size_t ComponentBufferMemoryContainer::GetImmutableDataLength() const noexcept
     {
         return _rootSet.Length();
+    }
+
+    bool ComponentBufferMemoryContainer::HasUpdateLogic() const noexcept
+    {
+        return _componentUpdateLogic.has_value();
+    }
+
+    bool ComponentBufferMemoryContainer::HasAssignmentLogic() const noexcept
+    {
+        return _componentAssignmentLogic.has_value();
     }
 
     SparseSetMemoryContainer::ConstIterator ComponentBufferMemoryContainer::begin() const noexcept
