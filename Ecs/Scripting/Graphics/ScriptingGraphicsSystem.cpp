@@ -10,6 +10,7 @@
 
 #include <NovelRT/Ecs/Animation/Tween.hpp>
 
+#include <NovelRT/Ecs/Components/EntityGraphComponent.hpp>
 #include <NovelRT/Ecs/Components/TransformComponent.hpp>
 #include <NovelRT/Ecs/Graphics/Components/Sprite.hpp>
 #include <NovelRT/Ecs/Scripting/Components/ActiveDecisionTree.hpp>
@@ -61,7 +62,7 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::IdentifyN
 
 void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::UpdateCharacterInformation(Catalogue& catalogue)
 {
-    constexpr auto getOrUpdateCharacter = [](Catalogue& catalogue, TreeInfo& info, std::string speaker)
+    constexpr auto getOrCreateCharacter = [](Catalogue& catalogue, TreeInfo& info, std::string speaker)
     {
         auto characterIt = info.knownCharacters.find(speaker);
         if (characterIt == info.knownCharacters.end())
@@ -73,9 +74,9 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::UpdateCha
         return characterIt;
     };
 
-    auto updatePoses = [this,getOrUpdateCharacter](Catalogue& catalogue, TreeInfo& info, Components::SetPoseCue* cue)
+    auto updatePoses = [this,getOrCreateCharacter](Catalogue& catalogue, TreeInfo& info, Components::SetPoseCue* cue)
     {
-        auto characterIt = getOrUpdateCharacter(catalogue, info, cue->Speaker);
+        auto characterIt = getOrCreateCharacter(catalogue, info, cue->Speaker);
 
         auto& characterInfo = characterIt->second;
         auto poseIt = characterInfo.knownPoses.find(cue->Pose);
@@ -93,7 +94,7 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::UpdateCha
         characterInfo.activePose = poseIt->second;
     };
 
-    auto queueAnimation = [getOrUpdateCharacter](Catalogue& catalogue, TreeInfo& info, Components::AnimateCue* animation)
+    auto queueAnimation = [getOrCreateCharacter](Catalogue& catalogue, TreeInfo& info, Components::AnimateCue* animation)
     {
         constexpr auto getTweenMethod = []<auto Member>(NovelRT::Scripting::Cues::ValueKind kind, NovelRT::Scripting::Cues::Easing easing)
         {
@@ -176,7 +177,7 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::UpdateCha
         };
 
 
-        auto characterIt = getOrUpdateCharacter(catalogue, info, animation->Speaker);
+        auto characterIt = getOrCreateCharacter(catalogue, info, animation->Speaker);
         auto& characterInfo = characterIt->second;
         auto systemId = std::visit([&characterInfo,&animation,&catalogue,getTweenMethod,getTweenOptions](auto&& arg)
         {
@@ -243,9 +244,10 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::UpdateCha
 
 void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::ApplySpriteUpdates(Catalogue& catalogue)
 {
-    auto [sprites, transforms] = catalogue.GetComponentViews<
+    auto [sprites, transforms, entityGraph] = catalogue.GetComponentViews<
         NovelRT::Ecs::Graphics::Components::Sprite,
-        NovelRT::Ecs::Components::TransformComponent>();
+        NovelRT::Ecs::Components::TransformComponent,
+        NovelRT::Ecs::Components::EntityGraphComponent>();
 
     for (const auto& [entity, info] : _activeTrees)
     {
@@ -263,6 +265,11 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::ApplySpri
                                                               .position = {0, 0},
                                                               .scale = {1, 1}
                                                           });
+            }
+
+            if (!entityGraph.HasComponent(character.sprite))
+            {
+                entityGraph.AddComponent(character.sprite);
             }
         }
     }
