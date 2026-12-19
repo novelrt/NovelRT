@@ -30,7 +30,7 @@
 #include <algorithm>
 #include <limits>
 
-static auto HandleTween(const NovelRT::Scripting::Cues::AnimateCue<double>* cue) -> NovelRT::Ecs::Scripting::Components::AnimateCue
+static NovelRT::Ecs::Scripting::Components::AnimateCue HandleTween(const NovelRT::Scripting::Cues::AnimateCue<double>* cue)
 {
     auto property = cue->GetProperty();
     if (property == "rotation")
@@ -50,7 +50,7 @@ static auto HandleTween(const NovelRT::Scripting::Cues::AnimateCue<double>* cue)
     throw NovelRT::Exceptions::InvalidOperationException("Unknown property " + property);
 }
 
-static auto HandleTween(const NovelRT::Scripting::Cues::AnimateCue<NovelRT::Maths::GeoVector2F>* cue) -> NovelRT::Ecs::Scripting::Components::AnimateCue
+static NovelRT::Ecs::Scripting::Components::AnimateCue HandleTween(const NovelRT::Scripting::Cues::AnimateCue<NovelRT::Maths::GeoVector2F>* cue)
 {
     auto property = cue->GetProperty();
     if (property == "position")
@@ -83,12 +83,12 @@ static auto HandleTween(const NovelRT::Scripting::Cues::AnimateCue<NovelRT::Math
     throw NovelRT::Exceptions::InvalidOperationException("Unknown property " + property);
 }
 
-static auto HandleTween(const NovelRT::Scripting::Cues::AnimateCue<NovelRT::Maths::GeoVector3F>* cue) -> NovelRT::Ecs::Scripting::Components::AnimateCue
+static NovelRT::Ecs::Scripting::Components::AnimateCue HandleTween(const NovelRT::Scripting::Cues::AnimateCue<NovelRT::Maths::GeoVector3F>* cue)
 {
     throw NovelRT::Exceptions::InvalidOperationException("Unknown property " + cue->GetProperty());
 }
 
-static auto HandleTween(const NovelRT::Scripting::Cues::AnimateCue<NovelRT::Maths::GeoVector4F>* cue) -> NovelRT::Ecs::Scripting::Components::AnimateCue
+static NovelRT::Ecs::Scripting::Components::AnimateCue HandleTween(const NovelRT::Scripting::Cues::AnimateCue<NovelRT::Maths::GeoVector4F>* cue)
 {
     //auto property = cue->GetProperty();
     //if (property == "tint")

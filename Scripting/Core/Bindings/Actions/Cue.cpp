@@ -29,7 +29,9 @@ int TriggerCue(lua_State* L)
     CueInfo* it = static_cast<CueInfo*>(luaL_checkudata(L, -1, "Cue"));
 
     if (it->cue == nullptr)
+    {
         return luaL_argerror(L, 1, "Attempted to trigger an invalid cue (it was likely used as part of a compound cue)");
+    }
 
     lua_pushliteral(L, "_MANAGER");
     lua_rawget(L, LUA_REGISTRYINDEX);
@@ -53,7 +55,10 @@ int CreateCue(lua_State* L, std::unique_ptr<NovelRT::Scripting::DecisionTreeCue>
 const NovelRT::Scripting::DecisionTreeCue* GetCue(lua_State* L, int idx)
 {
     auto* info = static_cast<CueInfo*>(luaL_testudata(L, idx, "Cue"));
-    if (info == nullptr) return nullptr;
+    if (info == nullptr)
+    {
+        return nullptr;
+    }
 
     return info->cue.get();
 }

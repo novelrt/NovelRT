@@ -22,7 +22,7 @@ int CreateCompoundCue(lua_State* L)
         return 1;
     }
 
-    std::vector<std::unique_ptr<NovelRT::Scripting::DecisionTreeCue>> compound;
+    std::vector<std::unique_ptr<NovelRT::Scripting::DecisionTreeCue>> compound{};
     for (int n = 1; n <= size; n++)
     {
         int type = lua_rawgeti(L, 1, n);

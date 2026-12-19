@@ -77,36 +77,37 @@ namespace NovelRT::Scripting::Cues
         AnimateCue& operator=(const AnimateCue&) = delete;
         AnimateCue& operator=(AnimateCue&&) = default;
 
-        const std::string GetSpeaker() const
+        [[nodiscard]] std::string GetSpeaker() const noexcept
         {
             return _speaker;
         }
 
-        const std::string GetProperty() const
+        [[nodiscard]] std::string GetProperty() const noexcept
         {
             return _property;
         }
 
-        Easing GetEasing() const
+        [[nodiscard]] Easing GetEasing() const noexcept
         {
             return _easing;
         }
-        float GetDuration() const
+
+        [[nodiscard]] float GetDuration() const noexcept
         {
             return _durationSeconds;
         }
 
-        AnimationKind GetKind() const
+        [[nodiscard]] AnimationKind GetKind() const noexcept
         {
             return _animationKind;
         }
 
-        const TValue GetValue() const
+        [[nodiscard]] const TValue GetValue() const noexcept
         {
             return _value;
         }
 
-        ValueKind GetValueKind() const
+        [[nodiscard]] ValueKind GetValueKind() const noexcept
         {
             return _valueKind;
         }

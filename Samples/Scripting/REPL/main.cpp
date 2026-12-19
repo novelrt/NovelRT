@@ -81,32 +81,32 @@ void LogCue(const NovelRT::Scripting::DecisionTreeCue* cue, size_t depth = 0)
     else if (const auto* animate2d = dynamic_cast<const NovelRT::Scripting::Cues::AnimateCue<NovelRT::Maths::GeoVector2F>*>(cue))
     {
         std::cout << indent
-        << "- " << animate2d->GetSpeaker()
-        << " animating " << animate2d->GetProperty()
-        << " to " << animate2d->GetValue().x << "," << animate2d->GetValue().y
-        << " (" << (animate2d->GetValueKind() == NovelRT::Scripting::Cues::ValueKind::Target ? "new value)" : "offset)")
-        << " over " << animate2d->GetDuration() << 's'
-        << '\n';
+                  << "- " << animate2d->GetSpeaker()
+                  << " animating " << animate2d->GetProperty()
+                  << " to " << animate2d->GetValue().x << "," << animate2d->GetValue().y
+                  << " (" << (animate2d->GetValueKind() == NovelRT::Scripting::Cues::ValueKind::Target ? "new value)" : "offset)")
+                  << " over " << animate2d->GetDuration() << 's'
+                  << '\n';
     }
     else if (const auto* animate3d = dynamic_cast<const NovelRT::Scripting::Cues::AnimateCue<NovelRT::Maths::GeoVector3F>*>(cue))
     {
         std::cout << indent
-        << "- " << animate3d->GetSpeaker()
-        << " animating " << animate3d->GetProperty()
-        << " to " << animate3d->GetValue().x << "," << animate3d->GetValue().y << "," << animate3d->GetValue().z
-        << " (" << (animate3d->GetValueKind() == NovelRT::Scripting::Cues::ValueKind::Target ? "new value)" : "offset)")
-        << " over " << animate3d->GetDuration() << 's'
-        << '\n';
+                  << "- " << animate3d->GetSpeaker()
+                  << " animating " << animate3d->GetProperty()
+                  << " to " << animate3d->GetValue().x << "," << animate3d->GetValue().y << "," << animate3d->GetValue().z
+                  << " (" << (animate3d->GetValueKind() == NovelRT::Scripting::Cues::ValueKind::Target ? "new value)" : "offset)")
+                  << " over " << animate3d->GetDuration() << 's'
+                  << '\n';
     }
     else if (const auto* animate4d = dynamic_cast<const NovelRT::Scripting::Cues::AnimateCue<NovelRT::Maths::GeoVector4F>*>(cue))
     {
         std::cout << indent
-        << "- " << animate4d->GetSpeaker()
-        << " animating " << animate4d->GetProperty()
-        << " to " << animate4d->GetValue().x << "," << animate4d->GetValue().y << "," << animate4d->GetValue().z << "," << animate4d->GetValue().w
-        << " (" << (animate4d->GetValueKind() == NovelRT::Scripting::Cues::ValueKind::Target ? "new value)" : "offset)")
-        << " over " << animate4d->GetDuration() << 's'
-        << '\n';
+                  << "- " << animate4d->GetSpeaker()
+                  << " animating " << animate4d->GetProperty()
+                  << " to " << animate4d->GetValue().x << "," << animate4d->GetValue().y << "," << animate4d->GetValue().z << "," << animate4d->GetValue().w
+                  << " (" << (animate4d->GetValueKind() == NovelRT::Scripting::Cues::ValueKind::Target ? "new value)" : "offset)")
+                  << " over " << animate4d->GetDuration() << 's'
+                  << '\n';
     }
 }
 
