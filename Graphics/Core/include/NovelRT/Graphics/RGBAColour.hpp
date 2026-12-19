@@ -30,12 +30,8 @@ namespace NovelRT::Graphics
             return uint8_t(value);
         }
 
-        [[nodiscard]] inline static RGBAColour FromClamped(int combinedR, int combinedG, int combinedB, int combinedA) noexcept
-        {
-            return RGBAColour{ Clamp(combinedR), Clamp(combinedG), Clamp(combinedB), Clamp(combinedA) };
-        }
-
-        [[nodiscard]] inline static RGBAColour FromClamped(float combinedR, float combinedG, float combinedB, float combinedA) noexcept
+        template <typename T>
+        [[nodiscard]] inline static RGBAColour FromClamped(T combinedR, T combinedG, T combinedB, T combinedA) noexcept
         {
             return RGBAColour{ Clamp(combinedR), Clamp(combinedG), Clamp(combinedB), Clamp(combinedA) };
         }
