@@ -91,7 +91,7 @@ function(NovelRTBuildSystem_DeclareModule moduleKind moduleName)
     MACOSX_BUNDLE_VERSION "${PROJECT_VERSION}"
     OUTPUT_NAME "${moduleOutputName}"
     PDB_NAME "${moduleOutputName}"
-    POSITION_INDEPENDENT_CODE ${BUILD_SHARED_LIBS}
+    POSITION_INDEPENDENT_CODE "${BUILD_SHARED_LIBS}"
     WIN32_EXECUTABLE "${declareModule_WIN32_EXECUTABLE}")
 
   target_compile_features(${cmakeSafeName} PUBLIC cxx_std_20)
