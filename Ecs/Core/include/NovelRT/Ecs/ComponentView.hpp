@@ -27,8 +27,8 @@ namespace NovelRT::Ecs
     {
     private:
         size_t _poolId;
-        ComponentBuffer<TComponent> _componentBuffer;
-        const EntityAllocator* _entityAllocator;
+        ComponentBuffer<TComponent>* _componentBuffer;
+        EntityAllocator* _entityAllocator;
 
     public:
         /**
@@ -39,9 +39,9 @@ namespace NovelRT::Ecs
          * @param entityAllocator The allocator used to validate entity handles.
          */
         ComponentView(size_t poolId,
-                      ComponentBuffer<TComponent> targetBuffer,
-                      const EntityAllocator& entityAllocator) noexcept
-            : _poolId(poolId), _componentBuffer(std::move(targetBuffer)), _entityAllocator(&entityAllocator)
+                      ComponentBuffer<TComponent>* targetBuffer,
+                      EntityAllocator* entityAllocator) noexcept
+            : _poolId(poolId), _componentBuffer(std::move(targetBuffer)), _entityAllocator(entityAllocator)
         {
         }
 
@@ -61,7 +61,7 @@ namespace NovelRT::Ecs
                 throw Exceptions::KeyNotFoundException();
             }
 
-            _componentBuffer.PushComponentUpdateInstruction(_poolId, entity, instructionState);
+            _componentBuffer->PushComponentUpdateInstruction(_poolId, entity, instructionState);
         }
 
         /**
@@ -84,7 +84,7 @@ namespace NovelRT::Ecs
                 throw Exceptions::KeyNotFoundException();
             }
 
-            _componentBuffer.PushComponentAssignmentInstruction(_poolId, entity, instructionState);
+            _componentBuffer->PushComponentAssignmentInstruction(_poolId, entity, instructionState);
         }
 
         /**
@@ -101,7 +101,7 @@ namespace NovelRT::Ecs
          */
         void AddComponent(EntityHandle entity, TComponent initialValue = TComponent{})
         {
-            if (_componentBuffer.HasUpdateLogic())
+            if (_componentBuffer->HasUpdateLogic())
             {
                 PushComponentUpdateInstruction(entity, initialValue);
             }
@@ -124,7 +124,7 @@ namespace NovelRT::Ecs
          */
         void RemoveComponent(EntityHandle entity)
         {
-            _componentBuffer.PushComponentRemovalInstruction(_poolId, entity);
+            _componentBuffer->PushComponentRemovalInstruction(_poolId, entity);
         }
 
         /**
@@ -150,7 +150,7 @@ namespace NovelRT::Ecs
          */
         bool TryAddComponent(EntityHandle entity, TComponent initialValue = TComponent{}) noexcept
         {
-            if (_componentBuffer.HasComponent(entity))
+            if (_componentBuffer->HasComponent(entity))
             {
                 return false;
             }
@@ -177,7 +177,7 @@ namespace NovelRT::Ecs
          */
         bool TryRemoveComponent(EntityHandle entity) noexcept
         {
-            if (!_componentBuffer.HasComponent(entity))
+            if (!_componentBuffer->HasComponent(entity))
             {
                 return false;
             }
@@ -214,7 +214,7 @@ namespace NovelRT::Ecs
                 throw Exceptions::KeyNotFoundException();
             }
 
-            return _componentBuffer.GetComponent(entity);
+            return _componentBuffer->GetComponent(entity);
         }
 
         /**
@@ -229,7 +229,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] bool HasComponent(EntityHandle entity) const noexcept
         {
-            return _entityAllocator->IsValid(entity) && _componentBuffer.HasComponent(entity);
+            return _entityAllocator->IsValid(entity) && _componentBuffer->HasComponent(entity);
         }
 
         /**
@@ -246,7 +246,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] bool TryGetComponent(EntityHandle entity, TComponent& outComponent) const noexcept
         {
-            return _entityAllocator->IsValid(entity) && _componentBuffer.TryGetComponent(entity, outComponent);
+            return _entityAllocator->IsValid(entity) && _componentBuffer->TryGetComponent(entity, outComponent);
         }
 
         /**
@@ -271,7 +271,7 @@ namespace NovelRT::Ecs
                 throw Exceptions::KeyNotFoundException();
             }
 
-            return _componentBuffer.GetComponentUnsafe(entity);
+            return _componentBuffer->GetComponentUnsafe(entity);
         }
 
         /**
@@ -284,7 +284,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] size_t GetImmutableDataLength() const noexcept
         {
-            return _componentBuffer.GetImmutableDataLength();
+            return _componentBuffer->GetImmutableDataLength();
         }
 
         /**
@@ -299,7 +299,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] typename SparseSet<EntityHandle, TComponent>::ConstIterator begin() const noexcept
         {
-            return _componentBuffer.begin();
+            return _componentBuffer->begin();
         }
 
         /**
@@ -313,7 +313,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] typename SparseSet<EntityHandle, TComponent>::ConstIterator end() const noexcept
         {
-            return _componentBuffer.end();
+            return _componentBuffer->end();
         }
     };
 }
