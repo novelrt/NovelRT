@@ -3,13 +3,19 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
-#include <NovelRT/Ecs/SparseSetMemoryContainer.hpp>
 #include <NovelRT/Exceptions/DuplicateKeyException.hpp>
+#include <NovelRT/Exceptions/InvalidOperationException.hpp>
 #include <NovelRT/Exceptions/KeyNotFoundException.hpp>
 
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <iterator>
+#include <limits>
+#include <map>
+#include <memory>
 #include <utility>
+#include <vector>
 
 namespace NovelRT::Ecs
 {
@@ -47,7 +53,7 @@ namespace NovelRT::Ecs
             static constexpr int32_t BitCount = std::countr_zero(Size);
             static constexpr size_t EntityIndexMask = Size - 1;
 
-            std::array<TKey, Size> Data;
+            std::array<size_t, Size> Data;
 
             // Both of these values are INCLUSIVE
             size_t MinimumPageValue;
@@ -55,15 +61,15 @@ namespace NovelRT::Ecs
         };
 
         std::vector<TKey> _dense;
-        std::map<TKey, std::unique_ptr<SparsePage>> _sparse;
+        std::map<size_t, std::unique_ptr<SparsePage>> _sparse;
         std::vector<TValue> _data;
 
         mutable SparsePage* _lastAccessedPagePtr;
         mutable size_t _lastAccessedPageIndex;
 
-        [[nodiscard]] constexpr size_t GetPageIndex(TKey key)
+        [[nodiscard]] static constexpr size_t GetPageIndex(TKey key)
         {
-            return key >> SparsePage::BitCount;
+            return static_cast<size_t>(key) >> SparsePage::BitCount;
         }
 
         [[nodiscard]] SparsePage* GetLastPageAccessedIfValid(TKey key) const noexcept
@@ -92,9 +98,9 @@ namespace NovelRT::Ecs
             return pagePtr;
         }
 
-        [[nodiscard]] constexpr size_t GetIndexInSparsePage(TKey key)
+        [[nodiscard]] static constexpr size_t GetIndexInSparsePage(TKey key)
         {
-            return key & SparsePage::EntityIndexMask;
+            return static_cast<size_t>(key) & SparsePage::EntityIndexMask;
         }
 
         // TODO: I have no clue if this can be simplified. This should carry over the
@@ -114,7 +120,7 @@ namespace NovelRT::Ecs
             {
                 const size_t minValue = SparsePage::Size * pageIndex;
                 const size_t maxValue =
-                    minValue + std::min(SparsePage::Size - size_t(1), std::numeric_limits<TKey>::max() - minValue);
+                    minValue + std::min(SparsePage::Size - size_t(1), std::numeric_limits<size_t>::max() - minValue);
 
                 auto newPage = std::make_unique<SparsePage>();
                 newPage->MinimumPageValue = minValue;
@@ -193,7 +199,7 @@ namespace NovelRT::Ecs
 
             reference operator*() const
             {
-                return std::tie(*std::get<0>(_ptr), std::get<1>(_ptr));
+                return reference{*std::get<0>(_ptr), *std::get<1>(_ptr)};
             }
 
             pointer operator->()
@@ -251,7 +257,7 @@ namespace NovelRT::Ecs
 
             reference operator*() const
             {
-                return std::tie(*std::get<0>(_ptr), std::get<1>(_ptr));
+                return reference{*std::get<0>(_ptr), *std::get<1>(_ptr)};
             }
 
             pointer operator->()
@@ -288,7 +294,7 @@ namespace NovelRT::Ecs
          * @brief Constructs a new instance of SparseSet with the given type parameters.
          *
          */
-        SparseSet() noexcept : _lastAccessedPageIndex(0ULL)
+        SparseSet() noexcept : _lastAccessedPagePtr(nullptr), _lastAccessedPageIndex(0ULL)
         {
             static_assert(std::is_trivially_copyable_v<TValue>,
                           "Value type must be trivially copyable for use with a SparseSet. See the documentation for "
@@ -311,7 +317,7 @@ namespace NovelRT::Ecs
                 throw Exceptions::DuplicateKeyException();
             }
 
-            InsertInternal(key, value);
+            InsertInternal(key, std::move(value));
         }
 
         /**
@@ -333,7 +339,7 @@ namespace NovelRT::Ecs
 
             try
             {
-                InsertInternal(key, value);
+                InsertInternal(key, std::move(value));
                 return SparseSetInsertResult::Inserted;
             }
             catch (const std::bad_alloc&)
@@ -366,13 +372,18 @@ namespace NovelRT::Ecs
                 throw Exceptions::KeyNotFoundException();
             }
 
-            std::array<TKey, SparsePage::Size>& pageData = pagePtr->Data;
-            const size_t pageOffset = key - pagePtr->MinimumPageValue;
+            std::array<size_t, SparsePage::Size>& pageData = pagePtr->Data;
+            const size_t pageOffset = GetIndexInSparsePage(key);
+            if (pageData[pageOffset] == 0)
+            {
+                throw Exceptions::KeyNotFoundException();
+            }
+
             const size_t denseIndex = pageData[pageOffset] - 1ULL;
 
             pageData[pageOffset] = 0ULL;
 
-            if (std::ranges::all_of(pageData, [](TKey x) { return x == 0; }))
+            if (std::ranges::all_of(pageData, [](size_t x) { return x == 0; }))
             {
                 _sparse.erase(GetPageIndex(key));
                 _lastAccessedPagePtr = nullptr;
@@ -384,8 +395,8 @@ namespace NovelRT::Ecs
 
             // since all the logic is typed now and dense runs alongside data, the indices should be the same.
             // If they're not, god help you. :)
-            _dense.erase(_dense.begin() + denseIndex);
-            _data.erase(_data.begin() + denseIndex);
+            _dense.erase(_dense.begin() + static_cast<typename std::vector<TKey>::difference_type>(denseIndex));
+            _data.erase(_data.begin() + static_cast<typename std::vector<TValue>::difference_type>(denseIndex));
 
             const size_t removedStoredIndex = denseIndex + 1;
 
@@ -579,7 +590,7 @@ namespace NovelRT::Ecs
         {
             SparsePage* pagePtr = GetPageForKeyIfExists(key);
 
-            return _data[pagePtr->Data[key - pagePtr->MinimumPageValue]];
+            return _data[pagePtr->Data[GetIndexInSparsePage(key)] - 1ULL];
         }
 
         /**
@@ -597,7 +608,7 @@ namespace NovelRT::Ecs
         {
             SparsePage* pagePtr = GetPageForKeyIfExists(key);
 
-            return _data[pagePtr->Data[key - pagePtr->MinimumPageValue]];
+            return _data[pagePtr->Data[GetIndexInSparsePage(key)] - 1ULL];
         }
 
         /**
@@ -611,7 +622,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] SparseSet<TKey, TValue>::Iterator begin() noexcept
         {
-            return SparseSet<TKey, TValue>::Iterator(_dense.begin(), _data.begin());
+            return SparseSet<TKey, TValue>::Iterator({_dense.begin(), _data.begin()});
         }
 
         /**
@@ -625,7 +636,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] SparseSet<TKey, TValue>::Iterator end() noexcept
         {
-            return SparseSet<TKey, TValue>::Iterator(_dense.end(), _data.end());
+            return SparseSet<TKey, TValue>::Iterator({_dense.end(), _data.end()});
         }
 
         /**
@@ -638,7 +649,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] SparseSet<TKey, TValue>::ConstIterator begin() const noexcept
         {
-            return SparseSet<TKey, TValue>::Iterator(_dense.begin(), _data.begin());
+            return SparseSet<TKey, TValue>::ConstIterator({_dense.cbegin(), _data.cbegin()});
         }
 
         /**
@@ -652,7 +663,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] SparseSet<TKey, TValue>::ConstIterator end() const noexcept
         {
-            return SparseSet<TKey, TValue>::Iterator(_dense.end(), _data.end());
+            return SparseSet<TKey, TValue>::ConstIterator({_dense.cend(), _data.cend()});
         }
 
         /**
@@ -666,7 +677,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] SparseSet<TKey, TValue>::ConstIterator cbegin() const noexcept
         {
-            return SparseSet<TKey, TValue>::Iterator(_dense.cbegin(), _data.cbegin());
+            return SparseSet<TKey, TValue>::ConstIterator({_dense.cbegin(), _data.cbegin()});
         }
 
         /**
@@ -680,7 +691,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] SparseSet<TKey, TValue>::ConstIterator cend() const noexcept
         {
-            return SparseSet<TKey, TValue>::Iterator(_dense.cend(), _data.cend());
+            return SparseSet<TKey, TValue>::ConstIterator({_dense.cend(), _data.cend()});
         }
     };
 }

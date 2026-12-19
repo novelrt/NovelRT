@@ -8,7 +8,6 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Core
 
   SOURCES
     Catalogue.cpp
-    ComponentBufferMemoryContainer.cpp
     ComponentCache.cpp
     EcsDefaultsBuilder.cpp
     EcsUtils.cpp
@@ -17,7 +16,6 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Core
     EntityGraphView.cpp
     LinkedEntityListView.cpp
     SystemScheduler.cpp
-    UnsafeComponentView.cpp
 
   HEADERS
     include/NovelRT/Ecs/Components/EntityGraphComponent.hpp
@@ -25,7 +23,6 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Core
     include/NovelRT/Ecs/Components/TransformComponent.hpp
     include/NovelRT/Ecs/Catalogue.hpp
     include/NovelRT/Ecs/ComponentBuffer.hpp
-    include/NovelRT/Ecs/ComponentBufferMemoryContainer.hpp
     include/NovelRT/Ecs/ComponentCache.hpp
     include/NovelRT/Ecs/ComponentView.hpp
     include/NovelRT/Ecs/EcsDefaultsBuilder.hpp
@@ -35,6 +32,7 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Core
     include/NovelRT/Ecs/EntityCache.hpp
     include/NovelRT/Ecs/EntityGraphView.hpp
     include/NovelRT/Ecs/ExecutionContext.hpp
+    include/NovelRT/Ecs/IComponentBuffer.hpp
     include/NovelRT/Ecs/IEcsSystem.hpp
     include/NovelRT/Ecs/ImplDetail.hpp
     include/NovelRT/Ecs/LinkedEntityListView.hpp
@@ -42,5 +40,4 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Core
     include/NovelRT/Ecs/SparseSet.hpp
     include/NovelRT/Ecs/SystemScheduler.hpp
     include/NovelRT/Ecs/SystemSchedulerBuilder.hpp
-    include/NovelRT/Ecs/UnsafeComponentView.hpp
 )

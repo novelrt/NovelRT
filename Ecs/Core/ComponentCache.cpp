@@ -1,59 +1,38 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
-#include <NovelRT/Ecs/ComponentBufferMemoryContainer.hpp>
 #include <NovelRT/Ecs/ComponentCache.hpp>
 #include <NovelRT/Ecs/EntityHandle.hpp>
-#include <NovelRT/Ecs/SparseSetMemoryContainer.hpp>
 
 #include <memory>
 
 namespace NovelRT::Ecs
 {
     ComponentCache::ComponentCache(size_t poolSize) noexcept
-        : _componentMap(std::unordered_map<ComponentTypeId, std::shared_ptr<ComponentBufferMemoryContainer>>{}),
-          _poolSize(poolSize),
-          _bufferPrepEvent(Utilities::Event<const std::vector<EntityHandle>&>())
+        : _componentMap{}, _poolSize(poolSize), _bufferPrepEvent(Utilities::Event<const std::vector<EntityHandle>&>())
     {
     }
 
-    std::shared_ptr<ComponentBufferMemoryContainer> ComponentCache::CreateContainer(
-        size_t sizeOfDataType,
-        const std::function<bool(const void*, const void*)>& componentComparisonLogic,
-        const std::optional<std::function<void(void*, const void*, size_t)>>& componentUpdateLogic,
-        const std::optional<std::function<void(void*, const void*, size_t)>>& componentAssignmentLogic,
-        const std::string& serialisedTypeName) const
+    IComponentBuffer* ComponentCache::GetComponentBufferById(ComponentTypeId id) const
     {
-        return std::make_shared<ComponentBufferMemoryContainer>(_poolSize, sizeOfDataType, componentComparisonLogic,
-                                                                componentUpdateLogic, componentAssignmentLogic,
-                                                                serialisedTypeName);
-    }
-
-    ComponentTypeId ComponentCache::RegisterComponentTypeUnsafe(
-        size_t sizeOfDataType,
-        const std::function<bool(const void*, const void*)>& componentComparisonLogic,
-        const std::optional<std::function<void(void*, const void*, size_t)>>& componentUpdateLogic,
-        const std::optional<std::function<void(void*, const void*, size_t)>>& componentAssignmentLogic,
-        const std::string& serialisedTypeName)
-    {
-        static AtomFactory& _componentTypeIdFactory = AtomFactoryDatabase::GetFactory("ComponentTypeId");
-
-        ComponentTypeId returnId = _componentTypeIdFactory.GetNext();
-        std::shared_ptr<ComponentBufferMemoryContainer> ptr =
-            CreateContainer(sizeOfDataType, componentComparisonLogic, componentUpdateLogic, componentAssignmentLogic,
-                            serialisedTypeName);
-        _bufferPrepEvent += [ptr](auto vec) { ptr->PrepContainerForFrame(vec); };
-        _componentMap.emplace(returnId, ptr);
-        return returnId;
-    }
-
-    std::shared_ptr<ComponentBufferMemoryContainer> ComponentCache::GetComponentBufferById(ComponentTypeId id) const
-    {
-        return _componentMap.at(id);
+        return _componentMap.at(id).get();
     }
 
     void ComponentCache::PrepAllBuffersForNextFrame(const std::vector<EntityHandle>& entitiesToDelete) noexcept
     {
         _bufferPrepEvent(entitiesToDelete);
     }
+    [[nodiscard]] std::vector<IComponentBuffer*> ComponentCache::GetAllComponentBuffers() const noexcept
+    {
+        std::vector<IComponentBuffer*> returnCollection{};
+        returnCollection.reserve(_componentMap.size());
+
+        for (const auto& pair : _componentMap)
+        {
+            returnCollection.emplace_back(pair.second.get());
+        }
+
+        return returnCollection;
+    }
+
 } // namespace NovelRT::Ecs

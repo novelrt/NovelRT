@@ -3,21 +3,22 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
-#include <NovelRT/Ecs/ComponentBufferMemoryContainer.hpp>
 #include <NovelRT/Ecs/EcsUtils.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
+#include <NovelRT/Ecs/IComponentBuffer.hpp>
+#include <NovelRT/Ecs/SparseSet.hpp>
+#include <NovelRT/Exceptions/InvalidOperationException.hpp>
+#include <NovelRT/Utilities/Macros.hpp>
 
 #include <functional>
-#include <memory>
 #include <optional>
+#include <string>
 #include <type_traits>
-#include <vector>
+#include <utility>
+#include <variant>
 
 namespace NovelRT::Ecs
 {
-    class ComponentBufferMemoryContainer;
-    template<typename, typename>
-    class SparseSet;
-
     /**
      * @brief A storage type that manages the storage and modification of the given type concurrently. You should not be
      * instantiating this yourself in a regular setup.
@@ -32,10 +33,34 @@ namespace NovelRT::Ecs
      * @tparam T The type of component this ComponentBuffer will manage.
      */
     template<typename T>
-    class ComponentBuffer
+    class ComponentBuffer final : public IComponentBuffer
     {
     private:
-        std::shared_ptr<ComponentBufferMemoryContainer> _innerContainer;
+        struct UpdateInstruction
+        {
+            EntityHandle Entity;
+            T Data;
+        };
+
+        struct AssignInstruction
+        {
+            EntityHandle Entity;
+            T Data;
+        };
+
+        struct RemoveInstruction
+        {
+            EntityHandle Entity;
+        };
+
+        using Instruction = std::variant<UpdateInstruction, AssignInstruction, RemoveInstruction>;
+
+        SparseSet<EntityHandle, T> _rootSet;
+        std::vector<std::vector<Instruction>> _instructions;
+        std::optional<std::function<void(T&, const T&)>> _componentUpdateLogic;
+        std::optional<std::function<void(T&, const T&)>> _componentAssignmentLogic;
+        std::function<bool(const T&, const T&)> _componentComparatorLogic;
+        std::string _serialisedTypeName;
 
     public:
         /**
@@ -49,15 +74,18 @@ namespace NovelRT::Ecs
          * passed in during an update, the ComponentBuffer will delete the component from the target entity during
          * resolution.
          */
-        ComponentBuffer(size_t poolSize, T deleteInstructionState, const std::string& serialisedTypeName) noexcept
-            : _innerContainer(nullptr)
+        ComponentBuffer(size_t poolSize, std::string serialisedTypeName) noexcept
+            : _rootSet{},
+              _instructions{poolSize},
+              _componentComparatorLogic([](const T& lhs, const T& rhs) { return lhs == rhs; }),
+              _serialisedTypeName(std::move(serialisedTypeName))
         {
             static_assert(std::is_trivially_copyable_v<T>,
                           "Value type must be trivially copyable for use with a ComponentBuffer. See the documentation "
                           "for more information.");
 
-            std::optional<std::function<void(void*, const void*, size_t)>> updateLogic{};
-            std::optional<std::function<void(void*, const void*, size_t)>> assignmentLogic{};
+            std::optional<std::function<void(T&, const T&)>> updateLogic{};
+            std::optional<std::function<void(T&, const T&)>> assignmentLogic{};
 
             // for some reason clang is still completely imploding on the code surrounded by the switches
             // below, so I am just leaving it like that. - Matt J.
@@ -65,51 +93,19 @@ namespace NovelRT::Ecs
             // clang-format off
             if constexpr (requires(T& target, const T& update) { target += update; })
             {
-                updateLogic = [](void* target, const void* update, size_t)
-                { *static_cast<T*>(target) += *static_cast<const T*>(update); };
+                updateLogic = [](T& target, const T& update)
+                { target += update; };
             }
 
             if constexpr (requires(T& target, const T& update) { target = update; })
             {
-                assignmentLogic = [](void* target, const void* update, size_t)
-                { *static_cast<T*>(target) = *static_cast<const T*>(update); };
+                assignmentLogic = [](T& target, const T& update)
+                { target = update; };
             }
             // clang-format on
 
-            _innerContainer = std::make_shared<ComponentBufferMemoryContainer>(
-                poolSize, reinterpret_cast<const std::byte*>(&deleteInstructionState), sizeof(T),
-                [](const void* left, const void* right)
-                { return *reinterpret_cast<const T*>(left) == *reinterpret_cast<const T*>(right); }, updateLogic,
-                assignmentLogic, serialisedTypeName);
-        }
-
-        /**
-         * @brief Creates a new ComponentBuffer with an existing ComponentBufferMemoryContainer as the underlying memory
-         * store. In a regular ECS setup, you should not be instantiating this yourself.
-         *
-         * This is an unsafe operation. Memory containers do not persist any form of type safety.
-         * Please ensure that type T is either the same as, or is compatible with, the underlying data.
-         * If a container is supplied that does not match type T then the behaviour of the entire object is undefined.
-         *
-         * @param innerContainer The container to base this ComponentBuffer on.
-         */
-        explicit ComponentBuffer(std::shared_ptr<ComponentBufferMemoryContainer> innerContainer) noexcept
-            : _innerContainer(std::move(innerContainer))
-        {
-        }
-
-        /**
-         * @brief Fetches the underlying ComponentBufferMemoryContainer associated with this ComponentBuffer instance.
-         *
-         * Accessing the underlying memory container is considered an unsafe operation. In a regular ECS scenario, you
-         * should not need to access it. This is a pure method. Calling this without using the result has no effect and
-         * introduces the overhead for calling a method.
-         *
-         * @return The underlying container.
-         */
-        [[nodiscard]] std::shared_ptr<ComponentBufferMemoryContainer> GetUnderlyingContainer() const noexcept
-        {
-            return _innerContainer;
+            _componentUpdateLogic = updateLogic;
+            _componentAssignmentLogic = assignmentLogic;
         }
 
         /**
@@ -123,9 +119,53 @@ namespace NovelRT::Ecs
          * @param destroyedEntities The entities that have been explicitly destroyed by all worker threads during the
          * last update cycle.
          */
-        void PrepComponentBufferForFrame(const std::vector<EntityHandle>& destroyedEntities) noexcept
+        void PrepComponentBufferForFrame(const std::vector<EntityHandle>& destroyedEntities) noexcept final
         {
-            _innerContainer->PrepContainerForFrame(destroyedEntities);
+            for (auto& instructions : _instructions)
+            {
+                for (const auto& instruction : instructions)
+                {
+                    std::visit(
+                        [this](auto&& arg)
+                        {
+                            using TVisit = std::decay_t<decltype(arg)>;
+                            if constexpr (std::is_same_v<TVisit, UpdateInstruction> ||
+                                          std::is_same_v<TVisit, AssignInstruction>)
+                            {
+
+                                if (!_rootSet.ContainsKey(arg.Entity))
+                                {
+                                    _rootSet.Insert(arg.Entity, T{});
+                                }
+
+                                if constexpr (std::is_same_v<TVisit, AssignInstruction>)
+                                {
+                                    _componentAssignmentLogic.value()(_rootSet[arg.Entity], arg.Data);
+                                }
+                                else
+                                {
+                                    _componentUpdateLogic.value()(_rootSet[arg.Entity], arg.Data);
+                                }
+                            }
+                            else if constexpr (std::is_same_v<TVisit, RemoveInstruction>)
+                            {
+                                _rootSet.Remove(arg.Entity);
+                            }
+                            else
+                            {
+                                static_assert(false, "Non-exhaustive visitor!");
+                            }
+                        },
+                        instruction);
+                }
+
+                instructions.clear();
+            }
+
+            for (EntityHandle entity : destroyedEntities)
+            {
+                unused(_rootSet.TryRemove(entity));
+            }
         }
 
         /**
@@ -139,7 +179,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] bool HasUpdateLogic() const noexcept
         {
-            return _innerContainer->HasUpdateLogic();
+            return _componentUpdateLogic.has_value();
         }
 
         /**
@@ -153,7 +193,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] bool HasAssignmentLogic() const noexcept
         {
-            return _innerContainer->HasAssignmentLogic();
+            return _componentAssignmentLogic.has_value();
         }
 
         /**
@@ -169,7 +209,14 @@ namespace NovelRT::Ecs
          */
         void PushComponentUpdateInstruction(size_t poolId, EntityHandle entity, T component)
         {
-            _innerContainer->PushComponentUpdateInstruction(poolId, entity, &component);
+
+            if (!_componentUpdateLogic.has_value())
+            {
+                throw Exceptions::InvalidOperationException(
+                    "Attempted to apply an update merge instruction when no logic was supplied.");
+            }
+
+            _instructions[poolId].push_back(UpdateInstruction{.Entity = entity, .Data = component});
         }
 
         /**
@@ -188,7 +235,13 @@ namespace NovelRT::Ecs
          */
         void PushComponentAssignmentInstruction(size_t poolId, EntityHandle entity, T component)
         {
-            _innerContainer->PushComponentAssignmentInstruction(poolId, entity, &component);
+            if (!_componentAssignmentLogic.has_value())
+            {
+                throw Exceptions::InvalidOperationException(
+                    "Attempted to apply an assignment instruction when no logic was supplied.");
+            }
+
+            _instructions[poolId].push_back(AssignInstruction{.Entity = entity, .Data = component});
         }
 
         /**
@@ -202,7 +255,7 @@ namespace NovelRT::Ecs
          */
         void PushComponentRemovalInstruction(size_t poolId, EntityHandle entity)
         {
-            _innerContainer->PushComponentRemovalInstruction(poolId, entity);
+            _instructions[poolId].push_back(RemoveInstruction{.Entity = entity});
         }
 
         /**
@@ -215,9 +268,14 @@ namespace NovelRT::Ecs
          * @return A copy of the current state of the component of type T attached to the given entity.
          * @exception Exceptions::KeyNotFoundException if the given EntityHandle is not present within the set.
          */
-        [[nodiscard]] T GetComponent(EntityHandle entity) const
+        [[nodiscard]] const T& GetComponent(EntityHandle entity) const
         {
-            return *reinterpret_cast<const T*>(_innerContainer->GetComponent(entity).GetDataHandle());
+            if (!_rootSet.ContainsKey(entity))
+            {
+                throw Exceptions::KeyNotFoundException();
+            }
+
+            return _rootSet[entity];
         }
 
         /**
@@ -255,7 +313,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] T GetComponentUnsafe(EntityHandle entity) const noexcept
         {
-            return *reinterpret_cast<const T*>(_innerContainer->GetComponentUnsafe(entity).GetDataHandle());
+            return _rootSet[entity];
         }
 
         /**
@@ -270,7 +328,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] bool HasComponent(EntityHandle entity) const noexcept
         {
-            return _innerContainer->HasComponent(entity);
+            return _rootSet.ContainsKey(entity);
         }
 
         /**
@@ -280,7 +338,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] const std::string& GetSerialisedTypeName() const noexcept
         {
-            return _innerContainer->GetSerialisedTypeName();
+            return _serialisedTypeName;
         }
 
         /**
@@ -293,7 +351,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] size_t GetImmutableDataLength() const noexcept
         {
-            return _innerContainer->GetImmutableDataLength();
+            return _rootSet.Length();
         }
 
         /**
@@ -307,7 +365,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] typename SparseSet<EntityHandle, T>::ConstIterator begin() const noexcept
         {
-            return typename SparseSet<EntityHandle, T>::ConstIterator(_innerContainer->begin());
+            return _rootSet.begin();
         }
 
         /**
@@ -321,7 +379,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] typename SparseSet<EntityHandle, T>::ConstIterator end() const noexcept
         {
-            return typename SparseSet<EntityHandle, T>::ConstIterator(_innerContainer->end());
+            return _rootSet.end();
         }
     };
 }
