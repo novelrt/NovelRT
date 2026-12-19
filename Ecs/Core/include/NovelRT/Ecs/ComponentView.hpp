@@ -124,14 +124,7 @@ namespace NovelRT::Ecs
          */
         void RemoveComponent(EntityHandle entity)
         {
-            if (_componentBuffer.HasUpdateLogic())
-            {
-                PushComponentUpdateInstruction(entity, _componentBuffer.GetDeleteInstructionState());
-            }
-            else
-            {
-                PushComponentAssignmentInstruction(entity, _componentBuffer.GetDeleteInstructionState());
-            }
+            _componentBuffer.PushComponentRemovalInstruction(_poolId, entity);
         }
 
         /**
@@ -143,19 +136,6 @@ namespace NovelRT::Ecs
             {
                 RemoveComponent(entity);
             }
-        }
-
-        /**
-         * @brief Gets the immutable component state for a delete instruction.
-         *
-         * This is a pure method. Calling this without using the result has no effect and introduces overhead for
-         * calling a method.
-         *
-         * @return The immutable component state that represents a delete instruction for given type TComponent.
-         */
-        [[nodiscard]] TComponent GetDeleteInstructionState() const noexcept
-        {
-            return _componentBuffer.GetDeleteInstructionState();
         }
 
         /**

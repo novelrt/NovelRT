@@ -19,20 +19,18 @@ namespace NovelRT::Ecs
 
     std::shared_ptr<ComponentBufferMemoryContainer> ComponentCache::CreateContainer(
         size_t sizeOfDataType,
-        const std::byte* deleteInstructionState,
         const std::function<bool(const void*, const void*)>& componentComparisonLogic,
         const std::optional<std::function<void(void*, const void*, size_t)>>& componentUpdateLogic,
         const std::optional<std::function<void(void*, const void*, size_t)>>& componentAssignmentLogic,
         const std::string& serialisedTypeName) const
     {
-        return std::make_shared<ComponentBufferMemoryContainer>(_poolSize, deleteInstructionState, sizeOfDataType,
-                                                                componentComparisonLogic, componentUpdateLogic,
-                                                                componentAssignmentLogic, serialisedTypeName);
+        return std::make_shared<ComponentBufferMemoryContainer>(_poolSize, sizeOfDataType, componentComparisonLogic,
+                                                                componentUpdateLogic, componentAssignmentLogic,
+                                                                serialisedTypeName);
     }
 
     ComponentTypeId ComponentCache::RegisterComponentTypeUnsafe(
         size_t sizeOfDataType,
-        const std::byte* deleteInstructionState,
         const std::function<bool(const void*, const void*)>& componentComparisonLogic,
         const std::optional<std::function<void(void*, const void*, size_t)>>& componentUpdateLogic,
         const std::optional<std::function<void(void*, const void*, size_t)>>& componentAssignmentLogic,
@@ -42,8 +40,8 @@ namespace NovelRT::Ecs
 
         ComponentTypeId returnId = _componentTypeIdFactory.GetNext();
         std::shared_ptr<ComponentBufferMemoryContainer> ptr =
-            CreateContainer(sizeOfDataType, deleteInstructionState, componentComparisonLogic, componentUpdateLogic,
-                            componentAssignmentLogic, serialisedTypeName);
+            CreateContainer(sizeOfDataType, componentComparisonLogic, componentUpdateLogic, componentAssignmentLogic,
+                            serialisedTypeName);
         _bufferPrepEvent += [ptr](auto vec) { ptr->PrepContainerForFrame(vec); };
         _componentMap.emplace(returnId, ptr);
         return returnId;

@@ -25,9 +25,8 @@ NovelRT::Ecs::Scripting::BranchStepSystem::BranchStepSystem(DecisionTreeStateMan
 {
     auto& cache = scheduler.GetComponentCache();
 
-    cache.RegisterComponentType(Components::Branch{nullptr, nullptr}, "NovelRT::Ecs::Scripting::Branch");
-    cache.RegisterComponentType(Components::BranchChoice{std::numeric_limits<std::size_t>::max()},
-                                "NovelRT::Ecs::Scripting::BranchChoice");
+    cache.RegisterComponentType<Components::Branch>("NovelRT::Ecs::Scripting::Branch");
+    cache.RegisterComponentType<Components::BranchChoice>("NovelRT::Ecs::Scripting::BranchChoice");
 
     stateManager.RegisterStateHandler(
         [](auto& status, auto& catalogue, auto entityId)
@@ -51,7 +50,9 @@ NovelRT::Ecs::Scripting::BranchStepSystem::BranchStepSystem(DecisionTreeStateMan
         });
 }
 
-void NovelRT::Ecs::Scripting::BranchStepSystem::Update(Timing::Timestamp /* now */, Timing::Timestamp::duration /* delta */, Catalogue catalogue)
+void NovelRT::Ecs::Scripting::BranchStepSystem::Update(Timing::Timestamp /* now */,
+                                                       Timing::Timestamp::duration /* delta */,
+                                                       Catalogue catalogue)
 {
     // TODO: it would be nice to express this query as "has all of these"
     auto [decisionTrees, branchComponents, continueComponents, branchChoiceComponents] =

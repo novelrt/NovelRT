@@ -32,7 +32,6 @@ namespace NovelRT::Ecs
 
         std::shared_ptr<ComponentBufferMemoryContainer> CreateContainer(
             size_t sizeOfDataType,
-            const std::byte* deleteInstructionState,
             const std::function<bool(const void*, const void*)>& componentComparatorLogic,
             const std::optional<std::function<void(void*, const void*, size_t)>>& componentUpdateLogic,
             const std::optional<std::function<void(void*, const void*, size_t)>>& componentAssignmentLogic,
@@ -69,7 +68,6 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] ComponentTypeId RegisterComponentTypeUnsafe(
             size_t sizeOfDataType,
-            const std::byte* deleteInstructionState,
             const std::function<bool(const void*, const void*)>& componentComparatorLogic,
             const std::optional<std::function<void(void*, const void*, size_t)>>& componentUpdateLogic,
             const std::optional<std::function<void(void*, const void*, size_t)>>& componentAssignmentLogic,
@@ -90,7 +88,7 @@ namespace NovelRT::Ecs
          * type.
          */
         template<typename T>
-        void RegisterComponentType(T deleteInstructionState, const std::string& serialisedTypeName)
+        void RegisterComponentType(const std::string& serialisedTypeName)
         {
             std::optional<std::function<void(void*, const void*, size_t)>> updateLogic{};
             std::optional<std::function<void(void*, const void*, size_t)>> assignmentLogic{};
@@ -113,7 +111,7 @@ namespace NovelRT::Ecs
             // clang-format on
 
             std::shared_ptr<ComponentBufferMemoryContainer> ptr = CreateContainer(
-                sizeof(T), reinterpret_cast<std::byte*>(&deleteInstructionState), [](const void* lhs, const void* rhs)
+                sizeof(T), [](const void* lhs, const void* rhs)
                 { return *reinterpret_cast<const T*>(lhs) == *reinterpret_cast<const T*>(rhs); }, updateLogic,
                 assignmentLogic, serialisedTypeName);
             _bufferPrepEvent += [ptr](auto vec) { ptr->PrepContainerForFrame(vec); };

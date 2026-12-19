@@ -16,7 +16,6 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Core
     EntityCache.cpp
     EntityGraphView.cpp
     LinkedEntityListView.cpp
-    SparseSetMemoryContainer.cpp
     SystemScheduler.cpp
     UnsafeComponentView.cpp
 
@@ -41,7 +40,6 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Core
     include/NovelRT/Ecs/LinkedEntityListView.hpp
     include/NovelRT/Ecs/MiscTemplateImpls.hpp
     include/NovelRT/Ecs/SparseSet.hpp
-    include/NovelRT/Ecs/SparseSetMemoryContainer.hpp
     include/NovelRT/Ecs/SystemScheduler.hpp
     include/NovelRT/Ecs/SystemSchedulerBuilder.hpp
     include/NovelRT/Ecs/UnsafeComponentView.hpp

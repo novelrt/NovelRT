@@ -12,7 +12,9 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace NovelRT::Ecs
@@ -20,11 +22,16 @@ namespace NovelRT::Ecs
     class ComponentBufferMemoryContainer : public std::enable_shared_from_this<ComponentBufferMemoryContainer>
     {
     private:
+
+        struct UpdateInstruction { EntityHandle entity; const void* data; };
+        struct AssignInstruction { EntityHandle entity; const void* data; };
+        struct RemoveInstruction { EntityHandle entity; };
+
+
+        using Instruction = std::variant<UpdateInstruction, AssignInstruction, RemoveInstruction>;
+
         SparseSetMemoryContainer _rootSet;
-        std::vector<SparseSetMemoryContainer> _updateSets;
-        std::vector<std::vector<std::uint8_t>> _assignmentFlags;
-        std::vector<std::vector<size_t>> _removalQueues;
-        std::vector<std::byte> _deleteInstructionState;
+        std::vector<std::vector<Instruction>> _instructions;
         size_t _sizeOfDataTypeInBytes;
         std::optional<std::function<void(void*, const void*, size_t)>> _componentUpdateLogic;
         std::optional<std::function<void(void*, const void*, size_t)>> _componentAssignmentLogic;
@@ -59,7 +66,6 @@ namespace NovelRT::Ecs
 
         ComponentBufferMemoryContainer(
             size_t poolSize,
-            const std::byte* deleteInstructionState,
             size_t sizeOfDataTypeInBytes,
             std::function<bool(const void*, const void*)> componentComparatorLogic,
             std::optional<std::function<void(void*, const void*, size_t)>> componentUpdateLogic,
@@ -68,7 +74,7 @@ namespace NovelRT::Ecs
 
         void PrepContainerForFrame(const std::vector<EntityHandle>& destroyedEntities) noexcept;
 
-        [[nodiscard]] ImmutableDataView GetDeleteInstructionState() const noexcept;
+        void PushComponentRemovalInstruction(size_t poolId, EntityHandle entity);
 
         void PushComponentUpdateInstruction(size_t poolId, EntityHandle entity, const void* componentData);
 
