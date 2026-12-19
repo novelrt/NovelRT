@@ -151,12 +151,14 @@ namespace NovelRT::Ecs::Graphics
             // TODO: add systems and components for rendering
             auto& cache = scheduler.GetComponentCache();
 
-            cache.RegisterComponentType(_defaultBuiltCommandListComponent, "NovelRT::Ecs::Graphics::BuiltCommandList");
-            cache.RegisterComponentType(_defaultRenderPassComponent, "NovelRT::Ecs::Graphics::RenderPass");
-            cache.RegisterComponentType(_defaultTrackedSemaphoreComponent, "NovelRT::Ecs::Graphics::TrackedSemaphore");
-            cache.RegisterComponentType(_defaultSpriteComponent, "NovelRT::Ecs::Graphics::Sprite");
-            cache.RegisterComponentType(_defaultCameraComponent, "NovelRT::Ecs::Graphics::Camera");
-            cache.RegisterComponentType(_defaultViewportComponent, "NovelRT::Ecs::Graphics::Viewport");
+            cache.RegisterComponentType<Components::BuiltCommandList<TGraphicsBackend>>(
+                "NovelRT::Ecs::Graphics::BuiltCommandList");
+            cache.RegisterComponentType<Components::RenderPass<TGraphicsBackend>>("NovelRT::Ecs::Graphics::RenderPass");
+            cache.RegisterComponentType<Components::TrackedSemaphore<TGraphicsBackend>>(
+                "NovelRT::Ecs::Graphics::TrackedSemaphore");
+            cache.RegisterComponentType<Components::Sprite>("NovelRT::Ecs::Graphics::Sprite");
+            cache.RegisterComponentType<Components::Camera>("NovelRT::Ecs::Graphics::Camera");
+            cache.RegisterComponentType<Components::Viewport>("NovelRT::Ecs::Graphics::Viewport");
 
             if (_defaultSpriteRenderer != nullptr)
             {

@@ -22,8 +22,8 @@ NovelRT::Ecs::Scripting::SpokenLineStepSystem::SpokenLineStepSystem(DecisionTree
 {
     auto& cache = scheduler.GetComponentCache();
 
-    cache.RegisterComponentType(Components::SpokenLine{nullptr, nullptr}, "NovelRT::Ecs::Scripting::SpokenLine");
-    cache.RegisterComponentType(Components::Pose{nullptr, nullptr}, "NovelRT::Ecs::Scripting::Pose");
+    cache.RegisterComponentType<Components::SpokenLine>("NovelRT::Ecs::Scripting::SpokenLine");
+    cache.RegisterComponentType<Components::Pose>("NovelRT::Ecs::Scripting::Pose");
 
     stateManager.RegisterStateHandler(
         [](auto& status, auto& catalogue, auto entityId)
@@ -41,10 +41,8 @@ NovelRT::Ecs::Scripting::SpokenLineStepSystem::SpokenLineStepSystem(DecisionTree
                 if (pose.has_value())
                 {
                     poseComponents.PushComponentUpdateInstruction(
-                        entityId, Components::Pose{new std::string(pose->Name),
-                                                   new std::string(pose->Sprite),
-                                                   pose->Position,
-                                                   pose->Scale});
+                        entityId, Components::Pose{new std::string(pose->Name), new std::string(pose->Sprite),
+                                                   pose->Position, pose->Scale});
                 }
 
                 return true;
@@ -54,11 +52,14 @@ NovelRT::Ecs::Scripting::SpokenLineStepSystem::SpokenLineStepSystem(DecisionTree
         });
 }
 
-void NovelRT::Ecs::Scripting::SpokenLineStepSystem::Update(Timing::Timestamp /* now */, Timing::Timestamp::duration /* delta */, Catalogue catalogue)
+void NovelRT::Ecs::Scripting::SpokenLineStepSystem::Update(Timing::Timestamp /* now */,
+                                                           Timing::Timestamp::duration /* delta */,
+                                                           Catalogue catalogue)
 {
     // TODO: it would be nice to express this query as "has all of these"
     auto [decisionTrees, spokenLineComponents, poseComponents, continueComponents] =
-        catalogue.GetComponentViews<Components::ActiveDecisionTree, Components::SpokenLine, Components::Pose, Components::ContinueDecisionTree>();
+        catalogue.GetComponentViews<Components::ActiveDecisionTree, Components::SpokenLine, Components::Pose,
+                                    Components::ContinueDecisionTree>();
 
     for (auto [entity, _] : continueComponents)
     {

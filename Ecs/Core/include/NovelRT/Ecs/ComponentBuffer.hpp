@@ -129,21 +129,6 @@ namespace NovelRT::Ecs
         }
 
         /**
-         * @brief Gets the delete instruction state for type T.
-         *
-         * If this state is pushed in as an update instruction, the entity in question will no longer have this
-         * component attached and the component will be deleted. Removal takes precedence over updates and assignments
-         * queued in the same frame. This is a pure method. Calling this without using the result has no effect and
-         * introduces overhead for calling a method.
-         *
-         * @return T in the specified state that represents deletion.
-         */
-        [[nodiscard]] T GetDeleteInstructionState() const noexcept
-        {
-            return *reinterpret_cast<const T*>(_innerContainer->GetDeleteInstructionState().GetDataHandle());
-        }
-
-        /**
          * @brief Checks whether T has supported update and merge logic.
          *
          * This is a pure method. Calling this without using the result has no effect and introduces overhead for
@@ -204,6 +189,20 @@ namespace NovelRT::Ecs
         void PushComponentAssignmentInstruction(size_t poolId, EntityHandle entity, T component)
         {
             _innerContainer->PushComponentAssignmentInstruction(poolId, entity, &component);
+        }
+
+        /**
+         * @brief Queues a component removal for the next frame.
+         *
+         * @param poolId The pool ID associated with the thread attempting to push the removal instruction.
+         * @param entity The target entity within this particular ECS instance.
+         *
+         * @exception std::out_of_range if an invalid poolId is provided.
+         * @exception std::bad_alloc if memory allocation fails.
+         */
+        void PushComponentRemovalInstruction(size_t poolId, EntityHandle entity)
+        {
+            _innerContainer->PushComponentRemovalInstruction(poolId, entity);
         }
 
         /**

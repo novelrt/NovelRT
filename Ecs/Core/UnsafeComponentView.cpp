@@ -28,16 +28,7 @@ namespace NovelRT::Ecs
 
     void UnsafeComponentView::RemoveComponent(EntityHandle entity)
     {
-        if (_memoryContainer->HasUpdateLogic())
-        {
-            _memoryContainer->PushComponentUpdateInstruction(
-                _poolId, entity, _memoryContainer->GetDeleteInstructionState().GetDataHandle());
-        }
-        else
-        {
-            _memoryContainer->PushComponentAssignmentInstruction(
-                _poolId, entity, _memoryContainer->GetDeleteInstructionState().GetDataHandle());
-        }
+        _memoryContainer->PushComponentRemovalInstruction(_poolId, entity);
     }
 
     ComponentBufferMemoryContainer::ImmutableDataView UnsafeComponentView::GetComponent(EntityHandle entity) const
