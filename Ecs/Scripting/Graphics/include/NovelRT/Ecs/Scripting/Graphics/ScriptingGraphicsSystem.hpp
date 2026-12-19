@@ -20,9 +20,8 @@ namespace NovelRT::Ecs::Scripting::Graphics
         struct CharacterInfo
         {
             std::unordered_map<std::string, uuids::uuid> knownPoses;
+            std::vector<SystemId> runningAnimations;
             uuids::uuid activePose;
-            NovelRT::Maths::GeoVector2F position{0, 0};
-            NovelRT::Maths::GeoVector2F scale{1, 1};
             NovelRT::Ecs::EntityHandle sprite;
         };
 

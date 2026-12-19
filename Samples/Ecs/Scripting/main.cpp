@@ -27,7 +27,7 @@
 #include <NovelRT/Ecs/Scripting/StepSystems/BranchStepSystem.hpp>
 #include <NovelRT/Ecs/Scripting/StepSystems/SpokenLineStepSystem.hpp>
 
-#include <NovelRT/Ecs/Scripting/Graphics/PoseToSpriteTranslationSystem.hpp>
+#include <NovelRT/Ecs/Scripting/Graphics/ScriptingGraphicsSystem.hpp>
 #include <NovelRT/Ecs/Scripting/UI/BranchTranslationSystem.hpp>
 #include <NovelRT/Ecs/Scripting/UI/SpokenLineTranslationSystem.hpp>
 

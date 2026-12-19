@@ -1,28 +1,31 @@
 local narrator = speaker "narrator" { }
 local novelchan = speaker "Novel-chan" {
-  pose = 'default',
   poses = {
-    default = {
-      sprite = "Images/novel-chan.png",
-      position = { 0, 0 },
-      scale = { 1, 1 }
-    },
-    startled = {
-      sprite = "Images/novel-chan.png",
-      position = { -0.5, 0 },
-      scale = { 1, 1 }
-    }
+    default = { sprite = "Images/novel-chan.png" },
+    startled = { sprite = "Images/novel-chan.png" }
   }
 }
 
 local milk = speaker "Milk" {
-  pose = 'default',
   poses = {
-    default = {
-      sprite = "Images/Milk.png",
-      position = { 0.5, 0 },
-      scale = { 2, 2 }
-    }
+    default = { sprite = "Images/Milk.png" }
+  }
+}
+
+local enterNovelChan = cue.pose { speaker = novelchan, pose = "default" }
+
+local startle = cue.compound {
+  cue.pose { speaker = milk, pose = "default" },
+  cue.pose { speaker = novelchan, pose = "startled" },
+  cue.animate {
+    speaker = novelchan,
+    property = "position",
+    easing = "out_sine",
+    duration = 0.4,
+    kind = "oneshot",
+    value_kind = "offset",
+
+    -0.5, 0
   }
 }
 
@@ -40,7 +43,8 @@ while true do
   end
 end
 
+enterNovelChan()
 novelchan "Hi! I'm Novel-chan!"
+startle()
 milk "Moooooo...."
-novelchan:pose 'startled'
 novelchan "Goodness! I didn't know high quality artwork could speak!"
