@@ -197,12 +197,11 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::UpdateCha
             {
                 return (getTweenMethod.template operator()<&NovelRT::Ecs::Components::TransformComponent::rotationInRadians>(animation->ValueKind, animation->Easing))(catalogue, characterInfo.sprite, (float)arg.TargetOrOffset, duration, options, {});
             }
-            //else if constexpr (std::is_same_v<T, Components::AnimateSpriteTintCue>)
-            //{
-            //    auto colourScaled = arg.TargetOrOffset * 255;
-            //    auto colour = NovelRT::Graphics::RGBAColour{(uint8_t)colourScaled.x, (uint8_t)colourScaled.y, (uint8_t)colourScaled.z, (uint8_t)colourScaled.w};
-            //    return (getTweenMethod.template operator()<&NovelRT::Ecs::Graphics::Components::Sprite::tint>(animation->ValueKind, animation->Easing))(catalogue, characterInfo.sprite, colour, duration, options, {});
-            //}
+            else if constexpr (std::is_same_v<T, Components::AnimateSpriteTintCue>)
+            {
+                auto colour = NovelRT::Graphics::RGBAColour::FromScalar(arg.TargetOrOffset);
+                return (getTweenMethod.template operator()<&NovelRT::Ecs::Graphics::Components::Sprite::tint>(animation->ValueKind, animation->Easing))(catalogue, characterInfo.sprite, colour, duration, options, {});
+            }
             else
             {
                 static_assert(false, "Unhandled type!");

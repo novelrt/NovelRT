@@ -3,17 +3,53 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include <NovelRT/Maths/GeoVector2F.hpp>
+#include <NovelRT/Maths/GeoVector3F.hpp>
+#include <NovelRT/Maths/GeoVector4F.hpp>
+
 #include <cstdint>
 
 namespace NovelRT::Graphics
 {
     class RGBAColour
     {
+    private:
+        template <typename T>
+        [[nodiscard]] constexpr static uint8_t Clamp(T value) noexcept
+        {
+            if (value <= 0)
+            {
+                return 0;
+            }
+
+            if (value >= 255)
+            {
+                return 255;
+            }
+
+            return uint8_t(value);
+        }
+
+        [[nodiscard]] inline static RGBAColour FromClamped(int combinedR, int combinedG, int combinedB, int combinedA) noexcept
+        {
+            return RGBAColour{ Clamp(combinedR), Clamp(combinedG), Clamp(combinedB), Clamp(combinedA) };
+        }
+
+        [[nodiscard]] inline static RGBAColour FromClamped(float combinedR, float combinedG, float combinedB, float combinedA) noexcept
+        {
+            return RGBAColour{ Clamp(combinedR), Clamp(combinedG), Clamp(combinedB), Clamp(combinedA) };
+        }
+
     public:
         uint8_t r;
         uint8_t g;
         uint8_t b;
         uint8_t a;
+
+        [[nodiscard]] inline static RGBAColour FromScalar(Maths::GeoVector4F rgba) noexcept
+        {
+            return FromClamped(int(rgba.x * 255.0f), int(rgba.y * 255.0f), int(rgba.z * 255.0f), int(rgba.w * 255.0f));
+        }
 
         RGBAColour(uint8_t initialR, uint8_t initialG, uint8_t initialB, uint8_t initialA) noexcept
             : r(initialR), g(initialG), b(initialB), a(initialA)
@@ -40,9 +76,102 @@ namespace NovelRT::Graphics
             return a / 255.0f;
         }
 
+        [[nodiscard]] inline Maths::GeoVector4F ToScalar() const noexcept
+        {
+            return Maths::GeoVector4F{ r / 255.0f, g / 255.0f, b / 255.0f, a / 255.0f };
+        }
+
         [[nodiscard]] inline bool operator==(const RGBAColour& other) const noexcept
         {
             return r == other.r && g == other.g && b == other.b && a == other.a;
+        }
+
+        [[nodiscard]] inline RGBAColour operator+(RGBAColour other) const noexcept
+        {
+            return FromClamped(r + other.r, g + other.g, b + other.b, a + other.a);
+        }
+
+        [[nodiscard]] inline RGBAColour operator-(RGBAColour other) const noexcept
+        {
+            return FromClamped(r - other.r, g - other.g, b - other.b, a - other.a);
+        }
+
+        [[nodiscard]] inline RGBAColour operator*(RGBAColour other) const noexcept
+        {
+            return FromClamped(r * other.r, g * other.g, b * other.b, a * other.a);
+        }
+
+        [[nodiscard]] inline RGBAColour operator/(RGBAColour other) const noexcept
+        {
+            return FromClamped(r / other.r, g / other.g, b / other.b, a / other.a);
+        }
+
+        [[nodiscard]] inline RGBAColour operator+(float other) const noexcept
+        {
+            return FromClamped(r + other, g + other, b + other, a + other);
+        }
+
+        [[nodiscard]] inline RGBAColour operator-(float other) const noexcept
+        {
+            return FromClamped(r - other, g - other, b - other, a - other);
+        }
+
+        [[nodiscard]] inline RGBAColour operator*(float other) const noexcept
+        {
+            return FromClamped(r * other, g * other, b * other, a * other);
+        }
+
+        [[nodiscard]] inline RGBAColour operator/(float other) const noexcept
+        {
+            return FromClamped(r / other, g / other, b / other, a / other);
+        }
+
+        inline RGBAColour& operator+=(RGBAColour other) noexcept
+        {
+            *this = *this + other;
+            return *this;
+        }
+
+        inline RGBAColour& operator-=(RGBAColour other) noexcept
+        {
+            *this = *this - other;
+            return *this;
+        }
+
+        inline RGBAColour& operator*=(RGBAColour other) noexcept
+        {
+            *this = *this * other;
+            return *this;
+        }
+
+        inline RGBAColour& operator/=(RGBAColour other) noexcept
+        {
+            *this = *this / other;
+            return *this;
+        }
+
+        inline RGBAColour& operator+=(float other) noexcept
+        {
+            *this = *this + other;
+            return *this;
+        }
+
+        inline RGBAColour& operator-=(float other) noexcept
+        {
+            *this = *this - other;
+            return *this;
+        }
+
+        inline RGBAColour& operator*=(float other) noexcept
+        {
+            *this = *this * other;
+            return *this;
+        }
+
+        inline RGBAColour& operator/=(float other) noexcept
+        {
+            *this = *this / other;
+            return *this;
         }
     };
 }

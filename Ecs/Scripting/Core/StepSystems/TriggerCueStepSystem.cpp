@@ -90,20 +90,20 @@ static NovelRT::Ecs::Scripting::Components::AnimateCue HandleTween(const NovelRT
 
 static NovelRT::Ecs::Scripting::Components::AnimateCue HandleTween(const NovelRT::Scripting::Cues::AnimateCue<NovelRT::Maths::GeoVector4F>* cue)
 {
-    //auto property = cue->GetProperty();
-    //if (property == "tint")
-    //{
-    //    return NovelRT::Ecs::Scripting::Components::AnimateCue{
-    //        .Speaker = cue->GetSpeaker(),
-    //        .Target = NovelRT::Ecs::Scripting::Components::AnimateSpriteTintCue{
-    //            .TargetOrOffset = cue->GetValue()
-    //        },
-    //        .Easing = cue->GetEasing(),
-    //        .AnimationKind = cue->GetKind(),
-    //        .ValueKind = cue->GetValueKind(),
-    //        .DurationSeconds = cue->GetDuration()
-    //    };
-    //}
+    auto property = cue->GetProperty();
+    if (property == "tint")
+    {
+        return NovelRT::Ecs::Scripting::Components::AnimateCue{
+            .Speaker = cue->GetSpeaker(),
+            .Target = NovelRT::Ecs::Scripting::Components::AnimateSpriteTintCue{
+                .TargetOrOffset = cue->GetValue()
+            },
+            .Easing = cue->GetEasing(),
+            .AnimationKind = cue->GetKind(),
+            .ValueKind = cue->GetValueKind(),
+            .DurationSeconds = cue->GetDuration()
+        };
+    }
 
     throw NovelRT::Exceptions::InvalidOperationException("Unknown property " + cue->GetProperty());
 }

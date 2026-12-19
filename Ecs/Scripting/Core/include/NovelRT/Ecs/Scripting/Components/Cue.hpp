@@ -30,18 +30,18 @@ namespace NovelRT::Ecs::Scripting::Components
         double TargetOrOffset;
     };
 
-    //struct AnimateSpriteTintCue
-    //{
-    //    Maths::GeoVector4F TargetOrOffset;
-    //};
+    struct AnimateSpriteTintCue
+    {
+        Maths::GeoVector4F TargetOrOffset;
+    };
 
     struct AnimateCue
     {
         using TargetDependentInfo = std::variant<
             AnimateSpritePositionCue,
             AnimateSpriteScaleCue,
-            AnimateSpriteRotationCue>;
-            //AnimateSpriteTintCue>;
+            AnimateSpriteRotationCue,
+            AnimateSpriteTintCue>;
 
         std::string Speaker;
         TargetDependentInfo Target;
