@@ -173,35 +173,25 @@ namespace NovelRT::Input
 
     InputAction& GlfwInputProvider::AddInputAction(const std::string& actionName, const std::string& keyIdentifier)
     {
-        bool nameExists = false;
-        bool keyBoundAlready = false;
         NovelKey pairedKey = GetAvailableKey(keyIdentifier);
 
-        for (auto existingAction : _mappedActions)
+
+        for (size_t index = 0; index < _mappedActions.size(); index++)
         {
-            if (existingAction.actionName == actionName)
+            if (_mappedActions[index].actionName == actionName)
             {
-                nameExists = true;
+                _logger.logWarning("Cannot add InputAction as the name \"", actionName, "\" has already been mapped!");
+                return _mappedActions[index];
             }
-            if (existingAction.pairedKey == pairedKey)
+            if (_mappedActions[index].pairedKey == pairedKey)
             {
-                keyBoundAlready = true;
+                _logger.logWarning("Cannot add InputAction as key \"", keyIdentifier, "\"has already been bound!");
+                return _mappedActions[index];
             }
         }
 
-        if (nameExists)
-        {
-            throw Exceptions::InvalidOperationException("Cannot add InputAction as the name has already been mapped!");
-        }
-        else if (keyBoundAlready)
-        {
-            throw Exceptions::InvalidOperationException("Cannot add InputAction as key has already been bound!");
-        }
-        else
-        {
-            _mappedActions.emplace_back(InputAction{actionName, pairedKey});
-            return _mappedActions.back();
-        }
+        _mappedActions.emplace_back(InputAction{.actionName=actionName, .pairedKey=pairedKey});
+        return _mappedActions.back();
     }
 
     NovelKey& GlfwInputProvider::GetAvailableKey(const std::string& keyRequested)

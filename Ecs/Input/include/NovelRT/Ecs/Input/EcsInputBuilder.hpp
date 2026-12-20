@@ -20,7 +20,8 @@ namespace NovelRT::Ecs::Input
         std::shared_ptr<NovelRT::Input::InputProvider<TInputBackend>> _inputProvider;
         std::shared_ptr<NovelRT::Windowing::WindowProvider<TWindowingBackend>> _wndProvider;
         
-        EcsInputBuilder() = default;
+        EcsInputBuilder()
+        {};
 
         template<typename T1, typename T2>
         friend EcsInputBuilder<T1, T2>& AddInput(SystemSchedulerBuilder&);
