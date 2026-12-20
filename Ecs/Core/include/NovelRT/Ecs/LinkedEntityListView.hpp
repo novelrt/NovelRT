@@ -27,7 +27,6 @@ namespace NovelRT::Ecs
         private:
             Catalogue& _catalogue;
             EntityHandle _currentEntityNode;
-            Components::LinkedEntityListNodeComponent _currentComponentNode;
             bool _isEnd;
 
             ConstIterator(EntityHandle currentEntityNode, Catalogue& catalogue, bool isEnd = false) noexcept;
@@ -48,10 +47,6 @@ namespace NovelRT::Ecs
             ConstIterator operator--(int) noexcept;
 
             ConstIterator operator++(int) noexcept;
-
-            [[nodiscard]] EntityHandle GetCurrentEntityNode() const noexcept;
-
-            [[nodiscard]] Components::LinkedEntityListNodeComponent GetListNode() const noexcept;
 
             [[nodiscard]] bool operator==(const ConstIterator& other) const noexcept;
 

@@ -109,34 +109,60 @@ namespace NovelRT::Ecs
 
     LinkedEntityListView::ConstIterator& LinkedEntityListView::ConstIterator::operator++() noexcept
     {
+        auto view = _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>();
+
+        Components::LinkedEntityListNodeComponent comp = view.GetComponent(_currentEntityNode);
+        if (_catalogue.IsEntityValid(comp.next))
+        {
+            _currentEntityNode = comp.next;
+        }
+        else
+        {
+            _isEnd = true;
+        }
+
+        return *this;
     }
 
     LinkedEntityListView::ConstIterator& LinkedEntityListView::ConstIterator::operator--() noexcept
     {
-    }
+        auto view = _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>();
 
-    LinkedEntityListView::ConstIterator LinkedEntityListView::ConstIterator::operator--(int) noexcept
-    {
+        Components::LinkedEntityListNodeComponent comp = view.GetComponent(_currentEntityNode);
+        if (_catalogue.IsEntityValid(comp.previous))
+        {
+            _currentEntityNode = comp.previous;
+            _isEnd = false;
+        }
+
+        return *this;
     }
 
     LinkedEntityListView::ConstIterator LinkedEntityListView::ConstIterator::operator++(int) noexcept
     {
+        auto copy = *this;
+        ++(*this);
+        return copy;
     }
 
-    [[nodiscard]] EntityHandle LinkedEntityListView::ConstIterator::GetCurrentEntityNode() const noexcept
+    LinkedEntityListView::ConstIterator LinkedEntityListView::ConstIterator::operator--(int) noexcept
     {
+        auto copy = *this;
+        --(*this);
+        return copy;
     }
 
-    [[nodiscard]] Components::LinkedEntityListNodeComponent LinkedEntityListView::ConstIterator::GetListNode()
-        const noexcept
-    {
-    }
+
 
     [[nodiscard]] bool LinkedEntityListView::ConstIterator::operator==(const ConstIterator& other) const noexcept
     {
+        return &_catalogue == &other._catalogue
+            && _currentEntityNode == other._currentEntityNode
+            && _isEnd == other._isEnd;
     }
 
     [[nodiscard]] bool LinkedEntityListView::ConstIterator::operator!=(const ConstIterator& other) const noexcept
     {
+        return !(*this == other);
     }
 }
