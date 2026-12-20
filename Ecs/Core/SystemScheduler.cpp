@@ -447,6 +447,11 @@ namespace NovelRT::Ecs
                     _entityCache.ProcessEntityRegistrationRequestsFromThreads();
                     _entityCache.ProcessEntityDeletionRequestsFromThreads();
                     _entityCache.ApplyEntityDeletionRequestsToRegisteredEntities();
+
+                    for (const EntityHandle handle : idsToDelete)
+                    {
+                        _entityAllocator.Free(handle);
+                    }
                 }
             });
     }
