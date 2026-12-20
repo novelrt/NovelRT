@@ -9,5 +9,7 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Input
     InputSystem.cpp
 
   HEADERS
+    include/NovelRT/Ecs/Input/Components/InputEventComponent.hpp
     include/NovelRT/Ecs/Input/InputSystem.hpp
+    include/NovelRT/Ecs/Input/EcsInputBuilder.hpp
 )

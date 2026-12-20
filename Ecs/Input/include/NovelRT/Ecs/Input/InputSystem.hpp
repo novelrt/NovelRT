@@ -6,6 +6,7 @@
 #include <NovelRT/Ecs/ComponentView.hpp>
 #include <NovelRT/Ecs/Components/TransformComponent.hpp>
 #include <NovelRT/Ecs/EntityGraphView.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Ecs/IEcsSystem.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
 
@@ -16,7 +17,6 @@
 
 #include <NovelRT/Windowing/WindowProvider.hpp>
 
-#include <cstdint>
 #include <map>
 
 using namespace NovelRT::Ecs::Input::Components;
@@ -33,7 +33,7 @@ namespace NovelRT::Ecs::Input
         NovelRT::Logging::LoggingService _logger;
         std::shared_ptr<NovelRT::Input::InputProvider<TInputBackend>> _inputProvider;
         std::shared_ptr<NovelRT::Windowing::WindowProvider<TWindowingBackend>> _windowProvider;
-        std::map<std::string, uint64_t> _inputMap;
+        std::map<std::string, EntityHandle> _inputMap;
 
     public:
         InputSystem(std::shared_ptr<NovelRT::Windowing::WindowProvider<TWindowingBackend>> windowingProvider,
@@ -46,7 +46,7 @@ namespace NovelRT::Ecs::Input
 
         ~InputSystem() = default;
 
-        void Update(Timing::Timestamp now, Timing::Timestamp::duration delta, NovelRT::Ecs::Catalogue catalogue) final
+        void Update(Timing::Timestamp /* now */, Timing::Timestamp::duration delta, NovelRT::Ecs::Catalogue catalogue) final
         {
             _inputProvider->Update(delta);
 
@@ -88,9 +88,29 @@ namespace NovelRT::Ecs::Input
             }
         }
 
+        void AddMapping(std::string name, std::string id, NovelRT::Ecs::Catalogue catalogue)
+        {
+            unused(_inputProvider->AddInputAction(name, id));
+            auto handle = catalogue.CreateEntity();
+            _inputMap.insert(std::pair<std::string, NovelRT::Atom>(name, handle));
+            _logger.logDebug("Input Mapped: \"{}\" to {}", name, id);
+        }
 
-        void AddMapping(std::string name, std::string id);
-        void AddDefaultKBMMapping();
-        [[nodiscard]] NovelRT::Atom GetMappingId(const std::string& mappingName) const;
+        void AddDefaultKBMMapping(NovelRT::Ecs::Catalogue catalogue)
+        {
+            AddMapping("Up", "W", catalogue);
+            AddMapping("Down", "S", catalogue);
+            AddMapping("Left", "A", catalogue);
+            AddMapping("Right", "D", catalogue);
+            AddMapping("LeftClick", "LeftMouseButton", catalogue);
+            AddMapping("A", "K", catalogue);
+            AddMapping("B", "L", catalogue);
+            AddMapping("Enter", "Enter", catalogue);
+        }
+
+        [[nodiscard]] NovelRT::Ecs::EntityHandle GetMappingHandle(const std::string& mappingName) const
+        {
+            return _inputMap.at(mappingName);
+        }
     };
 }
