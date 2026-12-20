@@ -27,17 +27,18 @@ using namespace NovelRT::Ecs::Input::Components;
 namespace NovelRT::Ecs::Input
 {
     template<typename TInputBackend, typename TWindowingBackend>
-    class InputSystem : public Ecs::IEcsSystem
+    class InputSystem : public NovelRT::Ecs::IEcsSystem
     {
     private:
         NovelRT::Logging::LoggingService _logger;
         std::shared_ptr<NovelRT::Input::InputProvider<TInputBackend>> _inputProvider;
         std::shared_ptr<NovelRT::Windowing::WindowProvider<TWindowingBackend>> _windowProvider;
         std::map<std::string, EntityHandle> _inputMap;
+        bool _isInitialised = false;
 
     public:
-        InputSystem(std::shared_ptr<NovelRT::Windowing::WindowProvider<TWindowingBackend>> windowingProvider,
-                    std::shared_ptr<NovelRT::Input::InputProvider<TInputBackend>> inputProvider)
+        InputSystem(std::shared_ptr<NovelRT::Input::InputProvider<TInputBackend>> inputProvider,
+            std::shared_ptr<NovelRT::Windowing::WindowProvider<TWindowingBackend>> windowingProvider)
             : _logger(NovelRT::Logging::CONSOLE_LOG_INPUT),
             _inputProvider(std::move(inputProvider)),
             _windowProvider(std::move(windowingProvider))
@@ -48,6 +49,14 @@ namespace NovelRT::Ecs::Input
 
         void Update(Timing::Timestamp /* now */, Timing::Timestamp::duration delta, NovelRT::Ecs::Catalogue catalogue) final
         {
+            if(!_isInitialised)
+            {
+                _isInitialised = true;
+
+                AddDefaultKBMMapping(catalogue);
+                return;
+            }
+
             _inputProvider->Update(delta);
 
             auto inputs = catalogue.GetComponentView<NovelRT::Ecs::Input::Components::InputEventComponent>();
@@ -65,8 +74,8 @@ namespace NovelRT::Ecs::Input
                         case NovelRT::Input::KeyState::KeyDownHeld:
                         {
 
-                            auto event = InputEventComponent{in.actionId, state, mouse.x, mouse.y};
-                            inputs.PushComponentUpdateInstruction(in.actionId, event);
+                            auto event = InputEventComponent{in.actionHandle, state, mouse.x, mouse.y};
+                            inputs.PushComponentUpdateInstruction(in.actionHandle, event);
                             break;
                         }
                         case NovelRT::Input::KeyState::Idle:
@@ -106,6 +115,7 @@ namespace NovelRT::Ecs::Input
             AddMapping("A", "K", catalogue);
             AddMapping("B", "L", catalogue);
             AddMapping("Enter", "Enter", catalogue);
+            AddMapping("Escape", "Escape", catalogue);
         }
 
         [[nodiscard]] NovelRT::Ecs::EntityHandle GetMappingHandle(const std::string& mappingName) const

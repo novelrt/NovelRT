@@ -20,9 +20,7 @@ namespace NovelRT::Ecs::Input
         std::shared_ptr<NovelRT::Input::InputProvider<TInputBackend>> _inputProvider;
         std::shared_ptr<NovelRT::Windowing::WindowProvider<TWindowingBackend>> _wndProvider;
         
-        EcsInputBuilder()
-        {
-        }
+        EcsInputBuilder() = default;
 
         template<typename T1, typename T2>
         friend EcsInputBuilder<T1, T2>& AddInput(SystemSchedulerBuilder&);
@@ -34,7 +32,7 @@ namespace NovelRT::Ecs::Input
         EcsInputBuilder& operator=(EcsInputBuilder&& other) = default;
         ~EcsInputBuilder() = default;
 
-        EcsInputBuilder& WithUISystem(
+        EcsInputBuilder& WithInputSystem(
             const std::shared_ptr<NovelRT::Ecs::Input::InputSystem<TInputBackend, TWindowingBackend>>&
                 system)
         {
@@ -55,11 +53,11 @@ namespace NovelRT::Ecs::Input
             return *this;
         }
 
-        EcsInputBuilder& WithDefaultUISystem()
+        EcsInputBuilder& WithDefaultInputSystem()
         {
-            return With(
+            return WithInputSystem(
                 std::make_shared<NovelRT::Ecs::Input::InputSystem<TInputBackend, TWindowingBackend>>(
-                    _inputProvider, _wndProvider));
+_inputProvider, _wndProvider));
         }
 
         void operator()(SystemScheduler& scheduler)
