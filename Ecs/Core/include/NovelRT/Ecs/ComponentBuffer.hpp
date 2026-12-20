@@ -3,6 +3,7 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include <NovelRT/Ecs/CommandList.hpp>
 #include <NovelRT/Ecs/EcsUtils.hpp>
 #include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Ecs/IComponentBuffer.hpp>
@@ -36,27 +37,8 @@ namespace NovelRT::Ecs
     class ComponentBuffer final : public IComponentBuffer
     {
     private:
-        struct UpdateInstruction
-        {
-            EntityHandle Entity;
-            T Data;
-        };
-
-        struct AssignInstruction
-        {
-            EntityHandle Entity;
-            T Data;
-        };
-
-        struct RemoveInstruction
-        {
-            EntityHandle Entity;
-        };
-
-        using Instruction = std::variant<UpdateInstruction, AssignInstruction, RemoveInstruction>;
-
         SparseSet<EntityHandle, T> _rootSet;
-        std::vector<std::vector<Instruction>> _instructions;
+        std::vector<CommandList<EntityHandle, T>> _instructions;
         std::optional<std::function<void(T&, const T&)>> _componentUpdateLogic;
         std::optional<std::function<void(T&, const T&)>> _componentAssignmentLogic;
         std::function<bool(const T&, const T&)> _componentComparatorLogic;
@@ -123,43 +105,7 @@ namespace NovelRT::Ecs
         {
             for (auto& instructions : _instructions)
             {
-                for (const auto& instruction : instructions)
-                {
-                    std::visit(
-                        [this](auto&& arg)
-                        {
-                            using TVisit = std::decay_t<decltype(arg)>;
-                            if constexpr (std::is_same_v<TVisit, UpdateInstruction> ||
-                                          std::is_same_v<TVisit, AssignInstruction>)
-                            {
-
-                                if (!_rootSet.ContainsKey(arg.Entity))
-                                {
-                                    _rootSet.Insert(arg.Entity, T{});
-                                }
-
-                                if constexpr (std::is_same_v<TVisit, AssignInstruction>)
-                                {
-                                    _componentAssignmentLogic.value()(_rootSet[arg.Entity], arg.Data);
-                                }
-                                else
-                                {
-                                    _componentUpdateLogic.value()(_rootSet[arg.Entity], arg.Data);
-                                }
-                            }
-                            else if constexpr (std::is_same_v<TVisit, RemoveInstruction>)
-                            {
-                                _rootSet.Remove(arg.Entity);
-                            }
-                            else
-                            {
-                                static_assert(false, "Non-exhaustive visitor!");
-                            }
-                        },
-                        instruction);
-                }
-
-                instructions.clear();
+                instructions.Execute(_rootSet);
             }
 
             for (EntityHandle entity : destroyedEntities)
@@ -216,7 +162,7 @@ namespace NovelRT::Ecs
                     "Attempted to apply an update merge instruction when no logic was supplied.");
             }
 
-            _instructions[poolId].push_back(UpdateInstruction{.Entity = entity, .Data = component});
+            _instructions[poolId].PushComponentUpdateInstruction(entity, component);
         }
 
         /**
@@ -241,7 +187,7 @@ namespace NovelRT::Ecs
                     "Attempted to apply an assignment instruction when no logic was supplied.");
             }
 
-            _instructions[poolId].push_back(AssignInstruction{.Entity = entity, .Data = component});
+            _instructions[poolId].PushComponentAssignmentInstruction(entity, component);
         }
 
         /**
@@ -255,7 +201,8 @@ namespace NovelRT::Ecs
          */
         void PushComponentRemovalInstruction(size_t poolId, EntityHandle entity)
         {
-            _instructions[poolId].push_back(RemoveInstruction{.Entity = entity});
+            _instructions[poolId].PushComponentRemovalInstruction(entity);
+            ;
         }
 
         /**

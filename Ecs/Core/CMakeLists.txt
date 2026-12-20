@@ -22,6 +22,7 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Core
     include/NovelRT/Ecs/Components/LinkedEntityListNodeComponent.hpp
     include/NovelRT/Ecs/Components/TransformComponent.hpp
     include/NovelRT/Ecs/Catalogue.hpp
+    include/NovelRT/Ecs/CommandList.hpp
     include/NovelRT/Ecs/ComponentBuffer.hpp
     include/NovelRT/Ecs/ComponentCache.hpp
     include/NovelRT/Ecs/ComponentView.hpp
