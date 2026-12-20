@@ -1,18 +1,18 @@
+#pragma once
+
+#include <NovelRT/Ecs/EcsUtils.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
+#include <NovelRT/Input/KeyState.hpp>
+#include <cstdint>
+
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
-#ifndef NOVELRT_ECS_INPUT_INPUTEVENTCOMPONENT_H
-#define NOVELRT_ECS_INPUT_INPUTEVENTCOMPONENT_H
-
-#ifndef NOVELRT_ECS_INPUT_H
-#error NovelRT does not support including types explicitly by default. Please include Ecs.Input.h instead for the Ecs.Input namespace subset.
-#endif
-
-namespace NovelRT::Ecs::Input
+namespace NovelRT::Ecs::Input::Components
 {
     struct InputEventComponent
     {
-        NovelRT::Atom actionId;
+        EntityHandle actionId;
         NovelRT::Input::KeyState state;
         float mousePositionX;
         float mousePositionY;
@@ -32,5 +32,3 @@ namespace NovelRT::Ecs::Input
         }
     };
 }
-
-#endif // NOVELRT_ECS_INPUT_INPUTEVENTCOMPONENT_H

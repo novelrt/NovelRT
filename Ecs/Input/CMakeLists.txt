@@ -1,0 +1,13 @@
+include(NovelRTBuildSystem)
+
+NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Input
+  DEPENDS
+    NovelRT::Ecs::Core
+    NovelRT::Input::Core
+
+  SOURCES
+    InputSystem.cpp
+
+  HEADERS
+    include/NovelRT/Ecs/Input/InputSystem.hpp
+)
