@@ -82,5 +82,7 @@ namespace NovelRT::Ecs
         [[nodiscard]] bool ContainsNode(EntityHandle target) const noexcept;
 
         [[nodiscard]] size_t GetLength() const noexcept;
+
+        void InsertAtBackInstruction(EntityHandle entity);
     };
 }

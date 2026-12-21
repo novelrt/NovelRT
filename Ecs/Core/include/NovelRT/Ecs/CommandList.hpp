@@ -70,7 +70,7 @@ namespace NovelRT::Ecs
          * @param entity The target entity within this particular ECS instance.
          * @param component The component to update. This will be accumulated with the current value.
          */
-        void PushComponentUpdateInstruction(TEntity entity, TComponent& component)
+        void PushComponentUpdateInstruction(TEntity entity, const TComponent& component)
         {
             static_assert(AssignableComponent<TComponent>, "The component must support addition assignment.");
             _instructions.push_back(UpdateInstruction{.Entity = entity, .Data = component});
