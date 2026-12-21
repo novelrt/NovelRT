@@ -54,13 +54,16 @@ namespace NovelRT::Ecs
         };
 
     private:
+        SparseSet<EntityHandle, Components::LinkedEntityListNodeComponent> _virtualState;
+        CommandList<EntityHandle, Components::LinkedEntityListNodeComponent> _cmdList;
         EntityHandle _head;
         EntityHandle _tail;
         EntityHandle _virtualStateHead;
         EntityHandle _virtualStateTail;
         Catalogue& _catalogue;
-        SparseSet<EntityHandle, Components::LinkedEntityListNodeComponent> _virtualState;
-        CommandList<EntityHandle, Components::LinkedEntityListNodeComponent> _cmdList;
+
+        [[nodiscard]] EntityHandle GetHead(Catalogue& catalogue, EntityHandle current);
+        [[nodiscard]] EntityHandle GetTail(Catalogue& catalogue, EntityHandle current);
 
     public:
         explicit LinkedEntityListView(EntityHandle currentEntityNode, Catalogue& catalogue);
@@ -89,5 +92,7 @@ namespace NovelRT::Ecs
         void AddRemoveNodeInstruction(EntityHandle entity);
 
         void Commit();
+
+        [[nodiscard]] bool TryGetNewNodeAtBeginning(EntityHandle& outEntity) const noexcept;
     };
 }

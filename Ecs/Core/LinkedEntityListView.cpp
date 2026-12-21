@@ -79,8 +79,12 @@ namespace NovelRT::Ecs
 
     [[nodiscard]] bool LinkedEntityListView::ConstIterator::operator==(const ConstIterator& other) const noexcept
     {
-        return &_catalogue == &other._catalogue && _currentEntityNode == other._currentEntityNode &&
-               _isEnd == other._isEnd;
+        if (_isEnd || other._isEnd)
+        {
+            return _isEnd && other._isEnd;
+        }
+
+        return &_catalogue == &other._catalogue && _currentEntityNode == other._currentEntityNode;
     }
 
     [[nodiscard]] bool LinkedEntityListView::ConstIterator::operator!=(const ConstIterator& other) const noexcept
@@ -88,44 +92,59 @@ namespace NovelRT::Ecs
         return !(*this == other);
     }
 
-    static EntityHandle GetHead(Catalogue& catalogue, EntityHandle current)
+    EntityHandle LinkedEntityListView::GetHead(Catalogue& catalogue, EntityHandle current)
     {
         auto view = catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>();
 
         Components::LinkedEntityListNodeComponent comp{};
         EntityHandle head = current;
 
-        do
+        // if there isn't anything in the read-only state then this is a new list.
+        // We must add it to the virtual state early so the rest of the stuff doesn't
+        // explode horribly. - Matt J.
+        if (!view.TryGetComponent(head, comp))
         {
-            if (!view.TryGetComponent(head, comp))
-            {
-                throw Exceptions::KeyNotFoundException("No linked entity list exists that contains this EntityHandle.");
-            }
+            _virtualState.Insert(head, comp);
+            _cmdList.PushComponentUpdateInstruction(head, comp);
+            return head;
+        }
 
+        while (catalogue.IsEntityValid(comp.previous) && view.HasComponent(comp.previous))
+        {
             head = comp.previous;
             comp = view.GetComponent(head);
-        } while (catalogue.IsEntityValid(comp.previous));
+        }
 
         return head;
     }
 
-    static EntityHandle GetTail(Catalogue& catalogue, EntityHandle current)
+    EntityHandle LinkedEntityListView::GetTail(Catalogue& catalogue, EntityHandle current)
     {
         auto view = catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>();
 
         Components::LinkedEntityListNodeComponent comp{};
         EntityHandle tail = current;
 
-        do
+        // if there isn't anything in the read-only state then this is a new list.
+        // We must add it to the virtual state early so the rest of the stuff doesn't
+        // explode horribly. - Matt J.
+        if (!view.TryGetComponent(tail, comp))
         {
-            if (!view.TryGetComponent(tail, comp))
+            // there is a chance this is a new list and therefore a node of one, but in case it isn't,
+            // we have this path. - Matt J.
+            if (_virtualState.TryInsert(tail, comp) == SparseSetInsertResult::Inserted)
             {
-                throw Exceptions::KeyNotFoundException("No linked entity list exists that contains this EntityHandle.");
+                _cmdList.PushComponentUpdateInstruction(tail, comp);
             }
 
-            tail = comp.previous;
+            return tail;
+        }
+
+        while (catalogue.IsEntityValid(comp.next) && view.HasComponent(comp.next))
+        {
+            tail = comp.next;
             comp = view.GetComponent(tail);
-        } while (catalogue.IsEntityValid(comp.next));
+        }
 
         return tail;
     }
@@ -137,6 +156,11 @@ namespace NovelRT::Ecs
           _virtualStateTail(_tail),
           _catalogue(catalogue)
     {
+        if (_head == _tail)
+        {
+            return;
+        }
+
         auto view = _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>();
 
         Components::LinkedEntityListNodeComponent comp = view.GetComponent(_head);
@@ -284,5 +308,17 @@ namespace NovelRT::Ecs
     {
         _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>().PushExecuteCommandListInstruction(
             _cmdList);
+    }
+
+    bool LinkedEntityListView::TryGetNewNodeAtBeginning(EntityHandle& outEntity) const noexcept
+    {
+        if (_head != _virtualStateHead)
+        {
+            return false;
+        }
+
+        outEntity = _virtualStateHead;
+
+        return true;
     }
 }

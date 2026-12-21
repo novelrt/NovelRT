@@ -21,6 +21,8 @@
 
 #include <NovelRT/Ecs/Scripting/UI/BranchTranslationSystem.hpp>
 
+#include <iostream>
+
 void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::CleanupInactiveTrees(Catalogue& catalogue)
 {
     auto trees = catalogue.GetComponentView<Components::ActiveDecisionTree>();
@@ -116,6 +118,7 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
                 info.choiceContainer,
                 NovelRT::Ecs::UI::Components::UIWidgetContainer{.title = new std::string("Choices")});
 
+            std::cout << "ADDING MESSAGECONTAINER: " << static_cast<size_t>(info.messageContainer) << "\n";
             uiWidgetContainers.PushComponentUpdateInstruction(
                 info.messageContainer,
                 NovelRT::Ecs::UI::Components::UIWidgetContainer{.title = new std::string("Prompt")});
@@ -192,6 +195,7 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
         }
         else
         {
+            std::cout << "DELETING MESSAGECONTAINER: " << static_cast<size_t>(info.messageContainer) << "\n";
             uiElements.RemoveComponent(info.messageContainer);
             uiElements.RemoveComponent(info.message);
             uiElements.RemoveComponent(info.choiceContainer);

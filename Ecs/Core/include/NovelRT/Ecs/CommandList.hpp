@@ -5,6 +5,7 @@
 
 #include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
+#include <NovelRT/Utilities/Macros.hpp>
 
 #include <concepts>
 #include <ranges>
@@ -179,7 +180,8 @@ namespace NovelRT::Ecs
                         }
                         else if constexpr (std::is_same_v<TVisit, RemoveInstruction>)
                         {
-                            sparseSet.Remove(arg.Entity);
+
+                            unused(sparseSet.TryRemove(arg.Entity));
                         }
                         else
                         {
