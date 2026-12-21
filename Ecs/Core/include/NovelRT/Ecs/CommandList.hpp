@@ -3,8 +3,10 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include "NovelRT/Exceptions/NotSupportedException.hpp"
 #include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
+#include <NovelRT/Exceptions/InvalidOperationException.hpp>
 #include <NovelRT/Utilities/Macros.hpp>
 
 #include <concepts>
@@ -25,7 +27,7 @@ namespace NovelRT::Ecs
     concept AssignableComponent = std::assignable_from<TComponent&, TComponent>;
 
     template<typename TComponent>
-    concept Component = AccumulatableComponent<TComponent> || AssignableComponent<TComponent>;
+    concept Component = AssignableComponent<TComponent>;
 
     /**
      * @brief An ECS command list capable of deferring updates to an entity's components.
@@ -62,9 +64,6 @@ namespace NovelRT::Ecs
         std::vector<Instruction> _instructions;
 
     public:
-        // static_assert(AccumulatableComponent<TComponent> || AssignableComponent<TComponent>, "The component must
-        // either be accumulatable, assignable, or both.");
-
         explicit CommandList(int initialCapacity) noexcept : _instructions()
         {
             _instructions.reserve(initialCapacity);
@@ -78,9 +77,9 @@ namespace NovelRT::Ecs
          * @param entity The target entity within this particular ECS instance.
          * @param component The component to update. This will be accumulated with the current value.
          */
-        void PushComponentUpdateInstruction(TEntity entity, const TComponent& component)
+        void PushComponentUpdateInstruction(TEntity entity,
+                                            const TComponent& component) requires AccumulatableComponent<TComponent>
         {
-            static_assert(AssignableComponent<TComponent>, "The component must support addition assignment.");
             _instructions.push_back(UpdateInstruction{.Entity = entity, .Data = component});
         }
 
@@ -92,9 +91,9 @@ namespace NovelRT::Ecs
          * @param entity The target entity within this particular ECS instance.
          * @param component The component state to assign.
          */
-        void PushComponentAssignmentInstruction(TEntity entity, TComponent& component)
+        void PushComponentAssignmentInstruction(TEntity entity,
+                                                TComponent& component) requires AssignableComponent<TComponent>
         {
-            static_assert(AssignableComponent<TComponent>, "The component must support assignment.");
             _instructions.push_back(AssignInstruction{.Entity = entity, .Data = component});
         }
 
@@ -163,7 +162,12 @@ namespace NovelRT::Ecs
 
                             if constexpr (std::is_same_v<TVisit, UpdateInstruction>)
                             {
-                                sparseSet[arg.Entity] += arg.Data;
+                                // compiles out to a no-op if the component doesn't support it.
+                                // No I couldn't think of a better way. - Matt J.
+                                if constexpr (AccumulatableComponent<TComponent>)
+                                {
+                                    sparseSet[arg.Entity] += arg.Data;
+                                }
                             }
                             else if constexpr (std::is_same_v<TVisit, AssignInstruction>)
                             {
@@ -180,7 +184,8 @@ namespace NovelRT::Ecs
                         }
                         else if constexpr (std::is_same_v<TVisit, RemoveInstruction>)
                         {
-
+                            // Preserves old behaviour, where removing a nonexistent component
+                            // was a no-op. - Matt J.
                             unused(sparseSet.TryRemove(arg.Entity));
                         }
                         else

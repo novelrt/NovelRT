@@ -55,7 +55,8 @@ namespace NovelRT::Ecs
          * @exception Exceptions::KeyNotFoundException if the ID is not currently allocated by this ECS instance.
          * @exception std::bad_alloc if memory fails to be allocated as part of this operation.
          */
-        void PushComponentUpdateInstruction(EntityHandle entity, TComponent instructionState)
+        void PushComponentUpdateInstruction(EntityHandle entity,
+                                            TComponent instructionState) requires AccumulatableComponent<TComponent>
         {
             if (!_entityAllocator->IsValid(entity))
             {
@@ -78,7 +79,8 @@ namespace NovelRT::Ecs
          * @exception Exceptions::InvalidOperationException if the component type does not support assignment.
          * @exception std::bad_alloc if memory fails to be allocated as part of this operation.
          */
-        void PushComponentAssignmentInstruction(EntityHandle entity, TComponent instructionState)
+        void PushComponentAssignmentInstruction(EntityHandle entity,
+                                                TComponent instructionState) requires AssignableComponent<TComponent>
         {
             if (!_entityAllocator->IsValid(entity))
             {
@@ -102,7 +104,7 @@ namespace NovelRT::Ecs
          */
         void AddComponent(EntityHandle entity, TComponent initialValue = TComponent{})
         {
-            if (_componentBuffer->HasUpdateLogic())
+            if constexpr (AccumulatableComponent<TComponent>)
             {
                 PushComponentUpdateInstruction(entity, initialValue);
             }
@@ -125,6 +127,11 @@ namespace NovelRT::Ecs
          */
         void RemoveComponent(EntityHandle entity)
         {
+            if (!_entityAllocator->IsValid(entity))
+            {
+                throw Exceptions::KeyNotFoundException();
+            }
+
             _componentBuffer->PushComponentRemovalInstruction(_poolId, entity);
         }
 

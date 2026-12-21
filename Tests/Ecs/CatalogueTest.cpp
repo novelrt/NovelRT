@@ -28,15 +28,15 @@ public:
 protected:
     void SetUp() override
     {
-        componentCache.RegisterComponentType<int32_t>(-1, "THROW_AWAY");
-        componentCache.RegisterComponentType<size_t>(std::numeric_limits<size_t>::max(), "THROW_AWAY_AGAIN");
-        componentCache.RegisterComponentType<char>('e', "THROW_AWAY_AGAIN_AGAIN");
+        componentCache.RegisterComponentType<int32_t>("THROW_AWAY");
+        componentCache.RegisterComponentType<size_t>("THROW_AWAY_AGAIN");
+        componentCache.RegisterComponentType<char>("THROW_AWAY_AGAIN_AGAIN");
 
         createdEntity = systemScheduler.GetEntityAllocator().Allocate();
 
-        componentCache.GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, createdEntity, 10);
-        componentCache.GetComponentBuffer<size_t>().PushComponentUpdateInstruction(0, createdEntity, 100);
-        componentCache.GetComponentBuffer<char>().PushComponentUpdateInstruction(0, createdEntity, 'a');
+        componentCache.GetComponentBuffer<int32_t>()->PushComponentUpdateInstruction(0, createdEntity, 10);
+        componentCache.GetComponentBuffer<size_t>()->PushComponentUpdateInstruction(0, createdEntity, 100);
+        componentCache.GetComponentBuffer<char>()->PushComponentUpdateInstruction(0, createdEntity, 'a');
 
         componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
         catalogue = new Catalogue(0, systemScheduler);

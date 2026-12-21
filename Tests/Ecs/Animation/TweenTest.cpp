@@ -77,8 +77,7 @@ public:
 protected:
     void SetUp() override
     {
-        componentCache.RegisterComponentType(TweenTestComponent{std::numeric_limits<float>::lowest(), 0.0f, nullptr},
-                                             "TWEEN_TEST_COMPONENT");
+        componentCache.RegisterComponentType<TweenTestComponent>("TWEEN_TEST_COMPONENT");
 
         entity = catalogue.CreateEntity();
         catalogue.GetComponentView<TweenTestComponent>().AddComponent(entity,
@@ -383,9 +382,7 @@ TEST_P(TweenTest, ZeroedFactoryChangesVectorPositionWithoutChangingScaleOrRotati
     using Transform = Components::TransformComponent;
     using PositionTween = Tween<&Transform::position>;
 
-    componentCache.RegisterComponentType(
-        Transform{.position = {-999.0f, -999.0f}, .scale = {-999.0f, -999.0f}, .rotationInRadians = -999.0f},
-        "TWEEN_TEST_TRANSFORM");
+    componentCache.RegisterComponentType<Transform>("TWEEN_TEST_TRANSFORM");
     auto view = catalogue.GetComponentView<Transform>();
     view.AddComponent(entity, Transform{.position = {10.0f, 20.0f}, .scale = {2.0f, 3.0f}, .rotationInRadians = 0.5f});
     CommitComponents();

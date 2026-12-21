@@ -51,6 +51,12 @@ namespace NovelRT::Ecs
 
     LinkedEntityListView::ConstIterator& LinkedEntityListView::ConstIterator::operator--() noexcept
     {
+        if (_isEnd)
+        {
+            _isEnd = false;
+            return *this;
+        }
+
         auto view = _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>();
 
         Components::LinkedEntityListNodeComponent comp = view.GetComponent(_currentEntityNode);
@@ -104,8 +110,6 @@ namespace NovelRT::Ecs
         // explode horribly. - Matt J.
         if (!view.TryGetComponent(head, comp))
         {
-            _virtualState.Insert(head, comp);
-            _cmdList.PushComponentUpdateInstruction(head, comp);
             return head;
         }
 
@@ -130,13 +134,6 @@ namespace NovelRT::Ecs
         // explode horribly. - Matt J.
         if (!view.TryGetComponent(tail, comp))
         {
-            // there is a chance this is a new list and therefore a node of one, but in case it isn't,
-            // we have this path. - Matt J.
-            if (_virtualState.TryInsert(tail, comp) == SparseSetInsertResult::Inserted)
-            {
-                _cmdList.PushComponentUpdateInstruction(tail, comp);
-            }
-
             return tail;
         }
 
@@ -154,19 +151,23 @@ namespace NovelRT::Ecs
           _tail(GetTail(catalogue, currentEntityNode)),
           _virtualStateHead(_head),
           _virtualStateTail(_tail),
-          _catalogue(catalogue)
+          _catalogue(catalogue),
+          _isCommitted(false)
     {
-        if (_head == _tail)
+        auto view = _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>();
+        Components::LinkedEntityListNodeComponent comp{};
+
+        if (!view.TryGetComponent(_head, comp))
         {
+            _virtualState.Insert(_head, comp);
+            _cmdList.PushComponentUpdateInstruction(_head, comp);
             return;
         }
 
-        auto view = _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>();
-
-        Components::LinkedEntityListNodeComponent comp = view.GetComponent(_head);
+        _virtualState.Insert(_head, comp);
         EntityHandle currentNodeHandle = _head;
 
-        while (catalogue.IsEntityValid(comp.next))
+        while (currentNodeHandle != _tail)
         {
             currentNodeHandle = comp.next;
 
@@ -175,6 +176,7 @@ namespace NovelRT::Ecs
                 throw Exceptions::KeyNotFoundException("No linked entity list exists that contains this EntityHandle.");
             }
 
+            _virtualState.Insert(currentNodeHandle, comp);
             _virtualStateTail = currentNodeHandle;
         }
 
@@ -182,6 +184,14 @@ namespace NovelRT::Ecs
         {
             throw Exceptions::InitialisationFailureException(
                 "Failed to correctly initialise the LinkedEntityListView. The list is malformed.");
+        }
+    }
+
+    LinkedEntityListView::~LinkedEntityListView()
+    {
+        if (!_isCommitted)
+        {
+            Commit();
         }
     }
 
@@ -214,19 +224,24 @@ namespace NovelRT::Ecs
         return size_t(std::distance(begin(), end()));
     }
 
+    [[nodiscard]] bool LinkedEntityListView::HasSingleNode() const noexcept
+    {
+        return _virtualStateHead == _virtualStateTail;
+    }
+
     void LinkedEntityListView::AddInsertAtBackInstruction(EntityHandle entity)
     {
         auto oldTailHandle = _virtualStateTail;
-        auto& oldTailComp = _virtualState[_virtualStateTail];
 
         switch (_virtualState.TryInsert(entity, {.previous = oldTailHandle, .next = {}}))
         {
             case SparseSetInsertResult::Inserted:
             {
 
+                auto& oldTailComp = _virtualState[_virtualStateTail];
                 oldTailComp.next = entity;
 
-                _cmdList.PushComponentUpdateInstruction(entity, {.previous = _tail, .next = {}});
+                _cmdList.PushComponentUpdateInstruction(entity, {.previous = oldTailHandle, .next = {}});
                 _cmdList.PushComponentUpdateInstruction(oldTailHandle, oldTailComp);
                 _virtualStateTail = entity;
             }
@@ -245,6 +260,46 @@ namespace NovelRT::Ecs
             {
                 throw Exceptions::InvalidOperationException(
                     "The given node to insert at the tail is already part of the linked list.");
+            }
+            break;
+            case SparseSetInsertResult::UnknownFailure:
+            {
+                throw std::runtime_error("Unknown failure occured when attempting to update the virtual state of "
+                                         "the linked entity list.");
+            }
+        }
+    }
+
+    void LinkedEntityListView::AddInsertAtFrontInstruction(EntityHandle entity)
+    {
+        auto oldHeadHandle = _virtualStateHead;
+
+        switch (_virtualState.TryInsert(entity, {.previous = {}, .next = oldHeadHandle}))
+        {
+            case SparseSetInsertResult::Inserted:
+            {
+                auto& oldHeadComp = _virtualState[_virtualStateHead];
+                oldHeadComp.previous = entity;
+
+                _cmdList.PushComponentUpdateInstruction(entity, {.previous = {}, .next = oldHeadHandle});
+                _cmdList.PushComponentUpdateInstruction(oldHeadHandle, oldHeadComp);
+                _virtualStateHead = entity;
+            }
+            break;
+            case SparseSetInsertResult::AllocationFailed:
+            {
+                throw Exceptions::OutOfMemoryException();
+            }
+            case SparseSetInsertResult::CopyValidationFailed:
+            {
+                throw Exceptions::InvalidOperationException("Memory block validation failed when attempting to "
+                                                            "insert the new node into the virtual list of "
+                                                            "the linked entity list.");
+            }
+            case SparseSetInsertResult::AlreadyExists:
+            {
+                throw Exceptions::InvalidOperationException(
+                    "The given node to insert at the head is already part of the linked list.");
             }
             break;
             case SparseSetInsertResult::UnknownFailure:
@@ -279,8 +334,7 @@ namespace NovelRT::Ecs
 
         if (existingCompPrevious == nullptr && existingCompNext == nullptr)
         {
-            // How did you get here? - Matt J.
-            throw Exceptions::InvalidOperationException("The LinkedEntityList is malformed.");
+            throw Exceptions::InvalidOperationException("Cannot remove the last node in the LinkedEntityList.");
         }
 
         if (existingCompPrevious != nullptr)
@@ -295,9 +349,16 @@ namespace NovelRT::Ecs
             else
             {
                 existingCompPrevious->next = {};
+                _virtualStateTail = existingComp.previous;
             }
 
             _cmdList.PushComponentUpdateInstruction(existingComp.previous, *existingCompPrevious);
+        }
+        else
+        {
+            _virtualStateHead = existingComp.next;
+            existingCompNext->previous = {};
+            _cmdList.PushComponentUpdateInstruction(existingComp.next, *existingCompNext);
         }
 
         _cmdList.PushComponentRemovalInstruction(entity);
@@ -306,13 +367,20 @@ namespace NovelRT::Ecs
 
     void LinkedEntityListView::Commit()
     {
+        if (_isCommitted)
+        {
+            return;
+        }
+
         _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>().PushExecuteCommandListInstruction(
             _cmdList);
+
+        _isCommitted = true;
     }
 
     bool LinkedEntityListView::TryGetNewNodeAtBeginning(EntityHandle& outEntity) const noexcept
     {
-        if (_head != _virtualStateHead)
+        if (_head == _virtualStateHead)
         {
             return false;
         }

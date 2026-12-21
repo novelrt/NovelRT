@@ -61,6 +61,7 @@ namespace NovelRT::Ecs
         EntityHandle _virtualStateHead;
         EntityHandle _virtualStateTail;
         Catalogue& _catalogue;
+        bool _isCommitted;
 
         [[nodiscard]] EntityHandle GetHead(Catalogue& catalogue, EntityHandle current);
         [[nodiscard]] EntityHandle GetTail(Catalogue& catalogue, EntityHandle current);
@@ -74,7 +75,7 @@ namespace NovelRT::Ecs
         LinkedEntityListView(LinkedEntityListView&& other) noexcept = default;
         LinkedEntityListView& operator=(LinkedEntityListView&& other) noexcept = delete;
 
-        ~LinkedEntityListView() = default;
+        ~LinkedEntityListView();
 
         // NOLINTNEXTLINE - stdlib compatibility
         [[nodiscard]] ConstIterator begin() const noexcept;
@@ -87,8 +88,10 @@ namespace NovelRT::Ecs
         [[nodiscard]] bool ContainsNode(EntityHandle target) const noexcept;
 
         [[nodiscard]] size_t GetLength() const noexcept;
+        [[nodiscard]] bool HasSingleNode() const noexcept;
 
         void AddInsertAtBackInstruction(EntityHandle entity);
+        void AddInsertAtFrontInstruction(EntityHandle entity);
         void AddRemoveNodeInstruction(EntityHandle entity);
 
         void Commit();

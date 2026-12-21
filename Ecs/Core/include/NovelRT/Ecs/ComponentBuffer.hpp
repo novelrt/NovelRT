@@ -3,17 +3,18 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
-#include "NovelRT/Exceptions/KeyNotFoundException.hpp"
 #include <NovelRT/Ecs/CommandList.hpp>
 #include <NovelRT/Ecs/EcsUtils.hpp>
 #include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Ecs/IComponentBuffer.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
 #include <NovelRT/Exceptions/InvalidOperationException.hpp>
+#include <NovelRT/Exceptions/KeyNotFoundException.hpp>
 #include <NovelRT/Utilities/Macros.hpp>
 
 #include <functional>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -29,8 +30,8 @@ namespace NovelRT::Ecs
      * You should not have component types that are massively complex as there may be many copy instructions that are
      * not SIMDifiable if the type is too complicated. The type T of the ComponentBuffer must be trivially copyable as
      * defined by the C++ language reference. This is due to the internal language binding mechanisms of NovelRT, and is
-     * enforced by a check against std::is_trivially_copyable. The type must support equality comparison and at least
-     * one of update merging using operator+= or copy assignment.
+     * enforced by a check against std::is_trivially_copyable. The type must support equality comparison and assignment;
+     * update merging using operator+= is optional.
      *
      * @tparam T The type of component this ComponentBuffer will manage.
      */
@@ -74,13 +75,13 @@ namespace NovelRT::Ecs
             // below, so I am just leaving it like that. - Matt J.
 
             // clang-format off
-            if constexpr (requires(T& target, const T& update) { target += update; })
+            if constexpr (AccumulatableComponent<T>)
             {
                 updateLogic = [](T& target, const T& update)
                 { target += update; };
             }
 
-            if constexpr (requires(T& target, const T& update) { target = update; })
+            if constexpr (AssignableComponent<T>)
             {
                 assignmentLogic = [](T& target, const T& update)
                 { target = update; };
@@ -154,16 +155,11 @@ namespace NovelRT::Ecs
          * @exception Exceptions::DuplicateKeyException if multiple updates to the same entity are pushed.
          * @exception std::out_of_range if an invalid poolId is provided.
          */
-        void PushComponentUpdateInstruction(size_t poolId, EntityHandle entity, T component)
+        void PushComponentUpdateInstruction(size_t poolId,
+                                            EntityHandle entity,
+                                            T component) requires AccumulatableComponent<T>
         {
-
-            if (!_componentUpdateLogic.has_value())
-            {
-                throw Exceptions::InvalidOperationException(
-                    "Attempted to apply an update merge instruction when no logic was supplied.");
-            }
-
-            _instructions[poolId].PushComponentUpdateInstruction(entity, component);
+            _instructions.at(poolId).PushComponentUpdateInstruction(entity, component);
         }
 
         /**
@@ -180,15 +176,11 @@ namespace NovelRT::Ecs
          * @exception std::out_of_range if an invalid poolId is provided.
          * @exception std::bad_alloc if memory allocation fails.
          */
-        void PushComponentAssignmentInstruction(size_t poolId, EntityHandle entity, T component)
+        void PushComponentAssignmentInstruction(size_t poolId,
+                                                EntityHandle entity,
+                                                T component) requires AssignableComponent<T>
         {
-            if (!_componentAssignmentLogic.has_value())
-            {
-                throw Exceptions::InvalidOperationException(
-                    "Attempted to apply an assignment instruction when no logic was supplied.");
-            }
-
-            _instructions[poolId].PushComponentAssignmentInstruction(entity, component);
+            _instructions.at(poolId).PushComponentAssignmentInstruction(entity, component);
         }
 
         /**
@@ -202,7 +194,7 @@ namespace NovelRT::Ecs
          */
         void PushComponentRemovalInstruction(size_t poolId, EntityHandle entity)
         {
-            _instructions[poolId].PushComponentRemovalInstruction(entity);
+            _instructions.at(poolId).PushComponentRemovalInstruction(entity);
         }
 
         /**
@@ -210,10 +202,13 @@ namespace NovelRT::Ecs
          *
          * @param poolid the pool ID associated with the thread attempting to push the command list.
          * @param cmdList the CommandList<EntityHandle, T> to execute.
+         *
+         * @exception std::out_of_range if an invalid poolId is provided.
+         * @exception std::bad_alloc if memory allocation fails.
          */
         void PushExecuteCommandListInstruction(size_t poolId, const CommandList<EntityHandle, T> cmdList)
         {
-            _instructions[poolId].PushExecuteCommandListInstruction(cmdList);
+            _instructions.at(poolId).PushExecuteCommandListInstruction(cmdList);
         }
 
         /**
