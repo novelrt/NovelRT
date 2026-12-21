@@ -56,6 +56,8 @@ namespace NovelRT::Ecs
     private:
         EntityHandle _head;
         EntityHandle _tail;
+        EntityHandle _virtualStateHead;
+        EntityHandle _virtualStateTail;
         Catalogue& _catalogue;
         SparseSet<EntityHandle, Components::LinkedEntityListNodeComponent> _virtualState;
         CommandList<EntityHandle, Components::LinkedEntityListNodeComponent> _cmdList;
@@ -83,6 +85,7 @@ namespace NovelRT::Ecs
 
         [[nodiscard]] size_t GetLength() const noexcept;
 
-        void InsertAtBackInstruction(EntityHandle entity);
+        void AddInsertAtBackInstruction(EntityHandle entity);
+        void AddRemoveNodeInstruction(EntityHandle entity);
     };
 }

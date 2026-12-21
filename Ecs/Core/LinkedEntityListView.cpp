@@ -1,6 +1,7 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include "NovelRT/Exceptions/InitialisationFailureException.hpp"
 #include "NovelRT/Exceptions/InvalidOperationException.hpp"
 #include "NovelRT/Exceptions/OutOfMemoryException.hpp"
 #include <NovelRT/Ecs/Components/LinkedEntityListNodeComponent.hpp>
@@ -132,8 +133,32 @@ namespace NovelRT::Ecs
     LinkedEntityListView::LinkedEntityListView(EntityHandle currentEntityNode, Catalogue& catalogue)
         : _head(GetHead(catalogue, currentEntityNode)),
           _tail(GetTail(catalogue, currentEntityNode)),
+          _virtualStateHead(_head),
+          _virtualStateTail(_tail),
           _catalogue(catalogue)
     {
+        auto view = _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>();
+
+        Components::LinkedEntityListNodeComponent comp = view.GetComponent(_head);
+        EntityHandle currentNodeHandle = _head;
+
+        while (catalogue.IsEntityValid(comp.next))
+        {
+            currentNodeHandle = comp.next;
+
+            if (!view.TryGetComponent(currentNodeHandle, comp))
+            {
+                throw Exceptions::KeyNotFoundException("No linked entity list exists that contains this EntityHandle.");
+            }
+
+            _virtualStateTail = currentNodeHandle;
+        }
+
+        if (_virtualStateTail != _tail)
+        {
+            throw Exceptions::InitialisationFailureException(
+                "Failed to correctly initialise the LinkedEntityListView. The list is malformed.");
+        }
     }
 
     [[nodiscard]] LinkedEntityListView::ConstIterator LinkedEntityListView::begin() const noexcept
@@ -165,44 +190,21 @@ namespace NovelRT::Ecs
         return size_t(std::distance(begin(), end()));
     }
 
-    void LinkedEntityListView::InsertAtBackInstruction(EntityHandle entity)
+    void LinkedEntityListView::AddInsertAtBackInstruction(EntityHandle entity)
     {
-        auto view = _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>();
-
-        auto [oldTailHandle, oldTailComp] = [&]()
-        {
-            // if we are already tracking it here, check for a new tail. - Matt J.
-            if (_virtualState.ContainsKey(_tail))
-            {
-                auto* oldTailComp = &_virtualState[_tail];
-
-                EntityHandle currentTailHandle = _tail;
-                auto& currentTailComp = oldTailComp;
-
-                while (_virtualState.ContainsKey(currentTailComp->next))
-                {
-                    currentTailHandle = currentTailComp->next;
-                    currentTailComp = &_virtualState[currentTailHandle];
-                }
-
-                return std::make_pair(currentTailHandle, currentTailComp);
-            }
-
-            // Otherwise, if it isn't tracked, add it here. - Matt J.
-            _virtualState.Insert(_tail, view.GetComponent(_tail));
-
-            return std::make_pair(_tail, &_virtualState[_tail]);
-        }();
+        auto oldTailHandle = _virtualStateTail;
+        auto& oldTailComp = _virtualState[_virtualStateTail];
 
         switch (_virtualState.TryInsert(entity, {.previous = oldTailHandle, .next = {}}))
         {
             case SparseSetInsertResult::Inserted:
             {
 
-                oldTailComp->next = entity;
+                oldTailComp.next = entity;
 
                 _cmdList.PushComponentUpdateInstruction(entity, {.previous = _tail, .next = {}});
-                _cmdList.PushComponentUpdateInstruction(oldTailHandle, *oldTailComp);
+                _cmdList.PushComponentUpdateInstruction(oldTailHandle, oldTailComp);
+                _virtualStateTail = entity;
             }
             break;
             case SparseSetInsertResult::AllocationFailed:
@@ -227,6 +229,55 @@ namespace NovelRT::Ecs
                                          "the linked entity list.");
             }
         }
+    }
+
+    void LinkedEntityListView::AddRemoveNodeInstruction(EntityHandle entity)
+    {
+        if (!_virtualState.ContainsKey(entity))
+        {
+            throw Exceptions::KeyNotFoundException("The given entity is not present in the linked list.");
+        }
+
+        auto& existingComp = _virtualState[entity];
+
+        Components::LinkedEntityListNodeComponent* existingCompPrevious = nullptr;
+        Components::LinkedEntityListNodeComponent* existingCompNext = nullptr;
+
+        if (_virtualState.ContainsKey(existingComp.previous))
+        {
+            existingCompPrevious = &_virtualState[existingComp.previous];
+        }
+
+        if (_virtualState.ContainsKey(existingComp.next))
+        {
+            existingCompNext = &_virtualState[existingComp.next];
+        }
+
+        if (existingCompPrevious == nullptr && existingCompNext == nullptr)
+        {
+            // How did you get here? - Matt J.
+            throw Exceptions::InvalidOperationException("The LinkedEntityList is malformed.");
+        }
+
+        if (existingCompPrevious != nullptr)
+        {
+            if (existingCompNext != nullptr)
+            {
+                existingCompPrevious->next = existingComp.next;
+                existingCompNext->previous = existingComp.previous;
+
+                _cmdList.PushComponentUpdateInstruction(existingComp.next, *existingCompNext);
+            }
+            else
+            {
+                existingCompPrevious->next = {};
+            }
+
+            _cmdList.PushComponentUpdateInstruction(existingComp.previous, *existingCompPrevious);
+        }
+
+        _cmdList.PushComponentRemovalInstruction(entity);
+        _virtualState.Remove(entity);
     }
 
 }
