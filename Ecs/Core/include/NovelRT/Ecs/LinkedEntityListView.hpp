@@ -25,7 +25,7 @@ namespace NovelRT::Ecs
             friend class LinkedEntityListView;
 
         private:
-            Catalogue& _catalogue;
+            Catalogue* _catalogue;
             EntityHandle _currentEntityNode;
             bool _isEnd;
 

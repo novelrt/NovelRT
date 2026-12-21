@@ -23,7 +23,7 @@ namespace NovelRT::Ecs
     LinkedEntityListView::ConstIterator::ConstIterator(EntityHandle currentEntityNode,
                                                        Catalogue& catalogue,
                                                        bool isEnd) noexcept
-        : _catalogue(catalogue), _currentEntityNode(currentEntityNode), _isEnd(isEnd)
+        : _catalogue(&catalogue), _currentEntityNode(currentEntityNode), _isEnd(isEnd)
     {
     }
 
@@ -34,10 +34,10 @@ namespace NovelRT::Ecs
 
     LinkedEntityListView::ConstIterator& LinkedEntityListView::ConstIterator::operator++() noexcept
     {
-        auto view = _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>();
+        auto view = _catalogue->GetComponentView<Components::LinkedEntityListNodeComponent>();
 
         Components::LinkedEntityListNodeComponent comp = view.GetComponent(_currentEntityNode);
-        if (_catalogue.IsEntityValid(comp.next))
+        if (_catalogue->IsEntityValid(comp.next))
         {
             _currentEntityNode = comp.next;
         }
@@ -57,10 +57,10 @@ namespace NovelRT::Ecs
             return *this;
         }
 
-        auto view = _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>();
+        auto view = _catalogue->GetComponentView<Components::LinkedEntityListNodeComponent>();
 
         Components::LinkedEntityListNodeComponent comp = view.GetComponent(_currentEntityNode);
-        if (_catalogue.IsEntityValid(comp.previous))
+        if (_catalogue->IsEntityValid(comp.previous))
         {
             _currentEntityNode = comp.previous;
             _isEnd = false;
@@ -90,7 +90,7 @@ namespace NovelRT::Ecs
             return _isEnd && other._isEnd;
         }
 
-        return &_catalogue == &other._catalogue && _currentEntityNode == other._currentEntityNode;
+        return _catalogue == other._catalogue && _currentEntityNode == other._currentEntityNode;
     }
 
     [[nodiscard]] bool LinkedEntityListView::ConstIterator::operator!=(const ConstIterator& other) const noexcept
