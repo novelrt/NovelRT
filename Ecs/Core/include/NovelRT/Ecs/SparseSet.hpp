@@ -25,7 +25,7 @@ namespace NovelRT::Ecs
         AlreadyExists,
         AllocationFailed,
         CopyValidationFailed,
-        U nknownFailure
+        UnknownFailure
     };
 
     /**

@@ -167,159 +167,66 @@ namespace NovelRT::Ecs
 
     void LinkedEntityListView::InsertAtBackInstruction(EntityHandle entity)
     {
-        auto stitchBack = [&](EntityHandle tailHandleTarget, Components::LinkedEntityListNodeComponent& tailCompTarget)
-        {
-            // in this case, we have to do stitching. - Matt J.
-            auto& existingComp = _virtualState[entity];
-
-            auto* existingCompPrevious = [&]() -> Components::LinkedEntityListNodeComponent*
-            {
-                if (_virtualState.ContainsKey(existingComp.previous))
-                {
-                    return &_virtualState[existingComp.previous];
-                }
-
-                return nullptr;
-            }();
-
-            auto* existingCompNext = [&]() -> Components::LinkedEntityListNodeComponent*
-            {
-                if (_virtualState.ContainsKey(existingComp.next))
-                {
-                    return &_virtualState[existingComp.next];
-                }
-
-                return nullptr;
-            }();
-
-            if (existingCompPrevious == nullptr && existingCompNext == nullptr)
-            {
-                // how did you even get here? - Matt J.
-                throw Exceptions::InvalidOperationException("The linked list has entered an invalid state");
-            }
-
-            if (existingCompPrevious != nullptr)
-            {
-                // if this is the case, it was already the end, in which case this entire thing is a no-op
-                // anyway and we should bail. - Matt J.
-                if (existingCompNext == nullptr)
-                {
-                    return;
-                }
-
-                existingCompPrevious->next = existingComp.next;
-                existingCompNext->previous = existingComp.previous;
-
-                _cmdList.PushComponentUpdateInstruction(existingComp.next, *existingCompNext);
-                _cmdList.PushComponentUpdateInstruction(existingComp.previous, *existingCompPrevious);
-            }
-            else
-            {
-                // in this situation, we have the current head. We have to ensure the new
-                // head gets committed in. - Matt J.
-
-                existingCompNext->previous = {}; // TODO: I don't think this actually does anything.
-                                                 // We only ever iterate the read-only state, and
-                                                 // the cmdlist is just the modifications, so
-                                                 // really all we're doing is zeroing out the head.
-
-                _cmdList.PushComponentUpdateInstruction(existingComp.next, *existingCompNext);
-            }
-
-            // finally, update the target node, and add it to the current tail. - Matt J.
-            existingComp.previous = tailHandleTarget;
-            existingComp.next = {};
-            tailCompTarget.next = entity;
-
-            _cmdList.PushComponentUpdateInstruction(entity, existingComp);
-            _cmdList.PushComponentUpdateInstruction(tailHandleTarget, tailCompTarget);
-        };
-
         auto view = _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>();
 
-        if (_virtualState.ContainsKey(_tail))
+        auto [oldTailHandle, oldTailComp] = [&]()
         {
-            auto& oldTailComp = _virtualState[_tail];
-
-            EntityHandle currentTailHandle = _tail;
-            auto& currentTailComp = oldTailComp;
-
-            do
+            // if we are already tracking it here, check for a new tail. - Matt J.
+            if (_virtualState.ContainsKey(_tail))
             {
-                currentTailHandle = currentTailComp.next;
-                currentTailComp = _virtualState[currentTailHandle];
+                auto* oldTailComp = &_virtualState[_tail];
 
-            } while (_virtualState.ContainsKey(currentTailComp.next));
+                EntityHandle currentTailHandle = _tail;
+                auto& currentTailComp = oldTailComp;
 
-            switch (_virtualState.TryInsert(entity, {.previous = currentTailHandle, .next = {}}))
-            {
-                case SparseSetInsertResult::Inserted:
+                while (_virtualState.ContainsKey(currentTailComp->next))
                 {
-                    currentTailComp.next = entity;
+                    currentTailHandle = currentTailComp->next;
+                    currentTailComp = &_virtualState[currentTailHandle];
+                }
 
-                    _cmdList.PushComponentUpdateInstruction(entity, {.previous = currentTailHandle, .next = {}});
-                    _cmdList.PushComponentUpdateInstruction(currentTailHandle, currentTailComp);
-                }
-                break;
-                case SparseSetInsertResult::AllocationFailed:
-                {
-                    throw Exceptions::OutOfMemoryException();
-                }
-                case SparseSetInsertResult::CopyValidationFailed:
-                {
-                    throw Exceptions::InvalidOperationException("Memory block validation failed when attempting to "
-                                                                "insert the new node into the virtual list of "
-                                                                "the linked entity list.");
-                }
-                case SparseSetInsertResult::AlreadyExists:
-                {
-                    stitchBack(currentTailHandle, currentTailComp);
-                }
-                break;
-                case SparseSetInsertResult::UnknownFailure:
-                {
-                    throw std::runtime_error("Unknown failure occured when attempting to update the virtual state of "
-                                             "the linked entity list.");
-                }
+                return std::make_pair(currentTailHandle, currentTailComp);
             }
-        }
-        else
+
+            // Otherwise, if it isn't tracked, add it here. - Matt J.
+            _virtualState.Insert(_tail, view.GetComponent(_tail));
+
+            return std::make_pair(_tail, &_virtualState[_tail]);
+        }();
+
+        switch (_virtualState.TryInsert(entity, {.previous = oldTailHandle, .next = {}}))
         {
-            switch (_virtualState.TryInsert(entity, {.previous = _tail, .next = {}}))
+            case SparseSetInsertResult::Inserted:
             {
-                case SparseSetInsertResult::Inserted:
-                {
-                    auto nodeComp = view.GetComponent(_tail);
-                    nodeComp.next = entity;
 
-                    _virtualState.Insert(_tail, nodeComp);
+                oldTailComp->next = entity;
 
-                    _cmdList.PushComponentUpdateInstruction(entity, {.previous = _tail, .next = {}});
-                    _cmdList.PushComponentUpdateInstruction(_tail, nodeComp);
-                }
-                break;
-                case SparseSetInsertResult::AllocationFailed:
-                {
-                    throw Exceptions::OutOfMemoryException();
-                }
-                case SparseSetInsertResult::CopyValidationFailed:
-                {
-                    throw Exceptions::InvalidOperationException("Memory block validation failed when attempting to "
-                                                                "insert the new node into the virtual list of "
-                                                                "the linked entity list.");
-                }
-                case SparseSetInsertResult::AlreadyExists:
-                {
-                    _virtualState.Insert(_tail, view.GetComponent(_tail));
-                    stitchBack(_tail, _virtualState[_tail]);
-                }
-                break;
-                case SparseSetInsertResult::UnknownFailure:
-                {
-                    throw std::runtime_error("Unknown failure occured when attempting to update the virtual state of "
-                                             "the linked entity list.");
-                }
+                _cmdList.PushComponentUpdateInstruction(entity, {.previous = _tail, .next = {}});
+                _cmdList.PushComponentUpdateInstruction(oldTailHandle, *oldTailComp);
+            }
+            break;
+            case SparseSetInsertResult::AllocationFailed:
+            {
+                throw Exceptions::OutOfMemoryException();
+            }
+            case SparseSetInsertResult::CopyValidationFailed:
+            {
+                throw Exceptions::InvalidOperationException("Memory block validation failed when attempting to "
+                                                            "insert the new node into the virtual list of "
+                                                            "the linked entity list.");
+            }
+            case SparseSetInsertResult::AlreadyExists:
+            {
+                throw Exceptions::InvalidOperationException(
+                    "The given node to insert at the tail is already part of the linked list.");
+            }
+            break;
+            case SparseSetInsertResult::UnknownFailure:
+            {
+                throw std::runtime_error("Unknown failure occured when attempting to update the virtual state of "
+                                         "the linked entity list.");
             }
         }
     }
+
 }
