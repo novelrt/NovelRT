@@ -202,7 +202,17 @@ namespace NovelRT::Ecs
         void PushComponentRemovalInstruction(size_t poolId, EntityHandle entity)
         {
             _instructions[poolId].PushComponentRemovalInstruction(entity);
-            ;
+        }
+
+        /**
+         * @brief Queues a CommandList<EntityHandle, T> for execution for the next frame.
+         *
+         * @param poolid the pool ID associated with the thread attempting to push the command list.
+         * @param cmdList the CommandList<EntityHandle, T> to execute.
+         */
+        void PushExecuteCommandListInstruction(size_t poolId, const CommandList<EntityHandle, T> cmdList)
+        {
+            _instructions[poolId].PushExecuteCommandListInstruction(cmdList);
         }
 
         /**

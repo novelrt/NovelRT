@@ -280,4 +280,9 @@ namespace NovelRT::Ecs
         _virtualState.Remove(entity);
     }
 
+    void LinkedEntityListView::Commit()
+    {
+        _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>().PushExecuteCommandListInstruction(
+            _cmdList);
+    }
 }

@@ -3,6 +3,7 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include <NovelRT/Ecs/CommandList.hpp>
 #include <NovelRT/Ecs/EcsUtils.hpp>
 #include <NovelRT/Ecs/EntityAllocator.hpp>
 #include <NovelRT/Exceptions/KeyNotFoundException.hpp>
@@ -192,6 +193,17 @@ namespace NovelRT::Ecs
             }
 
             return true;
+        }
+
+        /**
+         * @brief Queues a secondary CommandList<EntityHandle, TComponent> to the ComponentBuffer<TComponent> for
+         * execution.
+         *
+         * @param cmdList the CommandList<EntityHandle, TComponent> to queue.
+         */
+        void PushExecuteCommandListInstruction(const CommandList<EntityHandle, TComponent>& cmdList)
+        {
+            _componentBuffer->PushExecuteCommandListInstruction(_poolId, cmdList);
         }
 
         /**

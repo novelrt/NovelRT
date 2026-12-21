@@ -87,5 +87,7 @@ namespace NovelRT::Ecs
 
         void AddInsertAtBackInstruction(EntityHandle entity);
         void AddRemoveNodeInstruction(EntityHandle entity);
+
+        void Commit();
     };
 }

@@ -8,6 +8,7 @@
 
 #include <concepts>
 #include <ranges>
+#include <type_traits>
 #include <variant>
 #include <vector>
 
@@ -49,7 +50,13 @@ namespace NovelRT::Ecs
             TEntity Entity;
         };
 
-        using Instruction = std::variant<UpdateInstruction, AssignInstruction, RemoveInstruction>;
+        struct ExecuteCommandListInstruction
+        {
+            CommandList<TEntity, TComponent> CmdList;
+        };
+
+        using Instruction =
+            std::variant<UpdateInstruction, AssignInstruction, RemoveInstruction, ExecuteCommandListInstruction>;
 
         std::vector<Instruction> _instructions;
 
@@ -101,6 +108,16 @@ namespace NovelRT::Ecs
         }
 
         /**
+         * @brief Queues a secondary command list for execution.
+         *
+         * @param cmdList the CommandList<TEntity, TComponent> to queue.
+         */
+        void PushExecuteCommandListInstruction(const CommandList<TEntity, TComponent>& cmdList)
+        {
+            _instructions.push_back(ExecuteCommandListInstruction{.CmdList = cmdList});
+        }
+
+        /**
          * @brief Returns true if the given entity is queued to be removed.
          *
          * @param entity The entity that is being removed.
@@ -127,7 +144,7 @@ namespace NovelRT::Ecs
          */
         void Execute(SparseSet<TEntity, TComponent>& sparseSet)
         {
-            for (const auto& instruction : _instructions)
+            for (auto& instruction : _instructions)
             {
                 std::visit(
                     [&sparseSet](auto&& arg)
@@ -155,6 +172,10 @@ namespace NovelRT::Ecs
                             {
                                 static_assert(false, "Non-exhaustive visitor!");
                             }
+                        }
+                        else if constexpr (std::is_same_v<TVisit, ExecuteCommandListInstruction>)
+                        {
+                            arg.CmdList.Execute(sparseSet);
                         }
                         else if constexpr (std::is_same_v<TVisit, RemoveInstruction>)
                         {
