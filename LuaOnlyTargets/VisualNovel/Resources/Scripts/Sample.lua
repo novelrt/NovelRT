@@ -12,10 +12,10 @@ local milk = speaker "Milk" {
   }
 }
 
-local enterNovelChan = cue.enter { speaker = novelchan, pose = "default", }
+local enterNovelChan = cue.enter { speaker = novelchan, pose = "default" }
 
 local startle = cue.compound {
-  cue.enter { speaker = milk, pose = "default" },
+  cue.enter { speaker = milk, pose = "default", position = { 0.5, 0 } },
   cue.pose { speaker = novelchan, pose = "startled" },
   cue.animate {
     speaker = novelchan,
