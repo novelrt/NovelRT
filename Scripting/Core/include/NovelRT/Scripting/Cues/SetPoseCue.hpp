@@ -36,7 +36,5 @@ namespace NovelRT::Scripting::Cues
         const Pose& GetPose() const;
 
         std::unique_ptr<DecisionTreeCue> Clone() const override;
-
-
     };
 }

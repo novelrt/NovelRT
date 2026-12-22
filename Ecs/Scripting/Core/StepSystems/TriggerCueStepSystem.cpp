@@ -22,6 +22,8 @@
 
 #include <NovelRT/Scripting/Cues/AnimateCue.hpp>
 #include <NovelRT/Scripting/Cues/CompoundCue.hpp>
+#include <NovelRT/Scripting/Cues/EnterCue.hpp>
+#include <NovelRT/Scripting/Cues/ExitCue.hpp>
 //#include <NovelRT/Scripting/Cues/PlaySoundEffectCue.hpp>
 #include <NovelRT/Scripting/Cues/SetPoseCue.hpp>
 #include <NovelRT/Scripting/Cues/StopAnimationCue.hpp>
@@ -138,6 +140,24 @@ static void ProcessCue(std::vector<NovelRT::Ecs::Scripting::Components::Cue>& ou
         {
             ProcessCue(output, member);
         }
+    }
+
+    else if (auto* enter = dynamic_cast<const NovelRT::Scripting::Cues::EnterCue*>(cue))
+    {
+        output.push_back(NovelRT::Ecs::Scripting::Components::EnterSpeakerCue{
+            .Speaker = enter->GetSpeaker(),
+            .Pose = enter->GetPose().Name,
+            .Sprite = enter->GetPose().Sprite,
+            .Position = enter->GetPosition(),
+            .Scale = enter->GetScale(),
+            .RotationInRadians = enter->GetRotation()
+        });
+    }
+    else if (auto* exit = dynamic_cast<const NovelRT::Scripting::Cues::ExitCue*>(cue))
+    {
+        output.push_back(NovelRT::Ecs::Scripting::Components::ExitSpeakerCue{
+            .Speaker = exit->GetSpeaker(),
+        });
     }
 
 //    else if (auto* playSfx = dynamic_cast<const NovelRT::Scripting::Cues::PlaySoundEffectCue*>(cue))

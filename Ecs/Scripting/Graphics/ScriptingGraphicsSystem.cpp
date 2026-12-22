@@ -74,7 +74,7 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
         return characterIt;
     };
 
-    auto updatePoses = [this,getOrCreateCharacter](Catalogue& catalogue, TreeInfo& info, Components::SetPoseCue* cue)
+    auto updatePoses = [this,getOrCreateCharacter](Catalogue& catalogue, TreeInfo& info, auto* cue)
     {
         auto characterIt = getOrCreateCharacter(catalogue, info, cue->Speaker);
 
@@ -244,7 +244,7 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
         characterInfo.runningAnimations.erase(animationIt);
     };
 
-    auto [cueCollections] = catalogue.GetComponentViews<Components::CueCollection>();
+    auto [cueCollections, transforms] = catalogue.GetComponentViews<Components::CueCollection, NovelRT::Ecs::Components::TransformComponent>();
 
     for (auto& [entity, info] : _activeTrees)
     {
@@ -257,15 +257,40 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
         std::vector<Components::Cue>& cues = *cueCollection.cues;
         for (auto it = cues.begin(); it != cues.end(); )
         {
-            if (Components::SetPoseCue* setPose = std::get_if<Components::SetPoseCue>(&*it))
+            if (Components::AnimateCue* animate = std::get_if<Components::AnimateCue>(&*it))
             {
-                updatePoses(catalogue, info, setPose);
+                queueAnimation(catalogue, info, animate);
                 it = cues.erase(it);
                 continue;
             }
-            else if (Components::AnimateCue* animate = std::get_if<Components::AnimateCue>(&*it))
+            else if (Components::EnterSpeakerCue* enterSpeaker = std::get_if<Components::EnterSpeakerCue>(&*it))
             {
-                queueAnimation(catalogue, info, animate);
+                auto characterIt = getOrCreateCharacter(catalogue, info, enterSpeaker->Speaker);
+                auto& characterInfo = characterIt->second;
+
+                updatePoses(catalogue, info, enterSpeaker);
+                transforms.AddComponent(characterInfo.sprite,
+                                        NovelRT::Ecs::Components::TransformComponent{
+                                            .position = enterSpeaker->Position,
+                                            .scale = enterSpeaker->Scale,
+                                            .rotationInRadians = float(enterSpeaker->RotationInRadians)
+                                        });
+
+                it = cues.erase(it);
+                continue;
+            }
+            else if (Components::ExitSpeakerCue* exitSpeaker = std::get_if<Components::ExitSpeakerCue>(&*it))
+            {
+                auto characterIt = getOrCreateCharacter(catalogue, info, exitSpeaker->Speaker);
+                auto& characterInfo = characterIt->second;
+
+                characterInfo.activePose = uuids::uuid{};
+                it = cues.erase(it);
+                continue;
+            }
+            else if (Components::SetPoseCue* setPose = std::get_if<Components::SetPoseCue>(&*it))
+            {
+                updatePoses(catalogue, info, setPose);
                 it = cues.erase(it);
                 continue;
             }
@@ -273,6 +298,7 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
             {
                 stopAnimation(catalogue, info, stopAnimate);
                 it = cues.erase(it);
+                continue;
             }
             it++;
         }

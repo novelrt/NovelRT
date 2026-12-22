@@ -73,10 +73,12 @@ int CleanupCue(lua_State* L)
 
 // TODO: function-valued cues with parameters, which should only expect size == 1
 luaL_Reg CueTableFunctions[]{
-    {"compound", CreateCompoundCue},
-    //{"sfx", CreateSoundEffectCue},
     {"animate", CreateAnimateCue},
+    {"compound", CreateCompoundCue},
+    {"enter", CreateEnterCue},
+    {"exit", CreateExitCue},
     {"pose", CreateSetPoseCue},
+    //{"sfx", CreateSoundEffectCue},
     {"stop_animate", CreateStopAnimationCue},
     {nullptr, nullptr}
 };

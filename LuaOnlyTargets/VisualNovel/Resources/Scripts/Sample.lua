@@ -12,10 +12,10 @@ local milk = speaker "Milk" {
   }
 }
 
-local enterNovelChan = cue.pose { speaker = novelchan, pose = "default" }
+local enterNovelChan = cue.enter { speaker = novelchan, pose = "default", }
 
 local startle = cue.compound {
-  cue.pose { speaker = milk, pose = "default" },
+  cue.enter { speaker = milk, pose = "default" },
   cue.pose { speaker = novelchan, pose = "startled" },
   cue.animate {
     speaker = novelchan,
@@ -26,6 +26,38 @@ local startle = cue.compound {
     value_kind = "offset",
 
     -0.5, 0
+  },
+}
+
+local spin = cue.animate {
+  speaker = milk,
+  property = "rotation",
+  key = "spinning",
+
+  easing = "linear",
+  duration = 1,
+  kind = "repeating",
+  value_kind = "offset",
+
+  2 * math.pi
+}
+
+local stopSpin = cue.compound {
+  cue.stop_animate {
+    speaker = milk,
+    key = "spinning"
+  },
+
+  cue.animate {
+    speaker = milk,
+    property = "rotation",
+
+    easing = "linear",
+    duration = 1e-5, -- We don't yet support directly setting a value, so we use a value that will effectively be immediate.
+    kind = "oneshot",
+    value_kind = "target",
+
+    0
   }
 }
 
@@ -48,3 +80,8 @@ novelchan "Hi! I'm Novel-chan!"
 startle()
 milk "Moooooo...."
 novelchan "Goodness! I didn't know high quality artwork could speak!"
+spin()
+milk "MOOOOOOOOoooooooo...!"
+novelchan "Uh...?"
+stopSpin()
+milk "MOO!"

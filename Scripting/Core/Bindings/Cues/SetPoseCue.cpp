@@ -5,8 +5,6 @@
 
 #include "../Bindings.hpp"
 
-#include <iostream>
-
 struct SetPoseInfo
 {
     SpeakerInfo* Speaker;

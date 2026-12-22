@@ -15,13 +15,17 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Scripting::Core
     Bindings/Actions/Speaker.cpp
     Bindings/Cues/Animate.cpp
     Bindings/Cues/Compound.cpp
+    Bindings/Cues/Enter.cpp
+    Bindings/Cues/Exit.cpp
     Bindings/Cues/SetPoseCue.cpp
-#    Bindings/Cues/SoundEffectCue.cpp
+    Bindings/Cues/SoundEffectCue.cpp
     Bindings/Cues/StopAnimation.cpp
     Bindings/Util.cpp
 
     Cues/CompoundCue.cpp
-    Cues/PlaySoundEffectCue.cpp
+    Cues/EnterCue.cpp
+    Cues/ExitCue.cpp
+#    Cues/PlaySoundEffectCue.cpp
     Cues/SetPoseCue.cpp
     Cues/StopAnimationCue.cpp
 
@@ -36,6 +40,8 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Scripting::Core
   HEADERS
     include/NovelRT/Scripting/Cues/AnimateCue.hpp
     include/NovelRT/Scripting/Cues/CompoundCue.hpp
+    include/NovelRT/Scripting/Cues/EnterCue.hpp
+    include/NovelRT/Scripting/Cues/ExitCue.hpp
 #    include/NovelRT/Scripting/Cues/PlaySoundEffectCue.hpp
     include/NovelRT/Scripting/Cues/StopAnimationCue.hpp
 
