@@ -30,9 +30,6 @@ namespace NovelRT::Ecs::Scripting
         std::vector<std::function<std::shared_ptr<DecisionTreeStepSystem>(DecisionTreeStateManager&, SystemScheduler&)>>
             _stepSystemFactories;
 
-        Components::ActiveDecisionTree _defaultActiveDecisionTreeComponent;
-        Components::ContinueDecisionTree _defaultContinueDecisionTreeChoiceComponent;
-
         EcsScriptingBuilder();
 
         friend EcsScriptingBuilder& AddScripting(SystemSchedulerBuilder&);

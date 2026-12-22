@@ -3,21 +3,20 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
-#include <NovelRT/Ecs/ComponentBufferMemoryContainer.hpp>
+#include <NovelRT/Ecs/ComponentBuffer.hpp>
 #include <NovelRT/Ecs/EcsUtils.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
+#include <NovelRT/Ecs/IComponentBuffer.hpp>
 #include <NovelRT/Utilities/Event.hpp>
 
 #include <functional>
 #include <memory>
+#include <optional>
+#include <ranges>
 #include <string>
-#include <unordered_map>
-#include <vector>
 
 namespace NovelRT::Ecs
 {
-    template<typename T>
-    class ComponentBuffer;
-
     /**
      * @brief Stores all ComponentBuffer instances currently initialised for this instance of the ECS. You should not be
      * instantiating this yourself in a regular setup.
@@ -26,17 +25,9 @@ namespace NovelRT::Ecs
     class ComponentCache
     {
     private:
-        std::unordered_map<ComponentTypeId, std::shared_ptr<ComponentBufferMemoryContainer>> _componentMap;
+        std::unordered_map<ComponentTypeId, std::unique_ptr<IComponentBuffer>> _componentMap;
         size_t _poolSize;
         NovelRT::Utilities::Event<const std::vector<EntityHandle>&> _bufferPrepEvent;
-
-        std::shared_ptr<ComponentBufferMemoryContainer> CreateContainer(
-            size_t sizeOfDataType,
-            const std::byte* deleteInstructionState,
-            const std::function<bool(const void*, const void*)>& componentComparatorLogic,
-            const std::optional<std::function<void(void*, const void*, size_t)>>& componentUpdateLogic,
-            const std::optional<std::function<void(void*, const void*, size_t)>>& componentAssignmentLogic,
-            const std::string& serialisedTypeName) const;
 
     public:
         /**
@@ -45,35 +36,6 @@ namespace NovelRT::Ecs
          * @param poolSize The amount of worker threads to allocate for.
          */
         explicit ComponentCache(size_t poolSize) noexcept;
-
-        /**
-         * @brief Registers a new component type and stores it internally.
-         *
-         * This is considered an unsafe operation. If the data stored in deleteInstructionState does not match with the
-         * specified size, or if the type being used is not trivially copyable as defined by the C++ language reference,
-         * then the behaviour is undefined. See ComponentBuffer and std::is_trivially_copyable for more information.
-         *
-         * The returned ID cannot be discarded. If the value is discarded, then the container is lost permanently,
-         * effectively causing a memory leak.
-         *
-         * @param sizeOfDataType The size of the object type, in bytes.
-         * @param deleteInstructionState The object state that indicates that the component should be deleted.
-         * @param componentComparatorLogic Compares component states. Concurrent invocations may occur.
-         * @param componentUpdateLogic The function to use for concurrent update consolidation.
-         * @param serialisedTypeName The type name to use for data serialisation.
-         * @return the ID of the new component type and associated ComponentBufferMemoryContainer
-         * instance.
-         *
-         * @exception std::bad_alloc when a ComponentBuffer could not be allocated in memory for the given component
-         * type.
-         */
-        [[nodiscard]] ComponentTypeId RegisterComponentTypeUnsafe(
-            size_t sizeOfDataType,
-            const std::byte* deleteInstructionState,
-            const std::function<bool(const void*, const void*)>& componentComparatorLogic,
-            const std::optional<std::function<void(void*, const void*, size_t)>>& componentUpdateLogic,
-            const std::optional<std::function<void(void*, const void*, size_t)>>& componentAssignmentLogic,
-            const std::string& serialisedTypeName);
 
         /**
          * @brief Registers a new component type to the cache.
@@ -90,10 +52,10 @@ namespace NovelRT::Ecs
          * type.
          */
         template<typename T>
-        void RegisterComponentType(T deleteInstructionState, const std::string& serialisedTypeName)
+        void RegisterComponentType(const std::string& serialisedTypeName)
         {
-            std::optional<std::function<void(void*, const void*, size_t)>> updateLogic{};
-            std::optional<std::function<void(void*, const void*, size_t)>> assignmentLogic{};
+            std::optional<std::function<void(T&, const T&)>> updateLogic{};
+            std::optional<std::function<void(T&, const T&)>> assignmentLogic{};
 
             // for some reason clang is still completely imploding on the code surrounded by the switches
             // below, so I am just leaving it like that. - Matt J.
@@ -101,34 +63,30 @@ namespace NovelRT::Ecs
             // clang-format off
             if constexpr (requires(T& target, const T& update) { target += update; })
             {
-                updateLogic = [](void* target, const void* update, size_t)
-                { *static_cast<T*>(target) += *static_cast<const T*>(update); };
+                updateLogic = [](T& target, const T& update)
+                { target += update; };
             }
 
             if constexpr (requires(T& target, const T& update) { target = update; })
             {
-                assignmentLogic = [](void* target, const void* update, size_t)
-                { *static_cast<T*>(target) = *static_cast<const T*>(update); };
+                assignmentLogic = [](T& target, const T& update)
+                { target = update; };
             }
             // clang-format on
 
-            std::shared_ptr<ComponentBufferMemoryContainer> ptr = CreateContainer(
-                sizeof(T), reinterpret_cast<std::byte*>(&deleteInstructionState), [](const void* lhs, const void* rhs)
-                { return *reinterpret_cast<const T*>(lhs) == *reinterpret_cast<const T*>(rhs); }, updateLogic,
-                assignmentLogic, serialisedTypeName);
-            _bufferPrepEvent += [ptr](auto vec) { ptr->PrepContainerForFrame(vec); };
-            _componentMap.emplace(GetComponentTypeId<T>(), ptr);
+            std::unique_ptr<IComponentBuffer> ptr = std::make_unique<ComponentBuffer<T>>(_poolSize, serialisedTypeName);
+            _bufferPrepEvent += [ptrLocal = ptr.get()](auto vec) { ptrLocal->PrepComponentBufferForFrame(vec); };
+            _componentMap.emplace(GetComponentTypeId<T>(), std::move(ptr));
         }
 
         /**
          * @brief Returns a pointer to the memory container associated with this ID without type information.
          *
-         * TODO: docs
-         *
-         * @param id
-         * @return
+         * @param id the ComponentTypeId associated with the desired IComponentBuffer instance.
+         * @return an IComponentBuffer* to the associated ID.
+         * @exception std::out_of_range if the ComponentTypeId has not been registered with this ComponentCache.
          */
-        [[nodiscard]] std::shared_ptr<ComponentBufferMemoryContainer> GetComponentBufferById(ComponentTypeId id) const;
+        [[nodiscard]] IComponentBuffer* GetComponentBufferById(ComponentTypeId id) const;
 
         /**
          * @brief Get the ComponentBuffer instance that manages the specified component type.
@@ -142,9 +100,9 @@ namespace NovelRT::Ecs
          * @exception std::out_of_range if the specified component type has not been registered.
          */
         template<typename T>
-        [[nodiscard]] ComponentBuffer<T> GetComponentBuffer()
+        [[nodiscard]] ComponentBuffer<T>* GetComponentBuffer()
         {
-            return ComponentBuffer<T>(_componentMap.at(GetComponentTypeId<T>()));
+            return static_cast<ComponentBuffer<T>*>(GetComponentBufferById(GetComponentTypeId<T>()));
         }
 
         /**
@@ -163,20 +121,11 @@ namespace NovelRT::Ecs
          * This is a pure method. Retrieving the list and discarding will incur a large performance hit for no gain.
          * This method has to construct the collection on each invocation, use this sparingly.
          *
-         * @return A collection of pointers to the registered ComponentBufferMemoryContainer instances.
+         * @returns a view of the IComponentBuffer* instances.
          */
-        [[nodiscard]] inline std::vector<std::shared_ptr<ComponentBufferMemoryContainer>> GetAllComponentBuffers()
-            const noexcept
+        [[nodiscard]] std::ranges::view auto GetAllComponentBuffers() const
         {
-            std::vector<std::shared_ptr<ComponentBufferMemoryContainer>> returnCollection{};
-            returnCollection.reserve(_componentMap.size());
-
-            for (auto&& pair : _componentMap)
-            {
-                returnCollection.emplace_back(pair.second);
-            }
-
-            return returnCollection;
+            return _componentMap | std::views::transform([](auto& it) { return it.second.get(); });
         }
     };
 }
