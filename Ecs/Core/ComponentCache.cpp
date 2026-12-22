@@ -22,17 +22,4 @@ namespace NovelRT::Ecs
     {
         _bufferPrepEvent(entitiesToDelete);
     }
-    [[nodiscard]] std::vector<IComponentBuffer*> ComponentCache::GetAllComponentBuffers() const noexcept
-    {
-        std::vector<IComponentBuffer*> returnCollection{};
-        returnCollection.reserve(_componentMap.size());
-
-        for (const auto& pair : _componentMap)
-        {
-            returnCollection.emplace_back(pair.second.get());
-        }
-
-        return returnCollection;
-    }
-
 } // namespace NovelRT::Ecs

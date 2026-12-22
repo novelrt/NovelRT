@@ -12,6 +12,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string>
 
 namespace NovelRT::Ecs
@@ -81,10 +82,9 @@ namespace NovelRT::Ecs
         /**
          * @brief Returns a pointer to the memory container associated with this ID without type information.
          *
-         * TODO: docs
-         *
-         * @param id
-         * @return
+         * @param id the ComponentTypeId associated with the desired IComponentBuffer instance.
+         * @return an IComponentBuffer* to the associated ID.
+         * @exception std::out_of_range if the ComponentTypeId has not been registered with this ComponentCache.
          */
         [[nodiscard]] IComponentBuffer* GetComponentBufferById(ComponentTypeId id) const;
 
@@ -121,8 +121,11 @@ namespace NovelRT::Ecs
          * This is a pure method. Retrieving the list and discarding will incur a large performance hit for no gain.
          * This method has to construct the collection on each invocation, use this sparingly.
          *
-         * @return A collection of pointers to the registered ComponentBufferMemoryContainer instances.
+         * @returns a view of the IComponentBuffer* instances.
          */
-        [[nodiscard]] std::vector<IComponentBuffer*> GetAllComponentBuffers() const noexcept;
+        [[nodiscard]] std::ranges::view auto GetAllComponentBuffers() const
+        {
+            return _componentMap | std::views::transform([](auto& it) { return it.second.get(); });
+        }
     };
 }
