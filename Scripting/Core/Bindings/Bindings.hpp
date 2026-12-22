@@ -51,5 +51,4 @@ const NovelRT::Scripting::DecisionTreeCue* GetCue(lua_State* L, int idx);
 int CreateAnimateCue(lua_State* L);
 int CreateCompoundCue(lua_State* L);
 int CreateSoundEffectCue(lua_State* L);
-//int CreateAnimationCue(lua_State* L);
 int CreateSetPoseCue(lua_State* L);
