@@ -28,13 +28,6 @@ namespace NovelRT::Ecs
         size_t _poolSize;
         NovelRT::Utilities::Event<const std::vector<EntityHandle>&> _bufferPrepEvent;
 
-        std::unique_ptr<IComponentBuffer> CreateContainer(
-            size_t sizeOfDataType,
-            const std::function<bool(const void*, const void*)>& componentComparatorLogic,
-            const std::optional<std::function<void(void*, const void*, size_t)>>& componentUpdateLogic,
-            const std::optional<std::function<void(void*, const void*, size_t)>>& componentAssignmentLogic,
-            const std::string& serialisedTypeName) const;
-
     public:
         /**
          * @brief Constructs a new ComponentCache with a given thread pool size.
