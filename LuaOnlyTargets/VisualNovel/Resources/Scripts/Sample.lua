@@ -20,6 +20,7 @@ local startle = cue.compound {
   cue.animate {
     speaker = novelchan,
     property = "position",
+
     easing = "out_sine",
     duration = 0.4,
     kind = "oneshot",
@@ -61,6 +62,22 @@ local stopSpin = cue.compound {
   }
 }
 
+local what = cue.compound{
+  cue.exit { speaker = milk },
+
+  cue.animate {
+    speaker = novelchan,
+    property = "position",
+
+    easing = "out_sine",
+    duration = 0.4,
+    kind = "oneshot",
+    value_kind = "offset",
+
+    0.5, 0
+  }
+}
+
 while true do
   narrator
     "This is the first dialog piece."
@@ -85,3 +102,5 @@ milk "MOOOOOOOOoooooooo...!"
 novelchan "Uh...?"
 stopSpin()
 milk "MOO!"
+what()
+novelchan "Well, that was certainly weird!"

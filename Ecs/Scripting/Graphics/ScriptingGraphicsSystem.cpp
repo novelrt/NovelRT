@@ -316,10 +316,17 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::ApplySpriteUpda
     {
         for (const auto& [_, character] : info.knownCharacters)
         {
-            sprites.PushComponentUpdateInstruction(character.sprite,
-                                                   NovelRT::Ecs::Graphics::Components::Sprite{
-                                                       .assetId = character.activePose
-                                                   });
+            if (character.activePose.is_nil())
+            {
+                unused(sprites.TryRemoveComponent(character.sprite));
+            }
+            else
+            {
+                sprites.PushComponentUpdateInstruction(character.sprite,
+                                                       NovelRT::Ecs::Graphics::Components::Sprite{
+                                                           .assetId = character.activePose
+                                                       });
+            }
 
             if (!transforms.HasComponent(character.sprite))
             {
