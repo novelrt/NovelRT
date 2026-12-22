@@ -78,13 +78,12 @@ void NovelRT::Ecs::Scripting::DecisionTreeLoadingSystem::Update(Timing::Timestam
             std::transform(requests.begin(), requests.end(), sources.begin(), [&loader](const auto& request)
                            { return std::make_pair(request.entity, loader->LoadScript(request.assetId)); });
 
-            std::vector<LoadResult> results(requests.size());
-            std::transform(sources.begin(), sources.end(), results.begin(),
-                           [&manager](const auto& pair)
-                           {
-                               return LoadResult{pair.first, pair.second.databaseHandle,
-                                                 manager->LoadDecisionTree(pair.second.scriptCode).release()};
-                           });
+            std::vector<LoadResult> results;
+            results.reserve(requests.size());
+            for (const auto& pair : sources)
+            {
+                results.emplace_back(pair.first, pair.second.databaseHandle, manager->LoadDecisionTree(pair.second.scriptCode).release());
+            }
 
             return results;
         },
@@ -92,16 +91,15 @@ void NovelRT::Ecs::Scripting::DecisionTreeLoadingSystem::Update(Timing::Timestam
            std::vector<LoadResult> results)
         {
             auto [loadingTrees, loadedTrees] = catalogue.GetComponentViews<Components::LoadingDecisionTree, Components::LoadedDecisionTree>();
-            std::for_each(results.begin(), results.end(),
-                          [&loadingTrees, &loadedTrees](auto& result)
-                          {
-                              loadingTrees.RemoveComponent(result.entity);
+            for (const auto& result : results)
+            {
+                loadingTrees.RemoveComponent(result.entity);
 
-                              loadedTrees.PushComponentUpdateInstruction(
-                                  result.entity,
-                                  Components::LoadedDecisionTree{
-                                      result.assetId,
-                                      new std::shared_ptr<NovelRT::Scripting::DecisionTree>(result.decisionTree)});
-                          });
+                loadedTrees.PushComponentUpdateInstruction(
+                    result.entity,
+                    Components::LoadedDecisionTree{
+                        result.assetId,
+                        new std::shared_ptr<NovelRT::Scripting::DecisionTree>(result.decisionTree)});
+            }
         });
 }
