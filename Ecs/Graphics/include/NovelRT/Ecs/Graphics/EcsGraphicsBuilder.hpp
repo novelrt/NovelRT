@@ -158,7 +158,7 @@ namespace NovelRT::Ecs::Graphics
             cache.RegisterComponentType<Components::TrackedSemaphore<TGraphicsBackend>>(
                 "NovelRT::Ecs::Graphics::TrackedSemaphore");
             cache.RegisterComponentType<Components::Sprite>("NovelRT::Ecs::Graphics::Sprite");
-            cache.RegisterComponentType<Components::SpriteLoadRequest>("NovelRT::Ecs::Graphics::Viewport");
+            cache.RegisterComponentType<Components::SpriteLoadRequest>("NovelRT::Ecs::Graphics::SpriteLoadRequest");
             cache.RegisterComponentType<Components::Camera>("NovelRT::Ecs::Graphics::Camera");
             cache.RegisterComponentType<Components::Viewport>("NovelRT::Ecs::Graphics::Viewport");
 
