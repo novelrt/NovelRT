@@ -7,6 +7,7 @@
 #include <NovelRT/Ecs/Graphics/Components/Camera.hpp>
 #include <NovelRT/Ecs/Graphics/Components/RenderPass.hpp>
 #include <NovelRT/Ecs/Graphics/Components/Sprite.hpp>
+#include <NovelRT/Ecs/Graphics/Components/SpriteLoadRequest.hpp>
 #include <NovelRT/Ecs/Graphics/Components/TrackedSemaphore.hpp>
 #include <NovelRT/Ecs/Graphics/Components/Viewport.hpp>
 #include <NovelRT/Ecs/Graphics/SpriteRendererSystem.hpp>
@@ -157,6 +158,7 @@ namespace NovelRT::Ecs::Graphics
             cache.RegisterComponentType<Components::TrackedSemaphore<TGraphicsBackend>>(
                 "NovelRT::Ecs::Graphics::TrackedSemaphore");
             cache.RegisterComponentType<Components::Sprite>("NovelRT::Ecs::Graphics::Sprite");
+            cache.RegisterComponentType<Components::SpriteLoadRequest>("NovelRT::Ecs::Graphics::SpriteLoadRequest");
             cache.RegisterComponentType<Components::Camera>("NovelRT::Ecs::Graphics::Camera");
             cache.RegisterComponentType<Components::Viewport>("NovelRT::Ecs::Graphics::Viewport");
 

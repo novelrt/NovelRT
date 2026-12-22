@@ -6,6 +6,7 @@
 #include <NovelRT/Ecs/ComponentView.hpp>
 #include <NovelRT/Ecs/EcsDefaultsBuilder.hpp>
 #include <NovelRT/Ecs/Graphics/Components/Sprite.hpp>
+#include <NovelRT/Ecs/Graphics/Components/SpriteLoadRequest.hpp>
 #include <NovelRT/Ecs/IEcsSystem.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
 #include <NovelRT/Ecs/SystemSchedulerBuilder.hpp>
@@ -118,6 +119,7 @@ private:
     std::optional<EntityHandle> _backgroundSprite;
     size_t _index;
     std::shared_ptr<WindowProvider<NovelRT::Windowing::Glfw::GlfwWindowingBackend>> _wndProvider;
+    bool _isInitFrame = true;
 
 public:
     SceneManagementSystem(
@@ -152,14 +154,23 @@ public:
 
     void Update(Timestamp /* now */, Timestamp::duration /* delta */, Catalogue catalogue) final
     {
-        auto [spritesView, transformsView, decisionTreeLoadRequestView, activeDecisionTreesView,
+        auto [spritesView, loadRequestsView, transformsView, decisionTreeLoadRequestView, activeDecisionTreesView,
               loadedDecisionTreesView, entityGraphView] =
             catalogue.GetComponentViews<NovelRT::Ecs::Graphics::Components::Sprite,
+                                        NovelRT::Ecs::Graphics::Components::SpriteLoadRequest,
                                         NovelRT::Ecs::Components::TransformComponent,
                                         NovelRT::Ecs::Scripting::Components::DecisionTreeLoadRequest,
                                         NovelRT::Ecs::Scripting::Components::ActiveDecisionTree,
                                         NovelRT::Ecs::Scripting::Components::LoadedDecisionTree,
                                         NovelRT::Ecs::Components::EntityGraphComponent>();
+
+        // FIXME: I have put in the skipFirstFrame stuff so that the initialisation system gets
+        // a frame to itself so it can do its stuff with setup and assets. - Matt J.
+        if (loadRequestsView.GetImmutableDataLength() > 0 || _isInitFrame)
+        {
+            _isInitFrame = false;
+            return;
+        }
 
         if (!_backgroundSprite.has_value())
         {
@@ -210,8 +221,14 @@ class InitialisationSystem : public IEcsSystem
 {
 private:
     bool _initialized = false;
+    std::shared_ptr<DesktopResourceLoader> _resourceLoader;
 
 public:
+    explicit InitialisationSystem(std::shared_ptr<DesktopResourceLoader> resourceLoader)
+        : _resourceLoader(std::move(resourceLoader))
+    {
+    }
+
     void Update(Timestamp /* now */, Timestamp::duration /* delta */, Catalogue catalogue) final
     {
         if (_initialized)
@@ -221,11 +238,9 @@ public:
 
         _initialized = true;
 
-        auto [cameras, viewports, transforms, loadRequests] =
-            catalogue.GetComponentViews<NovelRT::Ecs::Graphics::Components::Camera,
-                                        NovelRT::Ecs::Graphics::Components::Viewport,
-                                        NovelRT::Ecs::Components::TransformComponent,
-                                        NovelRT::Ecs::Scripting::Components::DecisionTreeLoadRequest>();
+        auto [cameras, viewports, transforms, loadRequestsView] = catalogue.GetComponentViews<
+            NovelRT::Ecs::Graphics::Components::Camera, NovelRT::Ecs::Graphics::Components::Viewport,
+            NovelRT::Ecs::Components::TransformComponent, NovelRT::Ecs::Graphics::Components::SpriteLoadRequest>();
 
         auto worldCameraEntity = catalogue.CreateEntity();
         auto screenCameraEntity = catalogue.CreateEntity();
@@ -257,6 +272,16 @@ public:
 
         viewports.PushComponentUpdateInstruction(worldCameraEntity, NovelRT::Ecs::Graphics::Components::Viewport{});
         viewports.PushComponentUpdateInstruction(screenCameraEntity, NovelRT::Ecs::Graphics::Components::Viewport{});
+
+        // we literally only support PNGs at the moment anyway. - Matt J.
+        auto assets = _resourceLoader->GetAssetIdsByExtension(".png");
+
+        for (const auto& id : assets)
+        {
+            loadRequestsView.AddComponent(catalogue.CreateEntity(),
+                                          NovelRT::Ecs::Graphics::Components::SpriteLoadRequest{
+                                              .AssetId = id, .HasBeenLoadedFromDisk = false, .UploadIndex = 0ULL});
+        }
     }
 };
 
@@ -364,7 +389,7 @@ int main()
     builder.Configure(
         [&wndProvider, &resourceLoader](SystemScheduler& scheduler)
         {
-            unused(scheduler.RegisterSystem(std::make_shared<InitialisationSystem>()));
+            unused(scheduler.RegisterSystem(std::make_shared<InitialisationSystem>(resourceLoader)));
             unused(scheduler.RegisterSystem(std::make_shared<PoseToSpriteTranslationSystem>(resourceLoader)));
             unused(scheduler.RegisterSystem(std::make_shared<BranchTranslationSystem>()));
             unused(scheduler.RegisterSystem(std::make_shared<SpokenLineTranslationSystem>()));
