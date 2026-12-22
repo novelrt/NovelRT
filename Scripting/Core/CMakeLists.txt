@@ -17,11 +17,13 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Scripting::Core
     Bindings/Cues/Compound.cpp
     Bindings/Cues/SetPoseCue.cpp
 #    Bindings/Cues/SoundEffectCue.cpp
+    Bindings/Cues/StopAnimation.cpp
     Bindings/Util.cpp
 
     Cues/CompoundCue.cpp
     Cues/PlaySoundEffectCue.cpp
     Cues/SetPoseCue.cpp
+    Cues/StopAnimationCue.cpp
 
     Statuses/Branch.cpp
     Statuses/SpokenLine.cpp
@@ -35,6 +37,7 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Scripting::Core
     include/NovelRT/Scripting/Cues/AnimateCue.hpp
     include/NovelRT/Scripting/Cues/CompoundCue.hpp
 #    include/NovelRT/Scripting/Cues/PlaySoundEffectCue.hpp
+    include/NovelRT/Scripting/Cues/StopAnimationCue.hpp
 
     include/NovelRT/Scripting/Statuses/TriggerCue.hpp
     include/NovelRT/Scripting/Statuses/Branch.hpp

@@ -52,3 +52,4 @@ int CreateAnimateCue(lua_State* L);
 int CreateCompoundCue(lua_State* L);
 int CreateSoundEffectCue(lua_State* L);
 int CreateSetPoseCue(lua_State* L);
+int CreateStopAnimationCue(lua_State* L);

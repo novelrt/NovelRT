@@ -254,7 +254,7 @@ int main()
         [&resourceLoader, &scriptManager](SystemScheduler& scheduler)
         {
             unused(scheduler.RegisterSystem(std::make_shared<InitialisationSystem>(resourceLoader, scriptManager)));
-            unused(scheduler.RegisterSystem(std::make_shared<PoseToSpriteTranslationSystem>(resourceLoader)));
+            unused(scheduler.RegisterSystem(std::make_shared<ScriptingGraphicsSystem>(resourceLoader)));
             unused(scheduler.RegisterSystem(std::make_shared<BranchTranslationSystem>()));
             unused(scheduler.RegisterSystem(std::make_shared<SpokenLineTranslationSystem>()));
         });

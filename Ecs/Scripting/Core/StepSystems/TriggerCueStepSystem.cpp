@@ -24,6 +24,7 @@
 #include <NovelRT/Scripting/Cues/CompoundCue.hpp>
 //#include <NovelRT/Scripting/Cues/PlaySoundEffectCue.hpp>
 #include <NovelRT/Scripting/Cues/SetPoseCue.hpp>
+#include <NovelRT/Scripting/Cues/StopAnimationCue.hpp>
 #include <NovelRT/Scripting/DecisionTreeStatus.hpp>
 #include <NovelRT/Scripting/Statuses/TriggerCue.hpp>
 
@@ -37,6 +38,7 @@ static NovelRT::Ecs::Scripting::Components::AnimateCue HandleTween(const NovelRT
     {
         return NovelRT::Ecs::Scripting::Components::AnimateCue{
             .Speaker = cue->GetSpeaker(),
+            .Key = cue->GetKey(),
             .Target = NovelRT::Ecs::Scripting::Components::AnimateSpriteRotationCue{
                 .TargetOrOffset = cue->GetValue()
             },
@@ -57,6 +59,7 @@ static NovelRT::Ecs::Scripting::Components::AnimateCue HandleTween(const NovelRT
     {
         return NovelRT::Ecs::Scripting::Components::AnimateCue{
             .Speaker = cue->GetSpeaker(),
+            .Key = cue->GetKey(),
             .Target = NovelRT::Ecs::Scripting::Components::AnimateSpritePositionCue{
                 .TargetOrOffset = cue->GetValue()
             },
@@ -70,6 +73,7 @@ static NovelRT::Ecs::Scripting::Components::AnimateCue HandleTween(const NovelRT
     {
         return NovelRT::Ecs::Scripting::Components::AnimateCue{
             .Speaker = cue->GetSpeaker(),
+            .Key = cue->GetKey(),
             .Target = NovelRT::Ecs::Scripting::Components::AnimateSpriteScaleCue{
                 .TargetOrOffset = cue->GetValue()
             },
@@ -95,6 +99,7 @@ static NovelRT::Ecs::Scripting::Components::AnimateCue HandleTween(const NovelRT
     {
         return NovelRT::Ecs::Scripting::Components::AnimateCue{
             .Speaker = cue->GetSpeaker(),
+            .Key = cue->GetKey(),
             .Target = NovelRT::Ecs::Scripting::Components::AnimateSpriteTintCue{
                 .TargetOrOffset = cue->GetValue()
             },
@@ -147,6 +152,14 @@ static void ProcessCue(std::vector<NovelRT::Ecs::Scripting::Components::Cue>& ou
                              .Pose = setPose->GetPose().Name,
                              .Sprite = setPose->GetPose().Sprite
                          });
+    }
+
+    else if (auto* stopAnimate = dynamic_cast<const NovelRT::Scripting::Cues::StopAnimationCue*>(cue))
+    {
+        output.push_back(NovelRT::Ecs::Scripting::Components::StopAnimateCue{
+            .Speaker = stopAnimate->GetSpeaker(),
+            .Key = stopAnimate->GetKey()
+        });
     }
 }
 

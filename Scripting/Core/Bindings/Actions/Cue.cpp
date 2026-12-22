@@ -77,6 +77,7 @@ luaL_Reg CueTableFunctions[]{
     //{"sfx", CreateSoundEffectCue},
     {"animate", CreateAnimateCue},
     {"pose", CreateSetPoseCue},
+    {"stop_animate", CreateStopAnimationCue},
     {nullptr, nullptr}
 };
 

@@ -44,6 +44,7 @@ namespace NovelRT::Ecs::Scripting::Components
             AnimateSpriteTintCue>;
 
         std::string Speaker;
+        std::optional<std::string> Key;
         TargetDependentInfo Target;
 
         NovelRT::Scripting::Cues::Easing Easing;
@@ -65,10 +66,17 @@ namespace NovelRT::Ecs::Scripting::Components
         std::string Sprite;
     };
 
+    struct StopAnimateCue
+    {
+        std::string Speaker;
+        std::optional<std::string> Key;
+    };
+
     using Cue = std::variant<
         AnimateCue,
 //        PlaySoundEffectCue,
-        SetPoseCue>;
+        SetPoseCue,
+        StopAnimateCue>;
 
     struct CueCollection
     {
