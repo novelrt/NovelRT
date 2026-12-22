@@ -4,7 +4,7 @@
 #include <NovelRT/Ecs/Scripting/Components/ContinueDecisionTree.hpp>
 #include <NovelRT/Ecs/Scripting/Components/DecisionTreeLoadRequest.hpp>
 #include <NovelRT/Ecs/Scripting/Components/LoadedDecisionTree.hpp>
-
+#include <NovelRT/Ecs/Scripting/Components/LoadingDecisionTree.hpp>
 #include <NovelRT/Ecs/Scripting/Components/ActiveDecisionTree.hpp>
 #include <NovelRT/Ecs/Scripting/DecisionTreeLoadingSystem.hpp>
 #include <NovelRT/Ecs/Scripting/DecisionTreeStepSystem.hpp>
@@ -51,6 +51,8 @@ void NovelRT::Ecs::Scripting::EcsScriptingBuilder::operator()(SystemScheduler& s
         "NovelRT::Ecs::Scripting::ContinueDecisionTree");
     cache.RegisterComponentType<Scripting::Components::DecisionTreeLoadRequest>(
         "NovelRT::Ecs::Scripting::DecisionTreeLoadRequest");
+    cache.RegisterComponentType<Scripting::Components::LoadingDecisionTree>(
+        "NovelRT::Ecs::Scripting::LoadingDecisionTree");
     cache.RegisterComponentType<Scripting::Components::LoadedDecisionTree>(
         "NovelRT::Ecs::Scripting::LoadedDecisionTree");
 
