@@ -23,7 +23,7 @@
 #include <type_traits>
 #include <variant>
 
-void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::CleanupInactiveTrees(Catalogue& catalogue)
+void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::CleanupInactiveTrees(Catalogue& catalogue)
 {
     auto trees = catalogue.GetComponentView<Components::ActiveDecisionTree>();
 
@@ -44,7 +44,7 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::CleanupIn
     }
 }
 
-void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::IdentifyNewTrees(Catalogue& catalogue)
+void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::IdentifyNewTrees(Catalogue& catalogue)
 {
     auto trees = catalogue.GetComponentView<Components::ActiveDecisionTree>();
 
@@ -60,7 +60,7 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::IdentifyN
     }
 }
 
-void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::UpdateCharacterInformation(Catalogue& catalogue)
+void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacterInformation(Catalogue& catalogue)
 {
     constexpr auto getOrCreateCharacter = [](Catalogue& catalogue, TreeInfo& info, std::string speaker)
     {
@@ -74,7 +74,7 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::UpdateCha
         return characterIt;
     };
 
-    auto updatePoses = [this,getOrCreateCharacter](Catalogue& catalogue, TreeInfo& info, Components::SetPoseCue* cue)
+    auto updatePoses = [this,getOrCreateCharacter](Catalogue& catalogue, TreeInfo& info, auto* cue)
     {
         auto characterIt = getOrCreateCharacter(catalogue, info, cue->Speaker);
 
@@ -208,10 +208,43 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::UpdateCha
             }
         }, animation->Target);
 
-        characterInfo.runningAnimations.push_back(systemId);
+        characterInfo.runningAnimations.emplace_back(animation->Key, systemId);
     };
 
-    auto [cueCollections] = catalogue.GetComponentViews<Components::CueCollection>();
+    auto stopAnimation = [getOrCreateCharacter](Catalogue& catalogue, TreeInfo& info, Components::StopAnimateCue* cue)
+    {
+        auto characterIt = getOrCreateCharacter(catalogue, info, cue->Speaker);
+        auto& characterInfo = characterIt->second;
+
+        if (cue->Key == std::nullopt)
+        {
+            for (const auto& [_, system] : characterInfo.runningAnimations)
+            {
+                catalogue.CancelSystemJob(system);
+            }
+
+            characterInfo.runningAnimations.clear();
+            return;
+        }
+
+        auto animationIt = std::find_if(characterInfo.runningAnimations.begin(), characterInfo.runningAnimations.end(), [&targetKey = cue->Key](const auto& tuple)
+        {
+            auto [key, _] = tuple;
+
+            return key == targetKey;
+        });
+
+        if (animationIt == characterInfo.runningAnimations.end())
+        {
+            throw NovelRT::Exceptions::InvalidOperationException("Unknown animation with key '" + cue->Key.value() + "'");
+        }
+
+        auto [_, system] = *animationIt;
+        catalogue.CancelSystemJob(system);
+        characterInfo.runningAnimations.erase(animationIt);
+    };
+
+    auto [cueCollections, transforms] = catalogue.GetComponentViews<Components::CueCollection, NovelRT::Ecs::Components::TransformComponent>();
 
     for (auto& [entity, info] : _activeTrees)
     {
@@ -224,15 +257,46 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::UpdateCha
         std::vector<Components::Cue>& cues = *cueCollection.cues;
         for (auto it = cues.begin(); it != cues.end(); )
         {
-            if (Components::SetPoseCue* setPose = std::get_if<Components::SetPoseCue>(&*it))
+            if (Components::AnimateCue* animate = std::get_if<Components::AnimateCue>(&*it))
+            {
+                queueAnimation(catalogue, info, animate);
+                it = cues.erase(it);
+                continue;
+            }
+            else if (Components::EnterSpeakerCue* enterSpeaker = std::get_if<Components::EnterSpeakerCue>(&*it))
+            {
+                auto characterIt = getOrCreateCharacter(catalogue, info, enterSpeaker->Speaker);
+                auto& characterInfo = characterIt->second;
+
+                updatePoses(catalogue, info, enterSpeaker);
+                transforms.AddComponent(characterInfo.sprite,
+                                        NovelRT::Ecs::Components::TransformComponent{
+                                            .position = enterSpeaker->Position,
+                                            .scale = enterSpeaker->Scale,
+                                            .rotationInRadians = float(enterSpeaker->RotationInRadians)
+                                        });
+
+                it = cues.erase(it);
+                continue;
+            }
+            else if (Components::ExitSpeakerCue* exitSpeaker = std::get_if<Components::ExitSpeakerCue>(&*it))
+            {
+                auto characterIt = getOrCreateCharacter(catalogue, info, exitSpeaker->Speaker);
+                auto& characterInfo = characterIt->second;
+
+                characterInfo.activePose = uuids::uuid{};
+                it = cues.erase(it);
+                continue;
+            }
+            else if (Components::SetPoseCue* setPose = std::get_if<Components::SetPoseCue>(&*it))
             {
                 updatePoses(catalogue, info, setPose);
                 it = cues.erase(it);
                 continue;
             }
-            else if (Components::AnimateCue* animate = std::get_if<Components::AnimateCue>(&*it))
+            else if (Components::StopAnimateCue* stopAnimate = std::get_if<Components::StopAnimateCue>(&*it))
             {
-                queueAnimation(catalogue, info, animate);
+                stopAnimation(catalogue, info, stopAnimate);
                 it = cues.erase(it);
                 continue;
             }
@@ -241,7 +305,7 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::UpdateCha
     }
 }
 
-void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::ApplySpriteUpdates(Catalogue& catalogue)
+void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::ApplySpriteUpdates(Catalogue& catalogue)
 {
     auto [sprites, transforms, entityGraph] = catalogue.GetComponentViews<
         NovelRT::Ecs::Graphics::Components::Sprite,
@@ -252,10 +316,17 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::ApplySpri
     {
         for (const auto& [_, character] : info.knownCharacters)
         {
-            sprites.PushComponentUpdateInstruction(character.sprite,
-                                                   NovelRT::Ecs::Graphics::Components::Sprite{
-                                                       .assetId = character.activePose
-                                                   });
+            if (character.activePose.is_nil())
+            {
+                unused(sprites.TryRemoveComponent(character.sprite));
+            }
+            else
+            {
+                sprites.PushComponentUpdateInstruction(character.sprite,
+                                                       NovelRT::Ecs::Graphics::Components::Sprite{
+                                                           .assetId = character.activePose
+                                                       });
+            }
 
             if (!transforms.HasComponent(character.sprite))
             {
@@ -274,13 +345,13 @@ void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::ApplySpri
     }
 }
 
-NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::PoseToSpriteTranslationSystem(
+NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::ScriptingGraphicsSystem(
     const std::shared_ptr<NovelRT::ResourceManagement::ResourceLoader>& resourceLoader)
     : _resourceLoader{resourceLoader}
 {
 }
 
-void NovelRT::Ecs::Scripting::Graphics::PoseToSpriteTranslationSystem::Update(Timing::Timestamp /* now */,
+void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::Update(Timing::Timestamp /* now */,
                                                                               Timing::Timestamp::duration /* delta */,
                                                                               Catalogue catalogue)
 {

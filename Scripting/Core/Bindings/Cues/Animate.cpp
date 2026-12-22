@@ -56,6 +56,27 @@ static std::string GetPropertyName(lua_State* L, int arg)
     return result.value();
 }
 
+static std::optional<std::string> GetKey(lua_State* L, int arg)
+{
+    std::optional<std::string> result = std::nullopt;
+
+    lua_pushliteral(L, "key");
+    int type = lua_rawget(L, arg);
+    if (type == LUA_TSTRING)
+    {
+        size_t length = 0;
+        const char* it = lua_tolstring(L, -1, &length);
+        result = std::string(it, length);
+    }
+    else if (type != LUA_TNIL && type != LUA_TNONE)
+    {
+        NovelRT::FieldTypeError(L, arg, lua_absindex(L, -1), "key", lua_typename(L, LUA_TSTRING));
+    }
+
+    lua_pop(L, 1);
+    return result;
+}
+
 template <typename TEnum>
 static std::optional<TEnum> ToOption(lua_State* L, int idx,
                                      std::initializer_list<std::string> names,
@@ -196,6 +217,7 @@ int CreateAnimateCue(lua_State* L)
 
     auto speakerName = GetSpeakerName(L, 1);
     auto property = GetPropertyName(L, 1);
+    auto key = GetKey(L, 1);
     auto easing = GetEasing(L, 1);
     auto duration = GetDuration(L, 1);
     auto kind = GetAnimationKind(L, 1);
@@ -213,7 +235,7 @@ int CreateAnimateCue(lua_State* L)
             }
 
             double value = lua_tonumber(L, -1);
-            return CreateCue(L, std::make_unique<AnimateCue<double>>(speakerName,property, easing, duration, kind, value, valueKind));
+            return CreateCue(L, std::make_unique<AnimateCue<double>>(speakerName, property, key, easing, duration, kind, value, valueKind));
         }
         case 2:
         {
@@ -230,7 +252,7 @@ int CreateAnimateCue(lua_State* L)
                 *(reinterpret_cast<float*>(&value.x) + i) = float(lua_tonumber(L, -1));
             }
 
-            return CreateCue(L, std::make_unique<AnimateCue<NovelRT::Maths::GeoVector2F>>(speakerName,property, easing, duration, kind, value, valueKind));
+            return CreateCue(L, std::make_unique<AnimateCue<NovelRT::Maths::GeoVector2F>>(speakerName, property, key, easing, duration, kind, value, valueKind));
         }
         case 3:
         {
@@ -247,7 +269,7 @@ int CreateAnimateCue(lua_State* L)
                 *(reinterpret_cast<float*>(&value.x) + i) = float(lua_tonumber(L, -1));
             }
 
-            return CreateCue(L, std::make_unique<AnimateCue<NovelRT::Maths::GeoVector3F>>(speakerName,property, easing, duration, kind, value, valueKind));
+            return CreateCue(L, std::make_unique<AnimateCue<NovelRT::Maths::GeoVector3F>>(speakerName, property, key, easing, duration, kind, value, valueKind));
         }
         case 4:
         {
@@ -264,7 +286,7 @@ int CreateAnimateCue(lua_State* L)
                 *(reinterpret_cast<float*>(&value.x) + i) = float(lua_tonumber(L, -1));
             }
 
-            return CreateCue(L, std::make_unique<AnimateCue<NovelRT::Maths::GeoVector4F>>(speakerName,property, easing, duration, kind, value, valueKind));
+            return CreateCue(L, std::make_unique<AnimateCue<NovelRT::Maths::GeoVector4F>>(speakerName, property, key, easing, duration, kind, value, valueKind));
         }
         default:
         {

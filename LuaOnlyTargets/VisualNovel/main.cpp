@@ -393,7 +393,7 @@ int main()
         [&wndProvider, &resourceLoader](SystemScheduler& scheduler)
         {
             unused(scheduler.RegisterSystem(std::make_shared<InitialisationSystem>(resourceLoader)));
-            unused(scheduler.RegisterSystem(std::make_shared<PoseToSpriteTranslationSystem>(resourceLoader)));
+            unused(scheduler.RegisterSystem(std::make_shared<ScriptingGraphicsSystem>(resourceLoader)));
             unused(scheduler.RegisterSystem(std::make_shared<BranchTranslationSystem>()));
             unused(scheduler.RegisterSystem(std::make_shared<SpokenLineTranslationSystem>()));
             unused(scheduler.RegisterSystemDependsOnAll(

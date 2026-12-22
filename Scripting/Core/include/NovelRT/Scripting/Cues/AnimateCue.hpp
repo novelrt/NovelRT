@@ -6,8 +6,10 @@
 #include <NovelRT/Scripting/DecisionTreeCue.hpp>
 
 #include <memory>
+#include <optional>
 #include <ranges>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace NovelRT::Scripting::Cues
@@ -45,6 +47,7 @@ namespace NovelRT::Scripting::Cues
     private:
         std::string _speaker;
         std::string _property;
+        std::optional<std::string> _key;
         Easing _easing;
         float _durationSeconds;
         AnimationKind _animationKind;
@@ -55,6 +58,7 @@ namespace NovelRT::Scripting::Cues
     public:
         explicit AnimateCue(const std::string& speaker,
                             const std::string& property,
+                            const std::optional<std::string>& key,
                             Easing easing,
                             float durationInSeconds,
                             AnimationKind animationKind,
@@ -62,6 +66,7 @@ namespace NovelRT::Scripting::Cues
                             ValueKind valueKind)
             : _speaker(std::move(speaker)),
               _property(std::move(property)),
+              _key(std::move(key)),
               _easing(easing),
               _durationSeconds(durationInSeconds),
               _animationKind(animationKind),
@@ -85,6 +90,11 @@ namespace NovelRT::Scripting::Cues
         [[nodiscard]] std::string GetProperty() const noexcept
         {
             return _property;
+        }
+
+        [[nodiscard]] std::optional<std::string> GetKey() const noexcept
+        {
+            return _key;
         }
 
         [[nodiscard]] Easing GetEasing() const noexcept
@@ -117,6 +127,7 @@ namespace NovelRT::Scripting::Cues
             return std::make_unique<AnimateCue<TValue>>(
                 _speaker,
                 _property,
+                _key,
                 _easing,
                 _durationSeconds,
                 _animationKind,

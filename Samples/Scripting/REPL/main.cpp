@@ -9,7 +9,7 @@
 #include <NovelRT/Maths/GeoVector4F.hpp>
 
 #include <NovelRT/Scripting/Cues/CompoundCue.hpp>
-#include <NovelRT/Scripting/Cues/PlaySoundEffectCue.hpp>
+// #include <NovelRT/Scripting/Cues/PlaySoundEffectCue.hpp>
 #include <NovelRT/Scripting/Cues/AnimateCue.hpp>
 #include <NovelRT/Scripting/Cues/SetPoseCue.hpp>
 #include <NovelRT/Scripting/DecisionTree.hpp>
@@ -60,10 +60,10 @@ void LogCue(const NovelRT::Scripting::DecisionTreeCue* cue, size_t depth = 0)
             LogCue(member, depth + 2);
         }
     }
-    else if (const auto* sfx = dynamic_cast<const NovelRT::Scripting::Cues::PlaySoundEffectCue*>(cue))
-    {
-        std::cout << indent << "- SFX: " << sfx->GetSound() << " (" << sfx->GetPitch() << "x)\n";
-    }
+//    else if (const auto* sfx = dynamic_cast<const NovelRT::Scripting::Cues::PlaySoundEffectCue*>(cue))
+//    {
+//        std::cout << indent << "- SFX: " << sfx->GetSound() << " (" << sfx->GetPitch() << "x)\n";
+//    }
     else if (const auto* pose = dynamic_cast<const NovelRT::Scripting::Cues::SetPoseCue*>(cue))
     {
         std::cout << indent << "- " << pose->GetSpeaker() << " to pose " << pose->GetPose().Name << '\n';
