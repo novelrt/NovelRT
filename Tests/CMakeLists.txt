@@ -14,7 +14,6 @@ NovelRTBuildSystem_DeclareModule(EXECUTABLE NovelRT::Tests
     Ecs/Animation/EasingTest.cpp
     Ecs/Animation/TweenTest.cpp
     Ecs/CatalogueTest.cpp
-    Ecs/ComponentBufferMemoryContainerTest.cpp
     Ecs/ComponentBufferTest.cpp
     Ecs/ComponentCacheTest.cpp
     Ecs/ComponentViewTest.cpp
@@ -24,7 +23,6 @@ NovelRTBuildSystem_DeclareModule(EXECUTABLE NovelRT::Tests
     Ecs/LinkedEntityListViewTest.cpp
     Ecs/SparseSetTest.cpp
     Ecs/SystemSchedulerTest.cpp
-    Ecs/SparseSetMemoryContainerTest.cpp
 
     Maths/GeoBoundsTest.cpp
     Maths/GeoMatrix4x4Test.cpp

@@ -3,21 +3,25 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
-#include <NovelRT/Ecs/ComponentBufferMemoryContainer.hpp>
+#include <NovelRT/Ecs/CommandList.hpp>
 #include <NovelRT/Ecs/EcsUtils.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
+#include <NovelRT/Ecs/IComponentBuffer.hpp>
+#include <NovelRT/Ecs/SparseSet.hpp>
+#include <NovelRT/Exceptions/InvalidOperationException.hpp>
+#include <NovelRT/Exceptions/KeyNotFoundException.hpp>
+#include <NovelRT/Utilities/Macros.hpp>
 
 #include <functional>
-#include <memory>
 #include <optional>
+#include <stdexcept>
+#include <string>
 #include <type_traits>
-#include <vector>
+#include <utility>
+#include <variant>
 
 namespace NovelRT::Ecs
 {
-    class ComponentBufferMemoryContainer;
-    template<typename, typename>
-    class SparseSet;
-
     /**
      * @brief A storage type that manages the storage and modification of the given type concurrently. You should not be
      * instantiating this yourself in a regular setup.
@@ -26,17 +30,21 @@ namespace NovelRT::Ecs
      * You should not have component types that are massively complex as there may be many copy instructions that are
      * not SIMDifiable if the type is too complicated. The type T of the ComponentBuffer must be trivially copyable as
      * defined by the C++ language reference. This is due to the internal language binding mechanisms of NovelRT, and is
-     * enforced by a check against std::is_trivally_copyable. The type in question will need to have addition and an
-     * equality comparison operator implemented in order for it to function as a type a ComponentBuffer can manage for
-     * you.
+     * enforced by a check against std::is_trivially_copyable. The type must support equality comparison and assignment;
+     * update merging using operator+= is optional.
      *
      * @tparam T The type of component this ComponentBuffer will manage.
      */
     template<typename T>
-    class ComponentBuffer
+    class ComponentBuffer final : public IComponentBuffer
     {
     private:
-        std::shared_ptr<ComponentBufferMemoryContainer> _innerContainer;
+        SparseSet<EntityHandle, T> _rootSet;
+        std::vector<CommandList<EntityHandle, T>> _instructions;
+        std::optional<std::function<void(T&, const T&)>> _componentUpdateLogic;
+        std::optional<std::function<void(T&, const T&)>> _componentAssignmentLogic;
+        std::function<bool(const T&, const T&)> _componentComparatorLogic;
+        std::string _serialisedTypeName;
 
     public:
         /**
@@ -50,67 +58,38 @@ namespace NovelRT::Ecs
          * passed in during an update, the ComponentBuffer will delete the component from the target entity during
          * resolution.
          */
-        ComponentBuffer(size_t poolSize, T deleteInstructionState, const std::string& serialisedTypeName) noexcept
-            : _innerContainer(nullptr)
+        ComponentBuffer(size_t poolSize, std::string serialisedTypeName) noexcept
+            : _rootSet{},
+              _instructions{poolSize},
+              _componentComparatorLogic([](const T& lhs, const T& rhs) { return lhs == rhs; }),
+              _serialisedTypeName(std::move(serialisedTypeName))
         {
-            static_assert(std::is_trivially_copyable<T>::value,
+            static_assert(std::is_trivially_copyable_v<T>,
                           "Value type must be trivially copyable for use with a ComponentBuffer. See the documentation "
                           "for more information.");
 
-            std::optional<std::function<void(void*, const void*, size_t)>> updateLogic{};
-            std::optional<std::function<void(void*, const void*, size_t)>> assignmentLogic{};
+            std::optional<std::function<void(T&, const T&)>> updateLogic{};
+            std::optional<std::function<void(T&, const T&)>> assignmentLogic{};
 
             // for some reason clang is still completely imploding on the code surrounded by the switches
             // below, so I am just leaving it like that. - Matt J.
 
             // clang-format off
-            if constexpr (requires(T& target, const T& update) { target += update; })
+            if constexpr (AccumulatableComponent<T>)
             {
-                updateLogic = [](void* target, const void* update, size_t)
-                { *static_cast<T*>(target) += *static_cast<const T*>(update); };
+                updateLogic = [](T& target, const T& update)
+                { target += update; };
             }
 
-            if constexpr (requires(T& target, const T& update) { target = update; })
+            if constexpr (AssignableComponent<T>)
             {
-                assignmentLogic = [](void* target, const void* update, size_t)
-                { *static_cast<T*>(target) = *static_cast<const T*>(update); };
+                assignmentLogic = [](T& target, const T& update)
+                { target = update; };
             }
             // clang-format on
 
-            _innerContainer = std::make_shared<ComponentBufferMemoryContainer>(
-                poolSize, reinterpret_cast<const std::byte*>(&deleteInstructionState), sizeof(T),
-                [](const void* left, const void* right)
-                { return *reinterpret_cast<const T*>(left) == *reinterpret_cast<const T*>(right); }, updateLogic,
-                assignmentLogic, serialisedTypeName);
-        }
-
-        /**
-         * @brief Creates a new ComponentBuffer with an existing ComponentBufferMemoryContainer as the underlying memory
-         * store. In a regular ECS setup, you should not be instantiating this yourself.
-         *
-         * This is an unsafe operation. Memory containers do not persist any form of type safety.
-         * Please ensure that type T is either the same as, or is compatible with, the underlying data.
-         * If a container is supplied that does not match type T then the behaviour of the entire object is undefined.
-         *
-         * @param innerContainer The container to base this ComponentBuffer on.
-         */
-        explicit ComponentBuffer(std::shared_ptr<ComponentBufferMemoryContainer> innerContainer) noexcept
-            : _innerContainer(std::move(innerContainer))
-        {
-        }
-
-        /**
-         * @brief Fetches the underlying ComponentBufferMemoryContainer associated with this ComponentBuffer instance.
-         *
-         * Accessing the underlying memory container is considered an unsafe operation. In a regular ECS scenario, you
-         * should not need to access it. This is a pure method. Calling this without using the result has no effect and
-         * introduces the overhead for calling a method.
-         *
-         * @return The underlying container.
-         */
-        [[nodiscard]] std::shared_ptr<ComponentBufferMemoryContainer> GetUnderlyingContainer() const noexcept
-        {
-            return _innerContainer;
+            _componentUpdateLogic = updateLogic;
+            _componentAssignmentLogic = assignmentLogic;
         }
 
         /**
@@ -124,23 +103,45 @@ namespace NovelRT::Ecs
          * @param destroyedEntities The entities that have been explicitly destroyed by all worker threads during the
          * last update cycle.
          */
-        void PrepComponentBufferForFrame(const std::vector<EntityHandle>& destroyedEntities) noexcept
+        void PrepComponentBufferForFrame(const std::vector<EntityHandle>& destroyedEntities) noexcept final
         {
-            _innerContainer->PrepContainerForFrame(destroyedEntities);
+            for (auto& instructions : _instructions)
+            {
+                instructions.Execute(_rootSet);
+            }
+
+            for (EntityHandle entity : destroyedEntities)
+            {
+                unused(_rootSet.TryRemove(entity));
+            }
         }
 
         /**
-         * @brief Gets the delete instruction state for type T.
+         * @brief Checks whether T has supported update and merge logic.
          *
-         * If this state is pushed in as an update instruction, the entity in question will no longer have this
-         * component attached and the component will be deleted. This is a pure method. Calling this without using the
-         * result has no effect and introduces overhead for calling a method.
+         * This is a pure method. Calling this without using the result has no effect and introduces overhead for
+         * calling a method.
          *
-         * @return T in the specified state that represents deletion.
+         * @return true if it does.
+         * @return false if it doesn't.
          */
-        [[nodiscard]] T GetDeleteInstructionState() const noexcept
+        [[nodiscard]] bool HasUpdateLogic() const noexcept
         {
-            return *reinterpret_cast<const T*>(_innerContainer->GetDeleteInstructionState().GetDataHandle());
+            return _componentUpdateLogic.has_value();
+        }
+
+        /**
+         * @brief Checks whether T has supported direct assignment logic.
+         *
+         * This is a pure method. Calling this without using the result has no effect and introduces overhead for
+         * calling a method.
+         *
+         * @return true if it does.
+         * @return false if it doesn't.
+         */
+        [[nodiscard]] bool HasAssignmentLogic() const noexcept
+        {
+            return _componentAssignmentLogic.has_value();
         }
 
         /**
@@ -154,9 +155,60 @@ namespace NovelRT::Ecs
          * @exception Exceptions::DuplicateKeyException if multiple updates to the same entity are pushed.
          * @exception std::out_of_range if an invalid poolId is provided.
          */
-        void PushComponentUpdateInstruction(size_t poolId, EntityHandle entity, T component)
+        void PushComponentUpdateInstruction(size_t poolId,
+                                            EntityHandle entity,
+                                            T component) requires AccumulatableComponent<T>
         {
-            _innerContainer->PushComponentUpdateInstruction(poolId, entity, &component);
+            _instructions.at(poolId).PushComponentUpdateInstruction(entity, component);
+        }
+
+        /**
+         * @brief Queues a component assignment for the next frame.
+         *
+         * The assigned state replaces the existing component state. Assigning the delete instruction state removes the
+         * component instead.
+         *
+         * @param poolId The pool ID associated with the thread attempting to push the assignment instruction.
+         * @param entity The target entity within this particular ECS instance.
+         * @param component The component state to assign.
+         *
+         * @exception Exceptions::InvalidOperationException if the component type does not support assignment.
+         * @exception std::out_of_range if an invalid poolId is provided.
+         * @exception std::bad_alloc if memory allocation fails.
+         */
+        void PushComponentAssignmentInstruction(size_t poolId,
+                                                EntityHandle entity,
+                                                T component) requires AssignableComponent<T>
+        {
+            _instructions.at(poolId).PushComponentAssignmentInstruction(entity, component);
+        }
+
+        /**
+         * @brief Queues a component removal for the next frame.
+         *
+         * @param poolId The pool ID associated with the thread attempting to push the removal instruction.
+         * @param entity The target entity within this particular ECS instance.
+         *
+         * @exception std::out_of_range if an invalid poolId is provided.
+         * @exception std::bad_alloc if memory allocation fails.
+         */
+        void PushComponentRemovalInstruction(size_t poolId, EntityHandle entity)
+        {
+            _instructions.at(poolId).PushComponentRemovalInstruction(entity);
+        }
+
+        /**
+         * @brief Queues a CommandList<EntityHandle, T> for execution for the next frame.
+         *
+         * @param poolid the pool ID associated with the thread attempting to push the command list.
+         * @param cmdList the CommandList<EntityHandle, T> to execute.
+         *
+         * @exception std::out_of_range if an invalid poolId is provided.
+         * @exception std::bad_alloc if memory allocation fails.
+         */
+        void PushExecuteCommandListInstruction(size_t poolId, const CommandList<EntityHandle, T> cmdList)
+        {
+            _instructions.at(poolId).PushExecuteCommandListInstruction(cmdList);
         }
 
         /**
@@ -169,9 +221,14 @@ namespace NovelRT::Ecs
          * @return A copy of the current state of the component of type T attached to the given entity.
          * @exception Exceptions::KeyNotFoundException if the given EntityHandle is not present within the set.
          */
-        [[nodiscard]] T GetComponent(EntityHandle entity) const
+        [[nodiscard]] const T& GetComponent(EntityHandle entity) const
         {
-            return *reinterpret_cast<const T*>(_innerContainer->GetComponent(entity).GetDataHandle());
+            if (!_rootSet.ContainsKey(entity))
+            {
+                throw Exceptions::KeyNotFoundException();
+            }
+
+            return _rootSet[entity];
         }
 
         /**
@@ -209,7 +266,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] T GetComponentUnsafe(EntityHandle entity) const noexcept
         {
-            return *reinterpret_cast<const T*>(_innerContainer->GetComponentUnsafe(entity).GetDataHandle());
+            return _rootSet[entity];
         }
 
         /**
@@ -224,7 +281,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] bool HasComponent(EntityHandle entity) const noexcept
         {
-            return _innerContainer->HasComponent(entity);
+            return _rootSet.ContainsKey(entity);
         }
 
         /**
@@ -234,7 +291,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] const std::string& GetSerialisedTypeName() const noexcept
         {
-            return _innerContainer->GetSerialisedTypeName();
+            return _serialisedTypeName;
         }
 
         /**
@@ -247,7 +304,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] size_t GetImmutableDataLength() const noexcept
         {
-            return _innerContainer->GetImmutableDataLength();
+            return _rootSet.Length();
         }
 
         /**
@@ -261,7 +318,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] typename SparseSet<EntityHandle, T>::ConstIterator begin() const noexcept
         {
-            return typename SparseSet<EntityHandle, T>::ConstIterator(_innerContainer->begin());
+            return _rootSet.begin();
         }
 
         /**
@@ -275,7 +332,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] typename SparseSet<EntityHandle, T>::ConstIterator end() const noexcept
         {
-            return typename SparseSet<EntityHandle, T>::ConstIterator(_innerContainer->end());
+            return _rootSet.end();
         }
     };
 }

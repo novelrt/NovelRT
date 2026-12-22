@@ -3,7 +3,6 @@
 
 #include <NovelRT/Ecs/Catalogue.hpp>
 #include <NovelRT/Ecs/ComponentBuffer.hpp>
-#include <NovelRT/Ecs/ComponentBufferMemoryContainer.hpp>
 #include <NovelRT/Ecs/ComponentCache.hpp>
 #include <NovelRT/Ecs/ComponentView.hpp>
 #include <NovelRT/Ecs/Components/EntityGraphComponent.hpp>
@@ -11,8 +10,8 @@
 #include <NovelRT/Ecs/EntityCache.hpp>
 #include <NovelRT/Ecs/EntityGraphView.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
-#include <NovelRT/Ecs/SparseSetMemoryContainer.hpp>
 #include <NovelRT/Ecs/SystemScheduler.hpp>
+#include <NovelRT/Exceptions/InvalidOperationException.hpp>
 #include <algorithm>
 #include <gtest/gtest.h>
 
@@ -27,15 +26,14 @@ public:
     EntityCache& entityCache = systemScheduler.GetEntityCache();
     Catalogue* catalogue = nullptr;
     EntityHandle rootListId{};
-    EntityHandle max = std::numeric_limits<EntityHandle>::max();
 
 protected:
     void SetUp() override
     {
         componentCache = ComponentCache(1);
-        componentCache.RegisterComponentType(LinkedEntityListNodeComponent{false}, "THROW_AWAY");
+        componentCache.RegisterComponentType<LinkedEntityListNodeComponent>("THROW_AWAY");
         rootListId = systemScheduler.GetEntityAllocator().Allocate();
-        componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PushComponentUpdateInstruction(
+        componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>()->PushComponentUpdateInstruction(
             0, rootListId, LinkedEntityListNodeComponent());
         entityCache = EntityCache(1);
 
@@ -72,10 +70,10 @@ TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertAtBackInstruction)
     auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
 
     EXPECT_EQ(2, view.GetImmutableDataLength());
-    EXPECT_EQ(view.GetComponent(rootListId).previous, max);
+    EXPECT_FALSE(catalogue->IsEntityValid(view.GetComponent(rootListId).previous));
     EXPECT_EQ(view.GetComponent(rootListId).next, nextId);
     EXPECT_EQ(view.GetComponent(nextId).previous, rootListId);
-    EXPECT_EQ(view.GetComponent(nextId).next, max);
+    EXPECT_FALSE(catalogue->IsEntityValid(view.GetComponent(nextId).next));
 }
 
 TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertAtFrontInstruction)
@@ -95,81 +93,17 @@ TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertAtFrontInstruction)
 
     EXPECT_EQ(2, view.GetImmutableDataLength());
     EXPECT_EQ(view.GetComponent(rootListId).previous, newPreviousId);
-    EXPECT_EQ(view.GetComponent(rootListId).next, max);
-    EXPECT_EQ(view.GetComponent(newPreviousId).previous, max);
+    EXPECT_FALSE(catalogue->IsEntityValid(view.GetComponent(rootListId).next));
+    EXPECT_FALSE(catalogue->IsEntityValid(view.GetComponent(newPreviousId).previous));
     EXPECT_EQ(view.GetComponent(newPreviousId).next, rootListId);
 }
 
-TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertBeforeIndexInstruction)
-{
-    auto newPreviousId = catalogue->CreateEntity();
-    // scope for auto commit/delete.
-    {
-        LinkedEntityListView view(rootListId, *catalogue);
-        ASSERT_NO_THROW(view.AddInsertBeforeIndexInstruction(0, newPreviousId));
-    }
-
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
-
-    delete catalogue;
-    catalogue = new Catalogue(0, systemScheduler);
-    auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
-
-    EXPECT_EQ(2, view.GetImmutableDataLength());
-    EXPECT_EQ(view.GetComponent(rootListId).previous, newPreviousId);
-    EXPECT_EQ(view.GetComponent(rootListId).next, max);
-    EXPECT_EQ(view.GetComponent(newPreviousId).previous, max);
-    EXPECT_EQ(view.GetComponent(newPreviousId).next, rootListId);
-}
-
-TEST_F(LinkedEntityListViewTest, CanAddNodeUsingAddInsertAfterIndexInstruction)
-{
-    auto nextId = catalogue->CreateEntity();
-    // scope for auto commit/delete.
-    {
-        LinkedEntityListView view(rootListId, *catalogue);
-        ASSERT_NO_THROW(view.AddInsertAfterIndexInstruction(0, nextId));
-    }
-
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
-
-    delete catalogue;
-    catalogue = new Catalogue(0, systemScheduler);
-    auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
-
-    EXPECT_EQ(2, view.GetImmutableDataLength());
-    EXPECT_EQ(view.GetComponent(rootListId).previous, max);
-    EXPECT_EQ(view.GetComponent(rootListId).next, nextId);
-    EXPECT_EQ(view.GetComponent(nextId).previous, rootListId);
-    EXPECT_EQ(view.GetComponent(nextId).next, max);
-}
-
-TEST_F(LinkedEntityListViewTest, CanRemoveNodeUsingNodeId)
+TEST_F(LinkedEntityListViewTest, CannotRemoveLastNode)
 {
     // scope for auto commit/delete.
     {
         LinkedEntityListView view(rootListId, *catalogue);
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
-    }
-
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
-
-    delete catalogue;
-    catalogue = new Catalogue(0, systemScheduler);
-    auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
-
-    EXPECT_EQ(0, view.GetImmutableDataLength());
-}
-
-TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertBeforeIndex)
-{
-    auto previousId = catalogue->CreateEntity();
-
-    // scope for auto commit/delete.
-    {
-        LinkedEntityListView view(rootListId, *catalogue);
-        ASSERT_NO_THROW(view.AddInsertBeforeIndexInstruction(0, previousId));
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
+        EXPECT_THROW(view.AddRemoveNodeInstruction(rootListId), NovelRT::Exceptions::InvalidOperationException);
     }
 
     componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
@@ -179,74 +113,7 @@ TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertBeforeInd
     auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
 
     EXPECT_EQ(1, view.GetImmutableDataLength());
-    EXPECT_EQ(view.GetComponent(previousId).previous, max);
-    EXPECT_EQ(view.GetComponent(previousId).next, max);
-}
-
-TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertBeforeIndex)
-{
-    auto previousId = catalogue->CreateEntity();
-
-    // scope for auto commit/delete.
-    {
-        LinkedEntityListView view(rootListId, *catalogue);
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
-        ASSERT_NO_THROW(view.AddInsertBeforeIndexInstruction(0, previousId));
-    }
-
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
-
-    delete catalogue;
-    catalogue = new Catalogue(0, systemScheduler);
-    auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
-
-    EXPECT_EQ(1, view.GetImmutableDataLength());
-    EXPECT_EQ(view.GetComponent(previousId).previous, max);
-    EXPECT_EQ(view.GetComponent(previousId).next, max);
-}
-
-TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertAfterIndex)
-{
-    auto nextId = catalogue->CreateEntity();
-
-    // scope for auto commit/delete.
-    {
-        LinkedEntityListView view(rootListId, *catalogue);
-        ASSERT_NO_THROW(view.AddInsertAfterIndexInstruction(0, nextId));
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
-    }
-
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
-
-    delete catalogue;
-    catalogue = new Catalogue(0, systemScheduler);
-    auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
-
-    EXPECT_EQ(1, view.GetImmutableDataLength());
-    EXPECT_EQ(view.GetComponent(nextId).previous, max);
-    EXPECT_EQ(view.GetComponent(nextId).next, max);
-}
-
-TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAfterIndex)
-{
-    auto nextId = catalogue->CreateEntity();
-
-    // scope for auto commit/delete.
-    {
-        LinkedEntityListView view(rootListId, *catalogue);
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
-        ASSERT_NO_THROW(view.AddInsertAfterIndexInstruction(0, nextId));
-    }
-
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
-
-    delete catalogue;
-    catalogue = new Catalogue(0, systemScheduler);
-    auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
-
-    EXPECT_EQ(1, view.GetImmutableDataLength());
-    EXPECT_EQ(view.GetComponent(nextId).previous, max);
-    EXPECT_EQ(view.GetComponent(nextId).next, max);
+    EXPECT_TRUE(view.HasComponent(rootListId));
 }
 
 TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertAtBack)
@@ -267,18 +134,18 @@ TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertAtBack)
     auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
 
     EXPECT_EQ(1, view.GetImmutableDataLength());
-    EXPECT_EQ(view.GetComponent(nextId).previous, max);
-    EXPECT_EQ(view.GetComponent(nextId).next, max);
+    EXPECT_FALSE(catalogue->IsEntityValid(view.GetComponent(nextId).previous));
+    EXPECT_FALSE(catalogue->IsEntityValid(view.GetComponent(nextId).next));
 }
 
-TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAtBack)
+TEST_F(LinkedEntityListViewTest, CanAddAtBackAfterRejectingRemovalOfLastNode)
 {
     auto nextId = catalogue->CreateEntity();
 
     // scope for auto commit/delete.
     {
         LinkedEntityListView view(rootListId, *catalogue);
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
+        EXPECT_THROW(view.AddRemoveNodeInstruction(rootListId), NovelRT::Exceptions::InvalidOperationException);
         ASSERT_NO_THROW(view.AddInsertAtBackInstruction(nextId));
     }
 
@@ -288,9 +155,10 @@ TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAtBack)
     catalogue = new Catalogue(0, systemScheduler);
     auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
 
-    EXPECT_EQ(1, view.GetImmutableDataLength());
-    EXPECT_EQ(view.GetComponent(nextId).previous, max);
-    EXPECT_EQ(view.GetComponent(nextId).next, max);
+    ASSERT_EQ(2, view.GetImmutableDataLength());
+    EXPECT_EQ(view.GetComponent(rootListId).next, nextId);
+    EXPECT_EQ(view.GetComponent(nextId).previous, rootListId);
+    EXPECT_FALSE(catalogue->IsEntityValid(view.GetComponent(nextId).next));
 }
 
 TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertAtFront)
@@ -310,29 +178,12 @@ TEST_F(LinkedEntityListViewTest, CanAddAndRemoveInSameCommitUsingInsertAtFront)
     auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
 
     EXPECT_EQ(1, view.GetImmutableDataLength());
-    EXPECT_EQ(view.GetComponent(previousId).previous, max);
-    EXPECT_EQ(view.GetComponent(previousId).next, max);
+    EXPECT_FALSE(catalogue->IsEntityValid(view.GetComponent(previousId).previous));
+    EXPECT_FALSE(catalogue->IsEntityValid(view.GetComponent(previousId).next));
 }
 
-TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAtFront)
+TEST_F(LinkedEntityListViewTest, CanRemoveAndReinsertNodeWhenListRemainsNonEmpty)
 {
-    // scope for auto commit/delete.
-    {
-        LinkedEntityListView view(rootListId, *catalogue);
-        ASSERT_NO_THROW(view.AddRemoveNodeInstruction(rootListId));
-        ASSERT_NO_THROW(view.AddInsertAtFrontInstruction(rootListId));
-    }
-
-    componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
-
-    delete catalogue;
-    catalogue = new Catalogue(0, systemScheduler);
-    auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
-
-    EXPECT_EQ(1, view.GetImmutableDataLength());
-    EXPECT_EQ(view.GetComponent(rootListId).previous, max);
-    EXPECT_EQ(view.GetComponent(rootListId).next, max);
-
     auto other = catalogue->CreateEntity();
     {
         LinkedEntityListView list(rootListId, *catalogue);
@@ -347,10 +198,10 @@ TEST_F(LinkedEntityListViewTest, CanRemoveAndAddInSameCommitUsingInsertAtFront)
     catalogue = new Catalogue(0, systemScheduler);
     auto updatedView = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
     EXPECT_EQ(2, updatedView.GetImmutableDataLength());
-    EXPECT_EQ(updatedView.GetComponent(rootListId).previous, max);
+    EXPECT_FALSE(catalogue->IsEntityValid(updatedView.GetComponent(rootListId).previous));
     EXPECT_EQ(updatedView.GetComponent(rootListId).next, other);
     EXPECT_EQ(updatedView.GetComponent(other).previous, rootListId);
-    EXPECT_EQ(updatedView.GetComponent(other).next, max);
+    EXPECT_FALSE(catalogue->IsEntityValid(updatedView.GetComponent(other).next));
 }
 
 TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtTheBack)
@@ -529,47 +380,6 @@ TEST_F(LinkedEntityListViewTest, CanAddMultipleItemsAtBackAndRemoveEntities)
     }
 }
 
-TEST_F(LinkedEntityListViewTest, CanClearAllNodesInListUsingClearAndAddRemoveNodeInstructionForAll)
-{
-    {
-        LinkedEntityListView view(rootListId, *catalogue);
-        view.ClearAndAddRemoveNodeInstructionForAll();
-    }
-
-    componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PrepComponentBufferForFrame(
-        std::vector<EntityHandle>{});
-
-    delete catalogue;
-    catalogue = new Catalogue(0, systemScheduler);
-    auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
-
-    EXPECT_EQ(view.GetImmutableDataLength(), 0);
-}
-
-TEST_F(LinkedEntityListViewTest, CanClearAllNodesInListUsingClearAndAddRemoveNodeInstructionForAllWithPendingChanges)
-{
-    {
-        LinkedEntityListView view(rootListId, *catalogue);
-
-        for (size_t i = 0; i < 10; i++)
-        {
-            auto id = catalogue->CreateEntity();
-            ASSERT_NO_THROW(view.AddInsertAtBackInstruction(id));
-        }
-
-        view.ClearAndAddRemoveNodeInstructionForAll();
-    }
-
-    componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PrepComponentBufferForFrame(
-        std::vector<EntityHandle>{});
-
-    delete catalogue;
-    catalogue = new Catalogue(0, systemScheduler);
-    auto view = catalogue->GetComponentView<LinkedEntityListNodeComponent>();
-
-    EXPECT_EQ(view.GetImmutableDataLength(), 0);
-}
-
 TEST_F(LinkedEntityListViewTest, CanMakeLongerListThenRemoveEntryAndGetValidShorterList)
 {
     std::vector<EntityHandle> committedEntities{};
@@ -586,7 +396,7 @@ TEST_F(LinkedEntityListViewTest, CanMakeLongerListThenRemoveEntryAndGetValidShor
         }
     }
 
-    componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PrepComponentBufferForFrame({});
+    componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>()->PrepComponentBufferForFrame({});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -600,7 +410,7 @@ TEST_F(LinkedEntityListViewTest, CanMakeLongerListThenRemoveEntryAndGetValidShor
         ASSERT_NO_THROW(view.AddRemoveNodeInstruction(committedEntities.at(0)));
     }
 
-    componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PrepComponentBufferForFrame({});
+    componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>()->PrepComponentBufferForFrame({});
 
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
@@ -627,7 +437,7 @@ TEST_F(LinkedEntityListViewTest, BidirectionalIteratorTraversesFromEnd)
         view.AddInsertAtBackInstruction(third);
     }
 
-    componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PrepComponentBufferForFrame({});
+    componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>()->PrepComponentBufferForFrame({});
     delete catalogue;
     catalogue = new Catalogue(0, systemScheduler);
 

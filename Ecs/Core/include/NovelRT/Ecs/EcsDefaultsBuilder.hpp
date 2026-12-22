@@ -14,11 +14,7 @@ namespace NovelRT::Ecs
     class EcsDefaultsBuilder
     {
     private:
-        Components::EntityGraphComponent _defaultEntityGraphComponent;
-        Components::LinkedEntityListNodeComponent _defaultLinkedEntityListNodeComponent;
-        Components::TransformComponent _defaultTransformComponent;
-
-        EcsDefaultsBuilder();
+        EcsDefaultsBuilder() = default;
         friend EcsDefaultsBuilder& AddDefaults(SystemSchedulerBuilder&);
 
     public:

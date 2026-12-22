@@ -84,7 +84,6 @@ if(NOVELRT_INSTALL)
   install(
     EXPORT NovelRTConfig
     EXPORT_LINK_INTERFACE_LIBRARIES
-    NAMESPACE NovelRT::
     DESTINATION lib/cmake/NovelRT
   )
 endif()

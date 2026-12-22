@@ -3,7 +3,6 @@
 
 #include "gtest/gtest.h"
 #include <NovelRT/Ecs/ComponentBuffer.hpp>
-#include <NovelRT/Ecs/ComponentBufferMemoryContainer.hpp>
 #include <NovelRT/Ecs/ComponentView.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
 #include <NovelRT/Ecs/SystemScheduler.hpp>
@@ -82,8 +81,8 @@ TEST_F(SystemSchedulerTest, IndependentSystemsObtainValidCatalogue)
     bool isEqual = false;
 
     EntityHandle entity = scheduler->GetEntityAllocator().Allocate();
-    scheduler->GetComponentCache().RegisterComponentType<int32_t>(-1, "THROW_AWAY");
-    scheduler->GetComponentCache().GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, entity, 10);
+    scheduler->GetComponentCache().RegisterComponentType<int32_t>("THROW_AWAY");
+    scheduler->GetComponentCache().GetComponentBuffer<int32_t>()->PushComponentUpdateInstruction(0, entity, 10);
     unused(scheduler->RegisterSystem(
         [&](Timestamp, Timestamp::duration, Catalogue catalogue)
         {
@@ -104,10 +103,10 @@ TEST_F(SystemSchedulerTest, IndependentSystemsObtainValidCatalogue)
 
     scheduler->ExecuteIteration(Timestamp(), Timestamp::duration());
     ASSERT_TRUE(isEqual);
-    EXPECT_EQ(scheduler->GetComponentCache().GetComponentBuffer<int32_t>().GetComponent(entity), 20);
+    EXPECT_EQ(scheduler->GetComponentCache().GetComponentBuffer<int32_t>()->GetComponent(entity), 20);
 
     scheduler->ExecuteIteration(Timestamp(), Timestamp::duration());
-    EXPECT_EQ(scheduler->GetComponentCache().GetComponentBuffer<int32_t>().GetComponent(entity), 30);
+    EXPECT_EQ(scheduler->GetComponentCache().GetComponentBuffer<int32_t>()->GetComponent(entity), 30);
 }
 
 // Parameterized with the amount of threads to spin
@@ -124,8 +123,8 @@ TEST_P(SystemSchedulerThreadsTest, HandlesLargeAmountOfSystemsOnVariousAmountsOf
 {
     EntityHandle entity = scheduler->GetEntityAllocator().Allocate();
 
-    scheduler->GetComponentCache().RegisterComponentType<int32_t>(-1, "THROW_AWAY");
-    scheduler->GetComponentCache().GetComponentBuffer<int32_t>().PushComponentUpdateInstruction(0, entity, 10);
+    scheduler->GetComponentCache().RegisterComponentType<int32_t>("THROW_AWAY");
+    scheduler->GetComponentCache().GetComponentBuffer<int32_t>()->PushComponentUpdateInstruction(0, entity, 10);
 
     std::vector<EntityHandle> deletedEntities{};
     scheduler->GetComponentCache().PrepAllBuffersForNextFrame(deletedEntities);
@@ -144,7 +143,7 @@ TEST_P(SystemSchedulerThreadsTest, HandlesLargeAmountOfSystemsOnVariousAmountsOf
     }
 
     scheduler->ExecuteIteration(Timestamp(), Timestamp::duration());
-    EXPECT_EQ(scheduler->GetComponentCache().GetComponentBuffer<int32_t>().GetComponent(entity), 253 + 10);
+    EXPECT_EQ(scheduler->GetComponentCache().GetComponentBuffer<int32_t>()->GetComponent(entity), 253 + 10);
 }
 
 INSTANTIATE_TEST_SUITE_P(SystemScheduler, SystemSchedulerThreadsTest, testing::Values(1, 2, 3, 4, 8, 16, 32));

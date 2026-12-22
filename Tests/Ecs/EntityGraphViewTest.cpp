@@ -3,7 +3,6 @@
 
 #include <NovelRT/Ecs/Catalogue.hpp>
 #include <NovelRT/Ecs/ComponentBuffer.hpp>
-#include <NovelRT/Ecs/ComponentBufferMemoryContainer.hpp>
 #include <NovelRT/Ecs/ComponentCache.hpp>
 #include <NovelRT/Ecs/ComponentView.hpp>
 #include <NovelRT/Ecs/Components/EntityGraphComponent.hpp>
@@ -11,7 +10,6 @@
 #include <NovelRT/Ecs/EntityCache.hpp>
 #include <NovelRT/Ecs/EntityGraphView.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
-#include <NovelRT/Ecs/SparseSetMemoryContainer.hpp>
 #include <NovelRT/Ecs/SystemScheduler.hpp>
 #include <gtest/gtest.h>
 
@@ -33,16 +31,16 @@ protected:
     void SetUp() override
     {
         componentCache = ComponentCache(1);
-        componentCache.RegisterComponentType(LinkedEntityListNodeComponent{.IsValid = false}, "THROW_AWAY");
-        componentCache.RegisterComponentType(EntityGraphComponent{.isValid = false}, "THROW_AWAY_AGAIN");
+        componentCache.RegisterComponentType<EntityGraphComponent>("THROW_AWAY");
+        componentCache.RegisterComponentType<LinkedEntityListNodeComponent>("THROW_AWAY_AGAIN");
         parentId = systemScheduler.GetEntityAllocator().Allocate();
         childId = systemScheduler.GetEntityAllocator().Allocate();
         entityCache = EntityCache(1);
-        componentCache.GetComponentBuffer<EntityGraphComponent>().PushComponentUpdateInstruction(
+        componentCache.GetComponentBuffer<EntityGraphComponent>()->PushComponentUpdateInstruction(
             0, parentId, EntityGraphComponent{.isValid = true, .parent = max, .childrenStartNode = childId});
-        componentCache.GetComponentBuffer<EntityGraphComponent>().PushComponentUpdateInstruction(
+        componentCache.GetComponentBuffer<EntityGraphComponent>()->PushComponentUpdateInstruction(
             0, childId, EntityGraphComponent{.isValid = true, .parent = parentId, .childrenStartNode = max});
-        componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>().PushComponentUpdateInstruction(
+        componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>()->PushComponentUpdateInstruction(
             0, childId, LinkedEntityListNodeComponent());
 
         componentCache.PrepAllBuffersForNextFrame(std::vector<EntityHandle>{});
@@ -82,6 +80,7 @@ TEST_F(EntityGraphViewTest, CanAddNewEntityAsChild)
 
     auto children = view.GetOriginalChildren();
 
+    ASSERT_EQ(children.size(), 2);
     EXPECT_EQ(children[0].get().GetRawEntityHandle(), childId);
     EXPECT_EQ(children[1].get().GetRawEntityHandle(), newChild);
 }
@@ -127,6 +126,7 @@ TEST_F(EntityGraphViewTest, CanAddAndRemoveChildren)
 
     auto children = view.GetOriginalChildren();
 
+    ASSERT_EQ(children.size(), 1);
     EXPECT_EQ(children[0].get().GetRawEntityHandle(), newChild);
 }
 
@@ -151,5 +151,70 @@ TEST_F(EntityGraphViewTest, CanRemoveAndAddChildren)
 
     auto children = view.GetOriginalChildren();
 
+    ASSERT_EQ(children.size(), 1);
     EXPECT_EQ(children[0].get().GetRawEntityHandle(), newChild);
+}
+
+TEST_F(EntityGraphViewTest, AddingChildrenToEmptyParentDoesNotCreatePlaceholderChild)
+{
+    const auto emptyParent = catalogue->CreateEntity();
+    const auto first = catalogue->CreateEntity();
+    const auto second = catalogue->CreateEntity();
+
+    {
+        EntityGraphView view(*catalogue, emptyParent, EntityGraphComponent{});
+        EXPECT_FALSE(view.HasChildren());
+        EXPECT_TRUE(view.GetOriginalChildren().empty());
+        view.AddInsertChildInstruction(first);
+        view.AddInsertChildInstruction(second);
+    }
+
+    componentCache.PrepAllBuffersForNextFrame({});
+    EntityGraphView view(*catalogue, emptyParent,
+                         catalogue->GetComponentView<EntityGraphComponent>().GetComponent(emptyParent));
+    auto children = view.GetOriginalChildren();
+    ASSERT_EQ(children.size(), 2);
+    EXPECT_EQ(children[0].get().GetRawEntityHandle(), first);
+    EXPECT_EQ(children[1].get().GetRawEntityHandle(), second);
+    EXPECT_EQ(componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>()->GetImmutableDataLength(), 3);
+}
+
+TEST_F(EntityGraphViewTest, CanRemoveAndReaddOnlyChildInSameFrame)
+{
+    {
+        EntityGraphView view(*catalogue, parentId,
+                             catalogue->GetComponentView<EntityGraphComponent>().GetComponent(parentId));
+        view.AddRemoveChildInstruction(childId);
+        EXPECT_FALSE(view.HasChildren());
+        view.AddInsertChildInstruction(childId);
+        EXPECT_TRUE(view.HasChildren());
+    }
+
+    componentCache.PrepAllBuffersForNextFrame({});
+    EntityGraphView view(*catalogue, parentId,
+                         catalogue->GetComponentView<EntityGraphComponent>().GetComponent(parentId));
+    auto children = view.GetOriginalChildren();
+    ASSERT_EQ(children.size(), 1);
+    EXPECT_EQ(children[0].get().GetRawEntityHandle(), childId);
+    EXPECT_EQ(children[0].get().GetRawComponentData().parent, parentId);
+}
+
+TEST_F(EntityGraphViewTest, CanRemoveAllChildrenInSameFrame)
+{
+    const auto second = catalogue->CreateEntity();
+    {
+        EntityGraphView view(*catalogue, parentId,
+                             catalogue->GetComponentView<EntityGraphComponent>().GetComponent(parentId));
+        view.AddInsertChildInstruction(second);
+        view.AddRemoveChildInstruction(childId);
+        view.AddRemoveChildInstruction(second);
+        EXPECT_FALSE(view.HasChildren());
+    }
+
+    componentCache.PrepAllBuffersForNextFrame({});
+    EntityGraphView view(*catalogue, parentId,
+                         catalogue->GetComponentView<EntityGraphComponent>().GetComponent(parentId));
+    EXPECT_FALSE(view.HasChildren());
+    EXPECT_TRUE(view.GetOriginalChildren().empty());
+    EXPECT_EQ(componentCache.GetComponentBuffer<LinkedEntityListNodeComponent>()->GetImmutableDataLength(), 0);
 }

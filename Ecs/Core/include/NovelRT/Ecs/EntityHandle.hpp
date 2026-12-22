@@ -17,7 +17,7 @@ namespace NovelRT::Ecs
         {
         }
 
-        explicit constexpr EntityHandle(size_t value) noexcept : Id(value >> 32), Generation(value & 0xFFFFFFFFULL)
+        explicit constexpr EntityHandle(size_t value) noexcept : Id(value & 0xFFFFFFFFULL), Generation(value >> 32)
         {
         }
 
@@ -48,7 +48,7 @@ namespace NovelRT::Ecs
 
         [[nodiscard]] explicit constexpr operator size_t() const noexcept
         {
-            return (static_cast<size_t>(Id) << 32) | Generation;
+            return (static_cast<size_t>(Generation) << 32) | Id;
         }
     };
 
