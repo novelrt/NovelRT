@@ -7,6 +7,7 @@
 #include <NovelRT/Ecs/SparseSet.hpp>
 
 #include <NovelRT/Ecs/Scripting/Components/DecisionTreeLoadRequest.hpp>
+#include <NovelRT/Ecs/Scripting/Components/LoadingDecisionTree.hpp>
 #include <NovelRT/Ecs/Scripting/Components/LoadedDecisionTree.hpp>
 #include <NovelRT/Ecs/Scripting/DecisionTreeLoadingSystem.hpp>
 
@@ -28,13 +29,18 @@ struct NovelRT::Ecs::Scripting::DecisionTreeLoadingSystem::LoadResult
 };
 
 auto NovelRT::Ecs::Scripting::DecisionTreeLoadingSystem::GetLoadRequests(
-    ComponentView<Components::DecisionTreeLoadRequest>& requests) -> std::vector<LoadRequest>
+    ComponentView<Components::DecisionTreeLoadRequest>& requests,
+    ComponentView<Components::LoadingDecisionTree>& loadingTrees,
+    ComponentView<Components::LoadedDecisionTree>& loadedTrees) -> std::vector<LoadRequest>
 {
     std::vector<LoadRequest> result{};
 
     for (const auto& [entity, component] : requests)
     {
-        result.emplace_back(entity, component.assetId);
+        if (!loadingTrees.HasComponent(entity) && !loadedTrees.HasComponent(entity))
+        {
+            result.emplace_back(entity, component.assetId);
+        }
     }
 
     return result;
@@ -51,13 +57,17 @@ void NovelRT::Ecs::Scripting::DecisionTreeLoadingSystem::Update(Timing::Timestam
                                                                 Timing::Timestamp::duration /* delta */,
                                                                 Catalogue catalogue)
 {
-    auto loadRequests = catalogue.GetComponentView<Components::DecisionTreeLoadRequest>();
+    auto [loadRequests, loadingTrees, loadedTrees] = catalogue.GetComponentViews<Components::DecisionTreeLoadRequest, Components::LoadingDecisionTree, Components::LoadedDecisionTree>();
     if (loadRequests.begin() == loadRequests.end())
     {
         return;
     }
 
-    auto requests = GetLoadRequests(loadRequests);
+    auto requests = GetLoadRequests(loadRequests, loadingTrees, loadedTrees);
+    for (const auto& request : requests)
+    {
+        loadingTrees.AddComponent(request.entity, { .assetId = request.assetId });
+    }
 
     catalogue.ScheduleWithCompletion(
         [requests = std::move(requests), loader = _resourceLoader, manager = _scriptManager, &mutex = _loadingMutex]()
@@ -81,10 +91,12 @@ void NovelRT::Ecs::Scripting::DecisionTreeLoadingSystem::Update(Timing::Timestam
         [](Timing::Timestamp /* now */, Timing::Timestamp::duration /* delta */, Catalogue catalogue,
            std::vector<LoadResult> results)
         {
-            auto loadedTrees = catalogue.GetComponentView<Components::LoadedDecisionTree>();
+            auto [loadingTrees, loadedTrees] = catalogue.GetComponentViews<Components::LoadingDecisionTree, Components::LoadedDecisionTree>();
             std::for_each(results.begin(), results.end(),
-                          [&loadedTrees](auto& result)
+                          [&loadingTrees, &loadedTrees](auto& result)
                           {
+                              loadingTrees.RemoveComponent(result.entity);
+
                               loadedTrees.PushComponentUpdateInstruction(
                                   result.entity,
                                   Components::LoadedDecisionTree{

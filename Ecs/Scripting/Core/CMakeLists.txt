@@ -24,6 +24,7 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Scripting::Core
     include/NovelRT/Ecs/Scripting/Components/ContinueDecisionTree.hpp
     include/NovelRT/Ecs/Scripting/Components/DecisionTreeLoadRequest.hpp
     include/NovelRT/Ecs/Scripting/Components/LoadedDecisionTree.hpp
+    include/NovelRT/Ecs/Scripting/Components/LoadingDecisionTree.hpp
     include/NovelRT/Ecs/Scripting/Components/SpokenLine.hpp
 
     include/NovelRT/Ecs/Scripting/StepSystems/BranchStepSystem.hpp

@@ -156,7 +156,7 @@ NovelRT::Ecs::Scripting::TriggerCueStepSystem::TriggerCueStepSystem(DecisionTree
 {
     auto& cache = scheduler.GetComponentCache();
 
-    cache.RegisterComponentType(Components::CueCollection{nullptr}, "NovelRT::Ecs::Scripting::CueCollection");
+    cache.RegisterComponentType<Components::CueCollection>("NovelRT::Ecs::Scripting::CueCollection");
 
     stateManager.RegisterStateHandler(
         [](auto& status, auto& catalogue, auto entityId)
