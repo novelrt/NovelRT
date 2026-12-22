@@ -21,6 +21,7 @@
 
 #include <NovelRT/Ecs/Scripting/UI/BranchTranslationSystem.hpp>
 
+
 void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::CleanupInactiveTrees(Catalogue& catalogue)
 {
     auto trees = catalogue.GetComponentView<Components::ActiveDecisionTree>();

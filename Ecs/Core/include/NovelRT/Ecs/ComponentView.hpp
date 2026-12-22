@@ -3,6 +3,7 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include <NovelRT/Ecs/CommandList.hpp>
 #include <NovelRT/Ecs/EcsUtils.hpp>
 #include <NovelRT/Ecs/EntityAllocator.hpp>
 #include <NovelRT/Exceptions/KeyNotFoundException.hpp>
@@ -27,8 +28,8 @@ namespace NovelRT::Ecs
     {
     private:
         size_t _poolId;
-        ComponentBuffer<TComponent> _componentBuffer;
-        const EntityAllocator* _entityAllocator;
+        ComponentBuffer<TComponent>* _componentBuffer;
+        EntityAllocator* _entityAllocator;
 
     public:
         /**
@@ -39,9 +40,9 @@ namespace NovelRT::Ecs
          * @param entityAllocator The allocator used to validate entity handles.
          */
         ComponentView(size_t poolId,
-                      ComponentBuffer<TComponent> targetBuffer,
-                      const EntityAllocator& entityAllocator) noexcept
-            : _poolId(poolId), _componentBuffer(std::move(targetBuffer)), _entityAllocator(&entityAllocator)
+                      ComponentBuffer<TComponent>* targetBuffer,
+                      EntityAllocator* entityAllocator) noexcept
+            : _poolId(poolId), _componentBuffer(std::move(targetBuffer)), _entityAllocator(entityAllocator)
         {
         }
 
@@ -54,22 +55,46 @@ namespace NovelRT::Ecs
          * @exception Exceptions::KeyNotFoundException if the ID is not currently allocated by this ECS instance.
          * @exception std::bad_alloc if memory fails to be allocated as part of this operation.
          */
-        void PushComponentUpdateInstruction(EntityHandle entity, TComponent instructionState)
+        void PushComponentUpdateInstruction(EntityHandle entity,
+                                            TComponent instructionState) requires AccumulatableComponent<TComponent>
         {
             if (!_entityAllocator->IsValid(entity))
             {
                 throw Exceptions::KeyNotFoundException();
             }
 
-            _componentBuffer.PushComponentUpdateInstruction(_poolId, entity, instructionState);
+            _componentBuffer->PushComponentUpdateInstruction(_poolId, entity, instructionState);
+        }
+
+        /**
+         * @brief Validates an entity handle and queues a component assignment for ECS synchronisation.
+         *
+         * The assigned state replaces the existing component state. Assigning the delete instruction state removes the
+         * component instead.
+         *
+         * @param entity The handle identifying the entity to assign the component to.
+         * @param instructionState The component state to assign.
+         *
+         * @exception Exceptions::KeyNotFoundException if the handle is not currently allocated by this ECS instance.
+         * @exception Exceptions::InvalidOperationException if the component type does not support assignment.
+         * @exception std::bad_alloc if memory fails to be allocated as part of this operation.
+         */
+        void PushComponentAssignmentInstruction(EntityHandle entity,
+                                                TComponent instructionState) requires AssignableComponent<TComponent>
+        {
+            if (!_entityAllocator->IsValid(entity))
+            {
+                throw Exceptions::KeyNotFoundException();
+            }
+
+            _componentBuffer->PushComponentAssignmentInstruction(_poolId, entity, instructionState);
         }
 
         /**
          * @brief A small helper method for adding a component instance in its default state to the given entity.
          *
-         * This is exactly the same as ComponentView::PushComponentUpdateInstruction, however it takes the component
-         * state as an optional parameter. This allows for an implicit default state to be added to the entity in
-         * question.
+         * Queues a merge update when supported, or an assignment otherwise. A component removal queued in the same
+         * frame takes precedence, even if this operation is queued afterwards.
          *
          * @param entity The handle to add the component to.
          * @param initialValue The optional component state to be applied.
@@ -79,14 +104,21 @@ namespace NovelRT::Ecs
          */
         void AddComponent(EntityHandle entity, TComponent initialValue = TComponent{})
         {
-            PushComponentUpdateInstruction(entity, initialValue);
+            if constexpr (AccumulatableComponent<TComponent>)
+            {
+                PushComponentUpdateInstruction(entity, initialValue);
+            }
+            else
+            {
+                PushComponentAssignmentInstruction(entity, initialValue);
+            }
         }
 
         /**
          * @brief Removes the specified component type from a given entity.
          *
-         * This is exactly the same as ComponentView::PushComponentUpdateInstruction if it is provided with the
-         * component deletion state.
+         * A removal takes precedence over updates and assignments queued for this component in the same frame, across
+         * all worker pools.
          *
          * @param entity The Entityhandle& to remove the component from.
          *
@@ -95,7 +127,12 @@ namespace NovelRT::Ecs
          */
         void RemoveComponent(EntityHandle entity)
         {
-            PushComponentUpdateInstruction(entity, _componentBuffer.GetDeleteInstructionState());
+            if (!_entityAllocator->IsValid(entity))
+            {
+                throw Exceptions::KeyNotFoundException();
+            }
+
+            _componentBuffer->PushComponentRemovalInstruction(_poolId, entity);
         }
 
         /**
@@ -110,31 +147,18 @@ namespace NovelRT::Ecs
         }
 
         /**
-         * @brief Gets the immutable component state for a delete instruction.
-         *
-         * This is a pure method. Calling this without using the result has no effect and introduces overhead for
-         * calling a method.
-         *
-         * @return The immutable component state that represents a delete instruction for given type TComponent.
-         */
-        [[nodiscard]] TComponent GetDeleteInstructionState() const noexcept
-        {
-            return _componentBuffer.GetDeleteInstructionState();
-        }
-
-        /**
          * @brief Attempts to queue a component addition for the entity currently allocated with the given ID.
          *
          * @param entity The EntityHandle to attach the component to.
          * @param initialValue The initial state of the component. If none is provided, it implicitly defaults to the
          * default state of the component.
          *
-         * @return true when the component is successfully added.
+         * @return true when the addition is successfully queued. A removal queued in the same frame takes precedence.
          * @return false when ComponentBuffer::HasComponent returns true or if the entity does not exist.
          */
         bool TryAddComponent(EntityHandle entity, TComponent initialValue = TComponent{}) noexcept
         {
-            if (!_entityAllocator->IsValid(entity) || _componentBuffer.HasComponent(entity))
+            if (_componentBuffer->HasComponent(entity))
             {
                 return false;
             }
@@ -161,7 +185,7 @@ namespace NovelRT::Ecs
          */
         bool TryRemoveComponent(EntityHandle entity) noexcept
         {
-            if (!_entityAllocator->IsValid(entity) || !_componentBuffer.HasComponent(entity))
+            if (!_componentBuffer->HasComponent(entity))
             {
                 return false;
             }
@@ -176,6 +200,17 @@ namespace NovelRT::Ecs
             }
 
             return true;
+        }
+
+        /**
+         * @brief Queues a secondary CommandList<EntityHandle, TComponent> to the ComponentBuffer<TComponent> for
+         * execution.
+         *
+         * @param cmdList the CommandList<EntityHandle, TComponent> to queue.
+         */
+        void PushExecuteCommandListInstruction(const CommandList<EntityHandle, TComponent>& cmdList)
+        {
+            _componentBuffer->PushExecuteCommandListInstruction(_poolId, cmdList);
         }
 
         /**
@@ -198,7 +233,7 @@ namespace NovelRT::Ecs
                 throw Exceptions::KeyNotFoundException();
             }
 
-            return _componentBuffer.GetComponent(entity);
+            return _componentBuffer->GetComponent(entity);
         }
 
         /**
@@ -213,7 +248,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] bool HasComponent(EntityHandle entity) const noexcept
         {
-            return _entityAllocator->IsValid(entity) && _componentBuffer.HasComponent(entity);
+            return _entityAllocator->IsValid(entity) && _componentBuffer->HasComponent(entity);
         }
 
         /**
@@ -230,7 +265,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] bool TryGetComponent(EntityHandle entity, TComponent& outComponent) const noexcept
         {
-            return _entityAllocator->IsValid(entity) && _componentBuffer.TryGetComponent(entity, outComponent);
+            return _entityAllocator->IsValid(entity) && _componentBuffer->TryGetComponent(entity, outComponent);
         }
 
         /**
@@ -255,7 +290,7 @@ namespace NovelRT::Ecs
                 throw Exceptions::KeyNotFoundException();
             }
 
-            return _componentBuffer.GetComponentUnsafe(entity);
+            return _componentBuffer->GetComponentUnsafe(entity);
         }
 
         /**
@@ -268,7 +303,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] size_t GetImmutableDataLength() const noexcept
         {
-            return _componentBuffer.GetImmutableDataLength();
+            return _componentBuffer->GetImmutableDataLength();
         }
 
         /**
@@ -283,7 +318,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] typename SparseSet<EntityHandle, TComponent>::ConstIterator begin() const noexcept
         {
-            return _componentBuffer.begin();
+            return _componentBuffer->begin();
         }
 
         /**
@@ -297,7 +332,7 @@ namespace NovelRT::Ecs
          */
         [[nodiscard]] typename SparseSet<EntityHandle, TComponent>::ConstIterator end() const noexcept
         {
-            return _componentBuffer.end();
+            return _componentBuffer->end();
         }
     };
 }

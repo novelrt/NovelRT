@@ -44,4 +44,5 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Scripting::Core
     include/NovelRT/Scripting/DecisionTree.hpp
     include/NovelRT/Scripting/DecisionTreeCue.hpp
     include/NovelRT/Scripting/DecisionTreeStatus.hpp
+    include/NovelRT/Scripting/LuaStateLock.hpp
 )

@@ -74,16 +74,28 @@ namespace NovelRT::Scripting
         lua_close(L);
     }
 
-    ScriptManager::ScriptManager() : _state(CreateState())
+    ScriptManager::ScriptManager() : _state(CreateState()), _stateLock(LuaStateLock(GetLuaState()))
     {
-        lua_pushliteral(GetLuaState(), "_MANAGER");
-        lua_pushlightuserdata(GetLuaState(), this);
-        lua_rawset(GetLuaState(), LUA_REGISTRYINDEX);
+        
+        RequestAccessAndExecute([&](lua_State* L) 
+        {
+            lua_pushliteral(L, "_MANAGER");
+
+            lua_pushlightuserdata(L, this);
+
+            lua_rawset(L, LUA_REGISTRYINDEX);
+        });
+        
     }
 
     lua_State* ScriptManager::GetLuaState() const
     {
         return _state.get();
+    }
+
+    void ScriptManager::RequestAccessAndExecute(std::function<void(lua_State*)> task)
+    {
+        _stateLock.RequestAccessAndExecute(task);
     }
 
     std::unique_ptr<DecisionTree> ScriptManager::LoadDecisionTree(std::span<const uint8_t> byteData)
@@ -93,8 +105,10 @@ namespace NovelRT::Scripting
 
     std::unique_ptr<DecisionTree> ScriptManager::LoadDecisionTree(std::span<const uint8_t> byteData, std::string name)
     {
+        RequestAccessAndExecute([&](lua_State* L) {
+
         auto status = lua_load(
-            _state.get(),
+            L,
             [](lua_State*, void* data, size_t* size) -> const char*
             {
                 auto* bytes = static_cast<std::span<uint8_t>*>(data);
@@ -113,11 +127,13 @@ namespace NovelRT::Scripting
 
         if (status != LUA_OK)
         {
-            std::string errorString = lua_tostring(_state.get(), -1);
+            std::string errorString = lua_tostring(L, -1);
 
             throw NovelRT::Exceptions::InvalidOperationException(
                 std::format("Failed to load decision tree, status={0}, error={1}", status, errorString));
         }
+
+        });
 
         // function is now at the top of the stack
         return std::make_unique<DecisionTree>(shared_from_this());

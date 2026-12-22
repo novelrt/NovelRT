@@ -8,6 +8,7 @@
 #include <NovelRT/Ecs/EntityGraphView.hpp>
 #include <NovelRT/Ecs/LinkedEntityListView.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
+#include <NovelRT/Exceptions/InvalidOperationException.hpp>
 #include <NovelRT/Exceptions/NotSupportedException.hpp>
 #include <NovelRT/Utilities/Macros.hpp>
 
@@ -22,11 +23,9 @@ namespace NovelRT::Ecs
 
         if (_component.childrenStartNode == std::numeric_limits<EntityHandle>::max())
         {
-            _component.childrenStartNode = _catalogue.CreateEntity();
-            Components::EntityGraphComponent newComponent{};
-            newComponent.parent = _owningEntity;
-            _externalChanges.emplace(_component.childrenStartNode,
-                                     EntityGraphView(_catalogue, _component.childrenStartNode, newComponent));
+            // TODO: Hacky hack hack, this entire type needs redoing but I am trying to get this out the door.
+            // Will fix in Reimu.1.1 or newer. - Matt J.
+            throw Exceptions::InvalidOperationException("An entity with no children has no linked child list.");
         }
 
         return _childrenChanges.emplace(_component.childrenStartNode, _catalogue);
@@ -109,14 +108,14 @@ namespace NovelRT::Ecs
         if (!_externalChanges.contains(newChildEntity))
         {
             unused(view.TryGetComponent(newChildEntity, component));
-            _externalChanges.emplace(newChildEntity, EntityGraphView(_catalogue, newChildEntity, component));
+            _externalChanges.try_emplace(newChildEntity, _catalogue, newChildEntity, component);
         }
 
         if (component.parent != std::numeric_limits<EntityHandle>::max() &&
             !_externalChanges.contains(component.parent))
         {
-            _externalChanges.emplace(
-                component.parent, EntityGraphView(_catalogue, _component.parent, view.GetComponent(component.parent)));
+            _externalChanges.try_emplace(component.parent, _catalogue, _component.parent,
+                                         view.GetComponent(component.parent));
             auto& returnView = _externalChanges.at(component.parent);
             returnView.AddRemoveChildInstruction(newChildEntity);
             component.parent = _owningEntity;
@@ -124,11 +123,15 @@ namespace NovelRT::Ecs
 
         auto& graphView = _externalChanges.at(newChildEntity);
         graphView.GetRawComponentData().parent = _owningEntity;
-        GetChildrenChanges().AddInsertAtBackInstruction(newChildEntity);
-
         if (_component.childrenStartNode == std::numeric_limits<EntityHandle>::max())
         {
             _component.childrenStartNode = newChildEntity;
+            _catalogue.GetComponentView<Components::LinkedEntityListNodeComponent>().PushComponentAssignmentInstruction(
+                newChildEntity, Components::LinkedEntityListNodeComponent{});
+        }
+        else
+        {
+            GetChildrenChanges().AddInsertAtBackInstruction(newChildEntity);
         }
 
         return graphView;
@@ -143,7 +146,7 @@ namespace NovelRT::Ecs
         if (!_externalChanges.contains(childToRemove))
         {
             component = entityGraphView.GetComponent(childToRemove);
-            _externalChanges.emplace(childToRemove, EntityGraphView(_catalogue, childToRemove, component));
+            _externalChanges.try_emplace(childToRemove, _catalogue, childToRemove, component);
         }
 
         auto& childGraphView = _externalChanges.at(childToRemove);
@@ -155,14 +158,27 @@ namespace NovelRT::Ecs
                 "The provided entity is not a child of the entity that this entityGraphView manages.");
         }
 
-        childGraphView.GetRawComponentData().parent = std::numeric_limits<EntityHandle>::max();
-        GetChildrenChanges().AddRemoveNodeInstruction(childToRemove);
-
-        if (_component.childrenStartNode == childToRemove &&
-            !GetChildrenChanges().TryGetNewNodeAtBeginning(_component.childrenStartNode))
+        // TODO: omega hacky to get this working. Again I really need to rework the type but I am REALLY
+        // out of time. Reimu.1.1 or later will solve this. - Matt J.
+        auto& children = GetChildrenChanges();
+        if (children.HasSingleNode() && _component.childrenStartNode == childToRemove)
         {
+            children.Commit();
+            _childrenChanges.reset();
+            linkedListView.RemoveComponent(childToRemove);
             _component.childrenStartNode = std::numeric_limits<EntityHandle>::max();
         }
+        else
+        {
+            children.AddRemoveNodeInstruction(childToRemove);
+            if (_component.childrenStartNode == childToRemove &&
+                !children.TryGetNewNodeAtBeginning(_component.childrenStartNode))
+            {
+                _component.childrenStartNode = std::numeric_limits<EntityHandle>::max();
+            }
+        }
+
+        childGraphView.GetRawComponentData().parent = std::numeric_limits<EntityHandle>::max();
 
         return childGraphView;
     }

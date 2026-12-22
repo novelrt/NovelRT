@@ -21,7 +21,7 @@ NovelRT::Ecs::Scripting::SpokenLineStepSystem::SpokenLineStepSystem(DecisionTree
 {
     auto& cache = scheduler.GetComponentCache();
 
-    cache.RegisterComponentType(Components::SpokenLine{nullptr, nullptr}, "NovelRT::Ecs::Scripting::SpokenLine");
+    cache.RegisterComponentType<Components::SpokenLine>("NovelRT::Ecs::Scripting::SpokenLine");
 
     stateManager.RegisterStateHandler(
         [](auto& status, auto& catalogue, auto entityId)

@@ -21,10 +21,16 @@ NovelRT::Scripting::DecisionTreeStatus::DecisionTreeStatus(lua_State* L, const s
 
 auto NovelRT::Scripting::DecisionTreeStatus::DoContinue(int nargs) -> std::unique_ptr<DecisionTreeStatus>
 {
+    
     int nresults;
-    int status = lua_resume(_state, _manager->GetLuaState(), nargs, &nresults);
+    int status;
+    _manager->RequestAccessAndExecute([&](lua_State* L) {
+    
+    status = lua_resume(_state, L, nargs, &nresults);
 
-    // A result of LUA_OK means the script wished to terminate
+        });
+
+        // A result of LUA_OK means the script wished to terminate
     if (status == LUA_OK)
         return nullptr;
 

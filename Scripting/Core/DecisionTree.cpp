@@ -17,42 +17,49 @@
 namespace NovelRT::Scripting
 {
     DecisionTree::DecisionTree(const std::shared_ptr<ScriptManager>& manager)
-        : _manager(std::move(manager)), _reference(luaL_ref(_manager->GetLuaState(), LUA_REGISTRYINDEX))
+        : _manager(std::move(manager)), _reference()
     {
+        _manager->RequestAccessAndExecute([&](lua_State* L) {
+            _reference = (luaL_ref(L, LUA_REGISTRYINDEX));
+        });
     }
 
     DecisionTree::~DecisionTree()
     {
-        luaL_unref(_manager->GetLuaState(), LUA_REGISTRYINDEX, _reference);
+        _manager->RequestAccessAndExecute([&](lua_State* L) {
+            luaL_unref(L, LUA_REGISTRYINDEX, _reference);
+        });
     }
 
     std::unique_ptr<DecisionTreeStatus> DecisionTree::Begin()
     {
-        int type = lua_rawgeti(_manager->GetLuaState(), LUA_REGISTRYINDEX, _reference);
+        DecisionTreeStatus* data;
+        _manager->RequestAccessAndExecute([&](lua_State* L) {
+        int type = lua_rawgeti(L, LUA_REGISTRYINDEX, _reference);
         if (type != LUA_TFUNCTION)
             throw NovelRT::Exceptions::InvalidOperationException(
                 std::format("Internal error - decision tree type was not a function (was {})", type));
 
         // It's easier to just pop and re-fetch from the registry
-        lua_pop(_manager->GetLuaState(), 1);
-        lua_State* L = lua_newthread(_manager->GetLuaState());
-        lua_rawgeti(L, LUA_REGISTRYINDEX, _reference);
+        lua_pop(L, 1);
+        lua_State* LMain = lua_newthread(L);
+        lua_rawgeti(LMain, LUA_REGISTRYINDEX, _reference);
 
         int nresults;
-        int status = lua_resume(L, _manager->GetLuaState(), 0, &nresults);
+        int status = lua_resume(LMain, L, 0, &nresults);
 
         // When starting a decision tree, it's not valid for it to immediately terminate.
         // Otherwise, the remainder of this logic is equivalent to DecisionTreeStatus::DoContinue
         if (status != LUA_YIELD)
         {
-            if (!lua_isstring(L, -1))
+            if (!lua_isstring(LMain, -1))
             {
                 throw NovelRT::Exceptions::InvalidOperationException(
                     std::format("Internal error - decision tree function did not yield (returned {})", status));
             }
 
             size_t length;
-            const char* msg = luaL_tolstring(L, -1, &length);
+            const char* msg = luaL_tolstring(LMain, -1, &length);
             throw NovelRT::Exceptions::InvalidOperationException(std::string(msg, length));
         }
 
@@ -60,11 +67,15 @@ namespace NovelRT::Scripting
             throw NovelRT::Exceptions::InvalidOperationException(std::format(
                 "Internal error - decision tree function did not yield any results (returned {} results)", nresults));
 
-        DecisionTreeStatus* data = static_cast<DecisionTreeStatus*>(lua_touserdata(L, -1));
+        data = static_cast<DecisionTreeStatus*>(lua_touserdata(LMain, -1));
+
         if (data == nullptr)
             throw NovelRT::Exceptions::InvalidOperationException(
                 std::format("Internal error - decision tree function did not yield a status (returned {})",
-                            lua_typename(L, lua_type(L, -1))));
+                            lua_typename(LMain, lua_type(LMain, -1))));
+
+        });
+
 
         return std::unique_ptr<DecisionTreeStatus>(data);
     }

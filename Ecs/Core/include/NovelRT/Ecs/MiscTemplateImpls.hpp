@@ -14,7 +14,7 @@ namespace NovelRT::Ecs
         TWork&& work,
         TCompletion&& completion) noexcept
     {
-        _scheduler.ScheduleWithCompletion(std::forward<TWork>(work), std::forward<TCompletion>(completion));
+        _scheduler->ScheduleWithCompletion(std::forward<TWork>(work), std::forward<TCompletion>(completion));
     }
 
     template<typename TWork, typename TCompletion>

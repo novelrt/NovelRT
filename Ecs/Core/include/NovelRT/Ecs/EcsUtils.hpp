@@ -28,7 +28,7 @@ namespace NovelRT::Ecs
     [[nodiscard]] ComponentTypeId GetComponentTypeId() noexcept
     {
         static_assert(
-            std::is_trivially_copyable<TComponent>::value,
+            std::is_trivially_copyable_v<TComponent>,
             "Component type must be trivially copyable for use with a ComponentTypeId. See the documentation for "
             "more information.");
 

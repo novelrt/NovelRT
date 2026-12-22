@@ -8,6 +8,8 @@
 #include <span>
 #include <string>
 
+#include <NovelRT/Scripting/LuaStateLock.hpp>
+
 typedef struct lua_State lua_State;
 
 namespace NovelRT::Scripting
@@ -24,6 +26,7 @@ namespace NovelRT::Scripting
 
         std::unique_ptr<lua_State, CloseState> _state;
 
+        LuaStateLock _stateLock;
     public:
         explicit ScriptManager();
         ~ScriptManager() = default;
@@ -35,6 +38,8 @@ namespace NovelRT::Scripting
         ScriptManager& operator=(ScriptManager&&) = default;
 
         lua_State* GetLuaState() const;
+
+        void RequestAccessAndExecute(std::function<void(lua_State*)> task);
 
         std::unique_ptr<DecisionTree> LoadDecisionTree(std::span<const uint8_t> byteData);
         std::unique_ptr<DecisionTree> LoadDecisionTree(std::span<const uint8_t> byteData, std::string name);

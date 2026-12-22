@@ -73,11 +73,6 @@ namespace NovelRT::Ecs::UI
                                   float scaleX,
                                   float scaleY)
         {
-            auto [containers, buttons, textView, transforms, clickEvents] =
-                catalogue.GetComponentViews<Ecs::UI::Components::UIWidgetContainer, Ecs::UI::Components::UIButton,
-                                            Ecs::UI::Components::UIText, Ecs::Components::TransformComponent,
-                                            Ecs::UI::Components::UIClickEvent>();
-
             switch (element.Type)
             {
                 case Ecs::UI::UIComponentType::Container:
@@ -111,10 +106,14 @@ namespace NovelRT::Ecs::UI
                                int32_t currentDepth = 0)
         {
             if (view.HasComponent(graph.GetRawEntityHandle()))
+            {
                 inOrder.emplace_back(graph.GetRawEntityHandle(), currentDepth);
+            }
 
             if (!graph.HasChildren())
+            {
                 return;
+            }
 
             for (const auto& child : graph.GetOriginalChildren())
             {
@@ -139,7 +138,17 @@ namespace NovelRT::Ecs::UI
             {
                 ImGui::SetNextWindowSize(ImVec2(transform.scale.x * scaleX, transform.scale.y * scaleY));
                 ImGui::SetNextWindowPos(ImVec2(transform.position.x * scaleX, transform.position.y * scaleY));
-                ImGui::Begin(container.title->c_str(), NULL,
+
+                // Adding ## + the entity handle allows windows to always be unique, even w/o a title defined.
+                std::string imguiTitle = "";
+                if (container.title != nullptr)
+                {
+                    imguiTitle += *container.title;
+                }
+                imguiTitle += "##";
+                imguiTitle += std::to_string(static_cast<size_t>(entity));
+
+                ImGui::Begin(imguiTitle.c_str(), NULL,
                              ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize);
             }
         }
@@ -159,6 +168,8 @@ namespace NovelRT::Ecs::UI
 
             if (buttons.TryGetComponent(entity, button) && transforms.TryGetComponent(entity, transform))
             {
+                ImGui::PushID(reinterpret_cast<const void*>(static_cast<uintptr_t>(static_cast<size_t>(entity))));
+
                 // Gotta push styling first, then call button
                 ImGui::PushStyleColor(ImGuiCol_Button,
                                       ImVec4(button.bgColour.getRScalar(), button.bgColour.getGScalar(),
@@ -188,6 +199,8 @@ namespace NovelRT::Ecs::UI
 
                 // Remove the styling lest there be demons ahead... or oddities.
                 ImGui::PopStyleColor(4);
+
+                ImGui::PopID();
             }
         }
 
