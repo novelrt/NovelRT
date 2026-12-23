@@ -8,6 +8,7 @@
 #include <NovelRT/Input/Glfw/GlfwInputProvider.hpp>
 #include <NovelRT/Logging/BuiltInLogSections.hpp>
 #include <NovelRT/Windowing/Glfw/GlfwWindowProvider.hpp>
+#include <algorithm>
 
 namespace NovelRT::Input
 {
@@ -175,21 +176,21 @@ namespace NovelRT::Input
     {
         NovelKey pairedKey = GetAvailableKey(keyIdentifier);
 
+        // for (size_t index = 0; index < _mappedActions.size(); index++)
+        // {
+        //     if (_mappedActions[index].actionName == actionName)
+        //     {
+        //         _logger.logWarning("Cannot add InputAction as the name \"{}\" has already been mapped!", actionName);
+        //         return _mappedActions[index];
+        //     }
+        //     if (_mappedActions[index].pairedKey == pairedKey)
+        //     {
+        //         _logger.logWarning("Cannot add InputAction as key \"{}\"has already been bound!", keyIdentifier);
+        //         return _mappedActions[index];
+        //     }
+        // }
 
-        for (size_t index = 0; index < _mappedActions.size(); index++)
-        {
-            if (_mappedActions[index].actionName == actionName)
-            {
-                _logger.logWarning("Cannot add InputAction as the name \"{}\" has already been mapped!", actionName);
-                return _mappedActions[index];
-            }
-            if (_mappedActions[index].pairedKey == pairedKey)
-            {
-                _logger.logWarning("Cannot add InputAction as key \"{}\"has already been bound!", keyIdentifier);
-                return _mappedActions[index];
-            }
-        }
-
+        _logger.logDebug(R"(Mapped "{}" to key "{}")", actionName, keyIdentifier);
         _mappedActions.emplace_back(InputAction{.actionName=actionName, .pairedKey=pairedKey});
         return _mappedActions.back();
     }
@@ -215,17 +216,21 @@ namespace NovelRT::Input
 
     InputAction* GlfwInputProvider::FindInputActionForKey(const std::string& keyRequested)
     {
-        auto key = std::find_if(_availableKeys.begin(), _availableKeys.end(),
+        auto key = std::ranges::find_if(_availableKeys,
                                 [&keyRequested](const auto& it) { return it.first == keyRequested; });
 
-        if (key == _availableKeys.end())
+        if (key == _availableKeys.end()) 
+        {
             return nullptr;
+        }
 
-        auto action = std::find_if(_mappedActions.begin(), _mappedActions.end(),
+        auto action = std::ranges::find_if(_mappedActions,
                                    [&key = key->second](const auto& it) { return key == it.pairedKey; });
 
         if (action == _mappedActions.end())
+        {
             return nullptr;
+        }
 
         return &*action;
     }
@@ -368,10 +373,12 @@ namespace NovelRT::Input
 
             auto stateList = _keyStates.at(_currentBufferIndex);
             if (stateList.size() > 0)
+            {
                 return stateList.at(action.pairedKey.GetExternalKeyCode());
+            }
         }
 
-        return KeyStateFrameChangeLog();
+        return {};
     }
 
     KeyStateFrameChangeLog GlfwInputProvider::GetPreviousChangeLog(const std::string& key)
@@ -386,7 +393,7 @@ namespace NovelRT::Input
             return _keyStates.at(_previousBufferIndex).at(action.pairedKey.GetExternalKeyCode());
         }
 
-        return KeyStateFrameChangeLog();
+        return {};
     }
 
     NovelRT::Utilities::Span<std::unordered_map<int32_t, KeyStateFrameChangeLog>> GlfwInputProvider::GetAllChangeLogs()
