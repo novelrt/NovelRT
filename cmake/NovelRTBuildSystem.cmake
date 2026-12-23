@@ -323,6 +323,7 @@ function(NovelRTBuildSystem_DeclareModule moduleKind moduleName)
       install(CODE "${resourcesStr}")
     endif()
 
+    string(REGEX REPLACE "::" "/" runtimeInstallPath ${moduleName})
     install(
       TARGETS ${cmakeSafeName}
       EXPORT NovelRTConfig
@@ -330,10 +331,10 @@ function(NovelRTBuildSystem_DeclareModule moduleKind moduleName)
       BUNDLE DESTINATION apps
       FILE_SET HEADERS DESTINATION include
       LIBRARY DESTINATION lib
-      RUNTIME DESTINATION bin)
+      RUNTIME DESTINATION "${runtimeInstallPath}")
 
     if(WIN32 AND moduleKind STREQUAL "EXECUTABLE")
-      install(FILES $<TARGET_PDB_FILE:${cmakeSafeName}> DESTINATION bin OPTIONAL)
+      install(FILES $<TARGET_PDB_FILE:${cmakeSafeName}> DESTINATION "${runtimeInstallPath}" OPTIONAL)
     endif()
   endif()
 endfunction()
