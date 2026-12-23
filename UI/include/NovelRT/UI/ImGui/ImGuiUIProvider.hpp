@@ -234,16 +234,6 @@ namespace NovelRT::UI::ImGui
             {
                 CreateDedicatedRenderPass();
             }
-
-            auto* action = _inputProvider->FindInputActionForKey("LeftMouseButton");
-            if (!action)
-            {
-                _logger.logWarning("Missing Left Mouse Button binding! Adding...");
-                unused(_inputProvider->AddInputAction("LeftClick", "LeftMouseButton"));
-                action = _inputProvider->FindInputActionForKey("LeftMouseButton");
-            }
-
-            _mouseInputAction = *action;
         }
 
         ImGuiUIProvider(std::shared_ptr<Windowing::WindowProvider<TWindowingBackend>> windowProvider,
@@ -436,6 +426,19 @@ namespace NovelRT::UI::ImGui
             _cmdListCache.emplace_back(CachedCmdListObject{currentCmdList, _defaultFramePersistenceCount});
 
             return true;
+        }
+
+        void InitialiseMouseClickAction()
+        {
+            auto* action = _inputProvider->FindInputActionForKey("LeftMouseButton");
+            if (!action)
+            {
+                _logger.logWarning("Missing Left Mouse Button binding! Adding...");
+                unused(_inputProvider->AddInputAction("LeftClick", "LeftMouseButton"));
+                action = _inputProvider->FindInputActionForKey("LeftMouseButton");
+            }
+
+            _mouseInputAction = *action;
         }
 
         void Draw(std::shared_ptr<Graphics::GraphicsCmdList<TGraphicsBackend>> currentCmdList)

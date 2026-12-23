@@ -48,10 +48,10 @@ namespace NovelRT::Input
 
         Logging::LoggingService _logger;
 
-        void ProcessKeyInput(int32_t key, int32_t action);
+        void ProcessKeyInput(int32_t key, int32_t state);
         void ProcessCursorMovement(NovelRT::Maths::GeoVector2F& pos);
         void ProcessKeyState(int32_t action, KeyState state);
-        NovelRT::Maths::GeoVector2F DetermineMouseScreenPosition(NovelRT::Maths::GeoVector2F& pos);
+        NovelRT::Maths::GeoVector2F DetermineMouseScreenPosition(NovelRT::Maths::GeoVector2F& pos) const;
         void MapAllGlfwKeysToNovelKeys();
 
     public:

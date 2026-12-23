@@ -180,12 +180,12 @@ namespace NovelRT::Input
         {
             if (_mappedActions[index].actionName == actionName)
             {
-                _logger.logWarning("Cannot add InputAction as the name \"", actionName, "\" has already been mapped!");
+                _logger.logWarning("Cannot add InputAction as the name \"{}\" has already been mapped!", actionName);
                 return _mappedActions[index];
             }
             if (_mappedActions[index].pairedKey == pairedKey)
             {
-                _logger.logWarning("Cannot add InputAction as key \"", keyIdentifier, "\"has already been bound!");
+                _logger.logWarning("Cannot add InputAction as key \"{}\"has already been bound!", keyIdentifier);
                 return _mappedActions[index];
             }
         }
@@ -351,10 +351,10 @@ namespace NovelRT::Input
         currentBuffer.insert_or_assign(key, changeLogObject);
     }
 
-    NovelRT::Maths::GeoVector2F GlfwInputProvider::DetermineMouseScreenPosition(NovelRT::Maths::GeoVector2F& pos)
+    NovelRT::Maths::GeoVector2F GlfwInputProvider::DetermineMouseScreenPosition(NovelRT::Maths::GeoVector2F& pos) const
     {
-        return NovelRT::Maths::GeoVector2F(static_cast<float>(pos.x - (_windowDimensions.x / 2)),
-                                           static_cast<float>(-pos.y + (_windowDimensions.y / 2)));
+        return {(pos.x - (_windowDimensions.x / 2)),
+                                           (-pos.y + (_windowDimensions.y / 2))};
     }
 
     KeyStateFrameChangeLog GlfwInputProvider::GetCurrentChangeLog(const std::string& key)
