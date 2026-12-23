@@ -22,7 +22,6 @@
 #include <NovelRT/Ecs/UI/Components/UIText.hpp>
 #include <NovelRT/Ecs/UI/Components/UIWidgetContainer.hpp>
 
-
 #include <NovelRT/Ecs/Scripting/UI/SpokenLineTranslationSystem.hpp>
 
 void NovelRT::Ecs::Scripting::UI::SpokenLineTranslationSystem::CleanupInactiveTrees(Catalogue& catalogue)
@@ -96,12 +95,11 @@ void NovelRT::Ecs::Scripting::UI::SpokenLineTranslationSystem::IdentifyNewTrees(
 void NovelRT::Ecs::Scripting::UI::SpokenLineTranslationSystem::UpdateContainers(Catalogue& catalogue)
 {
     auto [spokenLines, continues, uiClickEvents, uiElements, uiTexts, uiWidgetContainers, inputEvents, inputMappings] =
-        catalogue
-            .GetComponentViews<Components::SpokenLine, Components::ContinueDecisionTree,
-                               NovelRT::Ecs::UI::Components::UIClickEvent, NovelRT::Ecs::UI::Components::UIElement,
-                               NovelRT::Ecs::UI::Components::UIText, NovelRT::Ecs::UI::Components::UIWidgetContainer,
-                               NovelRT::Ecs::Input::Components::InputEventComponent, 
-                               NovelRT::Ecs::Input::Components::InputMappingComponent>();
+        catalogue.GetComponentViews<
+            Components::SpokenLine, Components::ContinueDecisionTree, NovelRT::Ecs::UI::Components::UIClickEvent,
+            NovelRT::Ecs::UI::Components::UIElement, NovelRT::Ecs::UI::Components::UIText,
+            NovelRT::Ecs::UI::Components::UIWidgetContainer, NovelRT::Ecs::Input::Components::InputEventComponent,
+            NovelRT::Ecs::Input::Components::InputMappingComponent>();
 
     if (!_confirmActionHandle.has_value())
     {
@@ -128,7 +126,7 @@ void NovelRT::Ecs::Scripting::UI::SpokenLineTranslationSystem::UpdateContainers(
     for (auto& [entity, info] : _activeTrees)
     {
         bool hasSpokenLines = spokenLines.HasComponent(entity);
-        
+
         if (hasSpokenLines)
         {
             uiElements.PushComponentUpdateInstruction(

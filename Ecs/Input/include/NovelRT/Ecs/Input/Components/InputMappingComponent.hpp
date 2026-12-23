@@ -57,8 +57,7 @@ namespace NovelRT::Ecs::Input::Components
 
         [[nodiscard]] bool AppendBinding(std::string_view keyIdentifier) noexcept
         {
-            if (keyIdentifier.empty() || keyIdentifier.size() >= KeyCapacity ||
-                bindingCount >= MaxBindings)
+            if (keyIdentifier.empty() || keyIdentifier.size() >= KeyCapacity || bindingCount >= MaxBindings)
             {
                 return false;
             }
@@ -77,11 +76,8 @@ namespace NovelRT::Ecs::Input::Components
 
         [[nodiscard]] bool operator==(const InputMappingComponent& other) const noexcept
         {
-            return actionName == other.actionName &&
-                   keyIdentifiers == other.keyIdentifiers &&
+            return actionName == other.actionName && keyIdentifiers == other.keyIdentifiers &&
                    bindingCount == other.bindingCount;
         }
-
-
     };
 }

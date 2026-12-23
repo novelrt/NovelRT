@@ -5,11 +5,11 @@
 
 #include "NovelRT/Ecs/Input/Components/InputEventComponent.hpp"
 #include "NovelRT/Ecs/Input/Components/InputMappingComponent.hpp"
-#include <NovelRT/Ecs/SystemSchedulerBuilder.hpp>
 #include <NovelRT/Ecs/Input/InputSystem.hpp>
+#include <NovelRT/Ecs/SystemSchedulerBuilder.hpp>
 #include <NovelRT/Input/InputProvider.hpp>
-#include <NovelRT/Windowing/WindowProvider.hpp>
 #include <NovelRT/Utilities/Macros.hpp>
+#include <NovelRT/Windowing/WindowProvider.hpp>
 
 namespace NovelRT::Ecs::Input
 {
@@ -20,9 +20,8 @@ namespace NovelRT::Ecs::Input
         std::shared_ptr<NovelRT::Ecs::Input::InputSystem<TInputBackend, TWindowingBackend>> _system;
         std::shared_ptr<NovelRT::Input::InputProvider<TInputBackend>> _inputProvider;
         std::shared_ptr<NovelRT::Windowing::WindowProvider<TWindowingBackend>> _wndProvider;
-        
-        EcsInputBuilder()
-        {};
+
+        EcsInputBuilder() {};
 
         template<typename T1, typename T2>
         friend EcsInputBuilder<T1, T2>& AddInput(SystemSchedulerBuilder&);
@@ -35,8 +34,7 @@ namespace NovelRT::Ecs::Input
         ~EcsInputBuilder() = default;
 
         EcsInputBuilder& WithInputSystem(
-            const std::shared_ptr<NovelRT::Ecs::Input::InputSystem<TInputBackend, TWindowingBackend>>&
-                system)
+            const std::shared_ptr<NovelRT::Ecs::Input::InputSystem<TInputBackend, TWindowingBackend>>& system)
         {
             _system = system;
             return *this;
@@ -49,7 +47,8 @@ namespace NovelRT::Ecs::Input
             return *this;
         }
 
-        EcsInputBuilder& WithInputProvider(const std::shared_ptr<NovelRT::Input::InputProvider<TInputBackend>>& provider)
+        EcsInputBuilder& WithInputProvider(
+            const std::shared_ptr<NovelRT::Input::InputProvider<TInputBackend>>& provider)
         {
             _inputProvider = provider;
             return *this;
@@ -57,9 +56,8 @@ namespace NovelRT::Ecs::Input
 
         EcsInputBuilder& WithDefaultInputSystem()
         {
-            return WithInputSystem(
-                std::make_shared<NovelRT::Ecs::Input::InputSystem<TInputBackend, TWindowingBackend>>(
-_inputProvider, _wndProvider));
+            return WithInputSystem(std::make_shared<NovelRT::Ecs::Input::InputSystem<TInputBackend, TWindowingBackend>>(
+                _inputProvider, _wndProvider));
         }
 
         void operator()(SystemScheduler& scheduler)
@@ -67,9 +65,9 @@ _inputProvider, _wndProvider));
             auto& cache = scheduler.GetComponentCache();
 
             cache.RegisterComponentType<NovelRT::Ecs::Input::Components::InputEventComponent>(
-                                        "NovelRT::Ecs::Input::InputEventComponent");
+                "NovelRT::Ecs::Input::InputEventComponent");
             cache.RegisterComponentType<NovelRT::Ecs::Input::Components::InputMappingComponent>(
-                                        "NovelRT::Ecs::Input::InputMappingComponent");
+                "NovelRT::Ecs::Input::InputMappingComponent");
 
             unused(scheduler.RegisterSystem(_system));
         }

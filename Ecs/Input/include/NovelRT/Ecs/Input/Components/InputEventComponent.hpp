@@ -19,14 +19,12 @@ namespace NovelRT::Ecs::Input::Components
 
         [[nodiscard]] bool WasPressedThisFrame() const noexcept
         {
-            return state == NovelRT::Input::KeyState::KeyDown &&
-                previousState != NovelRT::Input::KeyState::KeyDown;
+            return state == NovelRT::Input::KeyState::KeyDown && previousState != NovelRT::Input::KeyState::KeyDown;
         }
 
         [[nodiscard]] bool WasReleasedThisFrame() const noexcept
         {
-            return state == NovelRT::Input::KeyState::KeyUp &&
-                previousState != NovelRT::Input::KeyState::KeyUp;
+            return state == NovelRT::Input::KeyState::KeyUp && previousState != NovelRT::Input::KeyState::KeyUp;
         }
 
         inline InputEventComponent& operator+=(const InputEventComponent& other) noexcept
@@ -40,10 +38,8 @@ namespace NovelRT::Ecs::Input::Components
 
         [[nodiscard]] inline bool operator==(const InputEventComponent& other) const noexcept
         {
-            return actionHandle == other.actionHandle &&
-                   state == other.state &&
-                   mousePositionX == other.mousePositionX &&
-                   mousePositionY == other.mousePositionY;
+            return actionHandle == other.actionHandle && state == other.state &&
+                   mousePositionX == other.mousePositionX && mousePositionY == other.mousePositionY;
         }
     };
 }

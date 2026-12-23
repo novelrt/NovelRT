@@ -48,18 +48,20 @@ namespace NovelRT::Ecs::Input
 
     public:
         InputSystem(std::shared_ptr<NovelRT::Input::InputProvider<TInputBackend>> inputProvider,
-            std::shared_ptr<NovelRT::Windowing::WindowProvider<TWindowingBackend>> windowingProvider)
+                    std::shared_ptr<NovelRT::Windowing::WindowProvider<TWindowingBackend>> windowingProvider)
             : _logger(NovelRT::Logging::CONSOLE_LOG_INPUT),
-            _inputProvider(std::move(inputProvider)),
-            _windowProvider(std::move(windowingProvider))
+              _inputProvider(std::move(inputProvider)),
+              _windowProvider(std::move(windowingProvider))
         {
         }
 
         ~InputSystem() = default;
 
-        void Update(Timing::Timestamp /* now */, Timing::Timestamp::duration delta, NovelRT::Ecs::Catalogue catalogue) final
+        void Update(Timing::Timestamp /* now */,
+                    Timing::Timestamp::duration delta,
+                    NovelRT::Ecs::Catalogue catalogue) final
         {
-            if(!_isInitialised)
+            if (!_isInitialised)
             {
                 _isInitialised = true;
 
@@ -71,23 +73,23 @@ namespace NovelRT::Ecs::Input
 
             auto mouse = _inputProvider->GetMousePosition();
             auto events = catalogue.GetComponentView<NovelRT::Ecs::Input::Components::InputEventComponent>();
-            
-            
+
             for (auto&& [name, record] : _actions)
             {
                 auto state = _inputProvider->GetKeyState(name);
-                
+
                 NovelRT::Ecs::Input::Components::InputEventComponent existingEvent{};
                 bool hasExisting = events.TryGetComponent(record.handle, existingEvent);
-                NovelRT::Input::KeyState previousState = hasExisting ? existingEvent.state : NovelRT::Input::KeyState::Idle;
-                NovelRT::Ecs::Input::Components::InputEventComponent event{record.handle, state, previousState, mouse.x, mouse.y};
+                NovelRT::Input::KeyState previousState =
+                    hasExisting ? existingEvent.state : NovelRT::Input::KeyState::Idle;
+                NovelRT::Ecs::Input::Components::InputEventComponent event{record.handle, state, previousState, mouse.x,
+                                                                           mouse.y};
 
-                bool changed = !hasExisting ||
-                    existingEvent.state != event.state ||
+                bool changed =
+                    !hasExisting || existingEvent.state != event.state ||
                     existingEvent.previousState != event.previousState ||
-                    (state != NovelRT::Input::KeyState::Idle &&
-                        (existingEvent.mousePositionX != event.mousePositionX ||
-                         existingEvent.mousePositionY != event.mousePositionY));
+                    (state != NovelRT::Input::KeyState::Idle && (existingEvent.mousePositionX != event.mousePositionX ||
+                                                                 existingEvent.mousePositionY != event.mousePositionY));
 
                 if (changed)
                 {
@@ -111,9 +113,10 @@ namespace NovelRT::Ecs::Input
 
                 if (!record.mapping.AppendBinding(key))
                 {
-                    throw Exceptions::InvalidOperationException(
-                        "Cannot add input binding: action \"" + name + "\" has reached its binding limit or key "
-                        "identifier \"" + key + "\" is too long.");
+                    throw Exceptions::InvalidOperationException("Cannot add input binding: action \"" + name +
+                                                                "\" has reached its binding limit or key "
+                                                                "identifier \"" +
+                                                                key + "\" is too long.");
                 }
 
                 unused(_inputProvider->AddInputAction(name, key));
@@ -125,9 +128,9 @@ namespace NovelRT::Ecs::Input
             Components::InputMappingComponent mapping{};
             if (!mapping.SetActionName(name) || !mapping.AppendBinding(key))
             {
-                throw Exceptions::InvalidOperationException(
-                    "Cannot add input mapping: action name \"" + name + "\" or key identifier \"" +
-                    key + "\" exceeds the component limits.");
+                throw Exceptions::InvalidOperationException("Cannot add input mapping: action name \"" + name +
+                                                            "\" or key identifier \"" + key +
+                                                            "\" exceeds the component limits.");
             }
 
             unused(_inputProvider->AddInputAction(name, key));

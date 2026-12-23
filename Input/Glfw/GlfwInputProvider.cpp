@@ -175,7 +175,7 @@ namespace NovelRT::Input
         NovelKey pairedKey = GetAvailableKey(keyIdentifier);
 
         _logger.logDebug(R"(Mapped "{}" to key "{}")", actionName, keyIdentifier);
-        _mappedActions.emplace_back(InputAction{.actionName=actionName, .pairedKey=pairedKey});
+        _mappedActions.emplace_back(InputAction{.actionName = actionName, .pairedKey = pairedKey});
         return _mappedActions.back();
     }
 
@@ -200,16 +200,16 @@ namespace NovelRT::Input
 
     InputAction* GlfwInputProvider::FindInputActionForKey(const std::string& keyRequested)
     {
-        auto key = std::ranges::find_if(_availableKeys,
-                                [&keyRequested](const auto& it) { return it.first == keyRequested; });
+        auto key =
+            std::ranges::find_if(_availableKeys, [&keyRequested](const auto& it) { return it.first == keyRequested; });
 
-        if (key == _availableKeys.end()) 
+        if (key == _availableKeys.end())
         {
             return nullptr;
         }
 
-        auto action = std::ranges::find_if(_mappedActions,
-                                   [&key = key->second](const auto& it) { return key == it.pairedKey; });
+        auto action =
+            std::ranges::find_if(_mappedActions, [&key = key->second](const auto& it) { return key == it.pairedKey; });
 
         if (action == _mappedActions.end())
         {
@@ -342,8 +342,7 @@ namespace NovelRT::Input
 
     NovelRT::Maths::GeoVector2F GlfwInputProvider::DetermineMouseScreenPosition(NovelRT::Maths::GeoVector2F& pos) const
     {
-        return {(pos.x - (_windowDimensions.x / 2)),
-                                           (-pos.y + (_windowDimensions.y / 2))};
+        return {(pos.x - (_windowDimensions.x / 2)), (-pos.y + (_windowDimensions.y / 2))};
     }
 
     KeyStateFrameChangeLog GlfwInputProvider::GetCurrentChangeLog(const std::string& key)

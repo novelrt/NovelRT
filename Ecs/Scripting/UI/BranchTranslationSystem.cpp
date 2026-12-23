@@ -93,14 +93,13 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
 {
     auto [branches, branchChoices, continues, graphComponents, transforms, uiButtons, uiClickEvents, uiElements,
           uiTexts, uiWidgetContainers, inputEvents, inputMappings] =
-        catalogue
-            .GetComponentViews<Components::Branch, Components::BranchChoice, Components::ContinueDecisionTree,
-                               NovelRT::Ecs::Components::EntityGraphComponent,
-                               NovelRT::Ecs::Components::TransformComponent, NovelRT::Ecs::UI::Components::UIButton,
-                               NovelRT::Ecs::UI::Components::UIClickEvent, NovelRT::Ecs::UI::Components::UIElement,
-                               NovelRT::Ecs::UI::Components::UIText, NovelRT::Ecs::UI::Components::UIWidgetContainer,
-                               NovelRT::Ecs::Input::Components::InputEventComponent, 
-                               NovelRT::Ecs::Input::Components::InputMappingComponent>();
+        catalogue.GetComponentViews<
+            Components::Branch, Components::BranchChoice, Components::ContinueDecisionTree,
+            NovelRT::Ecs::Components::EntityGraphComponent, NovelRT::Ecs::Components::TransformComponent,
+            NovelRT::Ecs::UI::Components::UIButton, NovelRT::Ecs::UI::Components::UIClickEvent,
+            NovelRT::Ecs::UI::Components::UIElement, NovelRT::Ecs::UI::Components::UIText,
+            NovelRT::Ecs::UI::Components::UIWidgetContainer, NovelRT::Ecs::Input::Components::InputEventComponent,
+            NovelRT::Ecs::Input::Components::InputMappingComponent>();
 
     if (!_confirmActionHandle.has_value() || !_upActionHandle.has_value() || !_downActionHandle.has_value())
     {
@@ -130,8 +129,7 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
         }
 
         NovelRT::Ecs::Input::Components::InputEventComponent input{};
-        return inputEvents.TryGetComponent(*handle, input) &&
-            input.WasPressedThisFrame();
+        return inputEvents.TryGetComponent(*handle, input) && input.WasPressedThisFrame();
     };
 
     bool upPressed = isPressed(_upActionHandle);
@@ -157,26 +155,26 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
                 info.selectedIndex.reset();
             }
 
-            if(choiceCount == 0)
+            if (choiceCount == 0)
             {
                 info.selectedIndex = 0;
             }
-            else if(info.selectedIndex >= choiceCount)
+            else if (info.selectedIndex >= choiceCount)
             {
                 info.selectedIndex = choiceCount - 1;
             }
 
-            if(choiceCount > 0)
+            if (choiceCount > 0)
             {
                 if (downPressed)
                 {
-                    info.selectedIndex = info.selectedIndex.has_value() ? 
-                        ((*info.selectedIndex + 1) % choiceCount) : 0;
+                    info.selectedIndex = info.selectedIndex.has_value() ? ((*info.selectedIndex + 1) % choiceCount) : 0;
                 }
                 if (upPressed)
                 {
-                    info.selectedIndex = info.selectedIndex.has_value() ?
-                        ((*info.selectedIndex + choiceCount - 1) % choiceCount) : (choiceCount - 1);
+                    info.selectedIndex = info.selectedIndex.has_value()
+                                             ? ((*info.selectedIndex + choiceCount - 1) % choiceCount)
+                                             : (choiceCount - 1);
                 }
             }
 
@@ -228,17 +226,16 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
                     info.choices[i],
                     NovelRT::Ecs::UI::Components::UIElement{.Type = NovelRT::Ecs::UI::UIComponentType::Button});
 
-                uiButtons.PushComponentUpdateInstruction(info.choices[i],
-                                                         NovelRT::Ecs::UI::Components::UIButton{
-                                                             .label = new std::string(branch.choices->at(i)),
-                                                             .eventId = i,
-                                                             .bgColour = selected ? 
-                                                                NovelRT::Graphics::RGBAColour{0,119,255,255} : 
-                                                                NovelRT::Graphics::RGBAColour{0, 102, 204, 255},
-                                                             .activeColour = {0, 82, 163, 255},
-                                                             .hoveredColour = {0, 119, 255, 255},
-                                                             .textColour = {255, 255, 255, 255},
-                                                         });
+                uiButtons.PushComponentUpdateInstruction(
+                    info.choices[i], NovelRT::Ecs::UI::Components::UIButton{
+                                         .label = new std::string(branch.choices->at(i)),
+                                         .eventId = i,
+                                         .bgColour = selected ? NovelRT::Graphics::RGBAColour{0, 119, 255, 255}
+                                                              : NovelRT::Graphics::RGBAColour{0, 102, 204, 255},
+                                         .activeColour = {0, 82, 163, 255},
+                                         .hoveredColour = {0, 119, 255, 255},
+                                         .textColour = {255, 255, 255, 255},
+                                     });
 
                 // choiceRelations.AddInsertChildInstruction(info.choices[i]);
             }
@@ -253,16 +250,16 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
                     button, NovelRT::Ecs::UI::Components::UIElement{.Type = NovelRT::Ecs::UI::UIComponentType::Button});
 
                 std::string text = branch.choices->at(i);
-                uiButtons.PushComponentUpdateInstruction(button, NovelRT::Ecs::UI::Components::UIButton{
-                                                                     .label = new std::string(text),
-                                                                     .eventId = i,
-                                                                     .bgColour = selected ? 
-                                                                        NovelRT::Graphics::RGBAColour{0,119,255,255} : 
-                                                                        NovelRT::Graphics::RGBAColour{0, 102, 204, 255},
-                                                                     .activeColour = {0, 82, 163, 255},
-                                                                     .hoveredColour = {0, 119, 255, 255},
-                                                                     .textColour = {255, 255, 255, 255},
-                                                                 });
+                uiButtons.PushComponentUpdateInstruction(
+                    button, NovelRT::Ecs::UI::Components::UIButton{
+                                .label = new std::string(text),
+                                .eventId = i,
+                                .bgColour = selected ? NovelRT::Graphics::RGBAColour{0, 119, 255, 255}
+                                                     : NovelRT::Graphics::RGBAColour{0, 102, 204, 255},
+                                .activeColour = {0, 82, 163, 255},
+                                .hoveredColour = {0, 119, 255, 255},
+                                .textColour = {255, 255, 255, 255},
+                            });
 
                 transforms.PushComponentUpdateInstruction(
                     button, NovelRT::Ecs::Components::TransformComponent{.position = {20.0f, 20.0f + 35.0f * i},
@@ -299,10 +296,11 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
             }
         }
 
-        if(!continued && branches.HasComponent(entity) && confirmPressed && !continues.HasComponent(entity) &&
+        if (!continued && branches.HasComponent(entity) && confirmPressed && !continues.HasComponent(entity) &&
             info.selectedIndex.has_value() && info.selectedIndex < info.choices.size())
         {
-            branchChoices.PushComponentUpdateInstruction(entity, Components::BranchChoice{.choiceIndex = info.selectedIndex.value()});
+            branchChoices.PushComponentUpdateInstruction(
+                entity, Components::BranchChoice{.choiceIndex = info.selectedIndex.value()});
             continues.PushComponentUpdateInstruction(entity, Components::ContinueDecisionTree{});
         }
     }

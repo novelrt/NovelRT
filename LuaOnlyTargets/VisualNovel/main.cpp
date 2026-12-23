@@ -368,8 +368,7 @@ int RunVisualNovel()
                     .WithDefaultSpriteRendering()
                     .WithDefaultBackgroundColour(0, 0, 0, 255);
 
-    AddInput<NovelRT::Input::Glfw::GlfwInputBackend,
-             NovelRT::Windowing::Glfw::GlfwWindowingBackend>(builder)
+    AddInput<NovelRT::Input::Glfw::GlfwInputBackend, NovelRT::Windowing::Glfw::GlfwWindowingBackend>(builder)
         .WithInputProvider(inputProvider)
         .WithWindowProvider(wndProvider)
         .WithDefaultInputSystem();

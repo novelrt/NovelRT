@@ -430,7 +430,7 @@ namespace NovelRT::Ecs::UI
                 return;
             }
 
-            if(_firstSpin)
+            if (_firstSpin)
             {
                 _firstSpin = false;
                 _uiProvider->InitialiseMouseClickAction();
