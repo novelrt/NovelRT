@@ -3,7 +3,11 @@
 #include <NovelRT/Ecs/EcsUtils.hpp>
 #include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Input/KeyState.hpp>
+
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <string_view>
 
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
