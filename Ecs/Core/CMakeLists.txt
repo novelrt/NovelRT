@@ -5,6 +5,7 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Core
     NovelRT::Maths
     NovelRT::Timing
     NovelRT::Utilities
+    NovelRT::Logging
 
   SOURCES
     Catalogue.cpp

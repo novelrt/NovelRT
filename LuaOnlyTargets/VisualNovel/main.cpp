@@ -11,6 +11,7 @@
 #include <NovelRT/Ecs/SparseSet.hpp>
 #include <NovelRT/Ecs/SystemSchedulerBuilder.hpp>
 #include <NovelRT/Exceptions/FileNotFoundException.hpp>
+#include <NovelRT/Logging/Session.hpp>
 #include <NovelRT/Maths/GeoVector2F.hpp>
 #include <nlohmann/json_fwd.hpp>
 
@@ -320,7 +321,7 @@ public:
     }
 };
 
-int main()
+int RunVisualNovel()
 {
     SystemSchedulerBuilder builder{};
     SpriteRendererSystem<VulkanGraphicsBackend>::SpritePass passData{};
@@ -415,4 +416,13 @@ int main()
     gfxDevice->WaitForIdle();
 
     return 0;
+}
+
+int main()
+{
+    // TODO: Make it so we can change the application based on game name. - Matt J.
+    unused(NovelRT::Logging::InitialiseLogging("VisualNovel"));
+    const int result = NovelRT::Logging::RunWithExceptionLogging(RunVisualNovel);
+    NovelRT::Logging::ShutdownLogging();
+    return result;
 }

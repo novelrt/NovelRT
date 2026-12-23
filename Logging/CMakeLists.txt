@@ -7,11 +7,16 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Logging
 
   SOURCES
     LoggingService.cpp
+    Session.cpp
 
   HEADERS
     include/NovelRT/Logging/BuiltInLogSections.hpp
     include/NovelRT/Logging/LoggingService.hpp
+    include/NovelRT/Logging/Session.hpp
 
   LINK_LIBRARIES
     PUBLIC
-      spdlog::spdlog)
+      spdlog::spdlog
+      TBB::tbb
+    PRIVATE
+      cpptrace::cpptrace)

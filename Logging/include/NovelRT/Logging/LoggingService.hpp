@@ -8,9 +8,11 @@
 #pragma warning(disable : 4275)
 #endif
 
+#include <NovelRT/Logging/Session.hpp>
 #include <spdlog/async.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <spdlog/spdlog.h>
+#include <utility>
 
 #if defined(_MSC_VER)
 #pragma warning(pop)
@@ -30,6 +32,20 @@ namespace NovelRT::Logging
     {
     private:
         std::shared_ptr<spdlog::logger> _logger;
+        std::shared_ptr<Detail::LogGate> _gate;
+
+        template<typename TWrite>
+        void write(TWrite&& action) const
+        {
+            if (_logger != nullptr)
+            {
+                Detail::LogAdmission admission(_gate);
+                if (admission)
+                {
+                    std::forward<TWrite>(action)();
+                }
+            }
+        }
         inline void logDebug()
         {
         }
@@ -61,22 +77,22 @@ namespace NovelRT::Logging
         template<typename I, typename... IRest>
         void logInfo(I current, IRest... next) const
         {
-            _logger->info(fmt::runtime(current), std::forward<IRest>(next)...);
+            write([&] { _logger->info(fmt::runtime(current), std::forward<IRest>(next)...); });
         }
         template<typename E, typename... ERest>
         void logError(E current, ERest... next) const
         {
-            _logger->error(fmt::runtime(current), std::forward<ERest>(next)...);
+            write([&] { _logger->error(fmt::runtime(current), std::forward<ERest>(next)...); });
         }
         template<typename W, typename... WRest>
         void logWarning(W current, WRest... next) const
         {
-            _logger->warn(fmt::runtime(current), std::forward<WRest>(next)...);
+            write([&] { _logger->warn(fmt::runtime(current), std::forward<WRest>(next)...); });
         }
         template<typename D, typename... DRest>
         void logDebug(D current, DRest... next) const
         {
-            _logger->debug(fmt::runtime(current), std::forward<DRest>(next)...);
+            write([&] { _logger->debug(fmt::runtime(current), std::forward<DRest>(next)...); });
         }
     };
 

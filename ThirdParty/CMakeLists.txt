@@ -29,6 +29,10 @@ thirdparty_module(glfw3
   URL https://github.com/glfw/glfw/releases/download/3.4/glfw-3.4.zip
   URL_HASH SHA512=03de56a0599275ff57759ca19e8f69176058252b5e9976193cc3d9bb7b7b78b6a8dac6ed91de483d03c1b4807d21e1302e5e47c2f0c21e63becb4aba9d5affdc
 )
+thirdparty_module(cpptrace
+  URL https://github.com/jeremy-rifkin/cpptrace/archive/refs/tags/v1.0.4.tar.gz
+  URL_HASH SHA256=5c9f5b301e903714a4d01f1057b9543fa540f7bfcc5e3f8bd1748e652e24f9ea
+)
 thirdparty_module(glm
   URL https://github.com/g-truc/glm/archive/2d4c4b4dd31fde06cfffad7915c2b3006402322f.zip
   URL_HASH SHA512=770cb1ab820f8b32e6abc650c254364ae9bf820fe278ad0b082ee4aadcaf084d66da700ee6d18202fc99fe360fc8756ed837e3d9c71dba9ebd6f502bd8011561
@@ -128,6 +132,7 @@ foreach(module
   OpenAL
   ZLIB PNG
   spdlog
+  cpptrace
   stduuid
   TBB
   VulkanMemoryAllocator
