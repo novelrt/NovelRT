@@ -1,6 +1,8 @@
 #pragma once
 
 #include "NovelRT/Ecs/Input/Components/InputMappingComponent.hpp"
+#include "NovelRT/Input/KeyState.hpp"
+#include "NovelRT/Input/NovelKey.hpp"
 #include <NovelRT/Ecs/Catalogue.hpp>
 #include <NovelRT/Ecs/ComponentBuffer.hpp>
 #include <NovelRT/Ecs/ComponentView.hpp>
@@ -74,12 +76,15 @@ namespace NovelRT::Ecs::Input
             for (auto&& [name, record] : _actions)
             {
                 auto state = _inputProvider->GetKeyState(name);
-                NovelRT::Ecs::Input::Components::InputEventComponent event{record.handle, state, mouse.x, mouse.y};
-
+                
                 NovelRT::Ecs::Input::Components::InputEventComponent existingEvent{};
                 bool hasExisting = events.TryGetComponent(record.handle, existingEvent);
+                NovelRT::Input::KeyState previousState = hasExisting ? existingEvent.state : NovelRT::Input::KeyState::Idle;
+                NovelRT::Ecs::Input::Components::InputEventComponent event{record.handle, state, previousState, mouse.x, mouse.y};
+
                 bool changed = !hasExisting ||
                     existingEvent.state != event.state ||
+                    existingEvent.previousState != event.previousState ||
                     (state != NovelRT::Input::KeyState::Idle &&
                         (existingEvent.mousePositionX != event.mousePositionX ||
                          existingEvent.mousePositionY != event.mousePositionY));

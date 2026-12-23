@@ -121,7 +121,7 @@ void NovelRT::Ecs::Scripting::UI::SpokenLineTranslationSystem::UpdateContainers(
         NovelRT::Ecs::Input::Components::InputEventComponent input{};
         if (inputEvents.TryGetComponent(*_confirmActionHandle, input))
         {
-            confirmPressed = (input.state == NovelRT::Input::KeyState::KeyDown);
+            confirmPressed = input.WasPressedThisFrame();
         }
     }
 

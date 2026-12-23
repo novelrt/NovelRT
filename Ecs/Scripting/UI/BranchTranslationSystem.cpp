@@ -131,7 +131,7 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
 
         NovelRT::Ecs::Input::Components::InputEventComponent input{};
         return inputEvents.TryGetComponent(*handle, input) &&
-        input.state == NovelRT::Input::KeyState::KeyDown;
+            input.WasPressedThisFrame();
     };
 
     bool upPressed = isPressed(_upActionHandle);
