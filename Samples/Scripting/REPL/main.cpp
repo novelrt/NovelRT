@@ -114,7 +114,7 @@ int main()
 {
     std::shared_ptr<ScriptManager> manager = std::make_shared<ScriptManager>();
 
-    auto path = NovelRT::Utilities::GetExecutableDirPath() / "Resources" / "sample.lua";
+    auto path = NovelRT::Utilities::GetExecutableDirPath() / "Resources" / "Scripts" / "Sample.lua";
     std::vector<uint8_t> data = LoadData(path);
     std::cout << "Read " << data.size() << " bytes\n";
     auto tree = manager->LoadDecisionTree(data, path.lexically_proximate(NovelRT::Utilities::GetExecutableDirPath()).string());

@@ -9,5 +9,5 @@ NovelRTBuildSystem_DeclareModule(EXECUTABLE NovelRT::Samples::Scripting::REPL
     main.cpp
 
   RESOURCES
-    Resources/sample.lua
+  Resources/Scripts/Sample.lua
 )
