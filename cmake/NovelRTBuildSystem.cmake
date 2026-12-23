@@ -227,6 +227,7 @@ function(NovelRTBuildSystem_DeclareModule moduleKind moduleName)
     set(resourceRoot "$<TARGET_FILE_DIR:${cmakeSafeName}>")
   endif()
 
+  # Copy the resources to the immediate output directory so that binaries can be immediately run
   set(resourcesStr "cmake_policy(PUSH)\n")
   string(APPEND resourcesStr [[  cmake_policy(SET CMP0007 NEW)]] "\n"
                              [[  set(resources "$<GENEX_EVAL:$<TARGET_PROPERTY:]] "${cmakeSafeName}" [[,NOVELRT_RESOURCES>>")]] "\n"
@@ -257,6 +258,7 @@ function(NovelRTBuildSystem_DeclareModule moduleKind moduleName)
 
   if(NOVELRT_INSTALL)
     if(APPLE AND declareModule_MACOSX_BUNDLE)
+      # Generate the correct list of libraries to include in the bundle so that it can be run self-contained.
       set(fixupStr "include(BundleUtilities)\n")
       string(APPEND fixupStr [[  get_item_rpaths("$<TARGET_FILE:]] "${cmakeSafeName}" [[>" novelrtBundleRpaths)]] "\n"
                              [[  file(READ "]] "${CMAKE_CURRENT_BINARY_DIR}/NovelRT_DynamicLibraries.paths.txt" [[" dynamicLibPaths)]] "\n"
@@ -284,6 +286,7 @@ function(NovelRTBuildSystem_DeclareModule moduleKind moduleName)
                              [[  endforeach()]])
       install(CODE "${fixupStr}")
 
+      # Copy the resources into the bundle. 
       set(resourcesStr "cmake_policy(PUSH)\n")
       string(APPEND resourcesStr [[  cmake_policy(SET CMP0007 NEW)]] "\n"
                                  [[  set(resources "$<GENEX_EVAL:$<TARGET_PROPERTY:]] "${cmakeSafeName}" [[,NOVELRT_RESOURCES>>")]] "\n"
@@ -304,6 +307,7 @@ function(NovelRTBuildSystem_DeclareModule moduleKind moduleName)
     endif()
 
     if(NOT (APPLE AND declareModule_MACOSX_BUNDLE))
+      # Install the resources into the app-local directory.
       set(resourcesStr "cmake_policy(PUSH)\n")
       string(APPEND resourcesStr [[  cmake_policy(SET CMP0007 NEW)]] "\n"
                                  [[  set(resources "$<GENEX_EVAL:$<TARGET_PROPERTY:]] "${cmakeSafeName}" [[,NOVELRT_RESOURCES>>")]] "\n"
@@ -315,7 +319,7 @@ function(NovelRTBuildSystem_DeclareModule moduleKind moduleName)
                                  [[      list(GET resources "${index}" resource)]] "\n"
                                  [[      list(GET destinations "${index}" destination)]] "\n"
                                  [[      if(NOT ("${resource}" STREQUAL "" OR "${destination}" STREQUAL ""))]] "\n"
-                                 [[        file(INSTALL DESTINATION "${CMAKE_INSTALL_PREFIX}/bin/${destination}" TYPE FILE FILES "${resource}" USE_SOURCE_PERMISSIONS)]] "\n"
+                                 [[        file(INSTALL DESTINATION "]] "${resourceRoot}" [[/${destination}" TYPE FILE FILES "${resource}" USE_SOURCE_PERMISSIONS)]] "\n"
                                  [[      endif()]] "\n"
                                  [[    endforeach()]] "\n"
                                  [[  endif()]] "\n"
