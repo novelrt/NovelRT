@@ -1,6 +1,5 @@
 #pragma once
 
-#include "NovelRT/Ecs/Input/Components/InputEventComponent.hpp"
 #include <NovelRT/Ecs/Catalogue.hpp>
 #include <NovelRT/Ecs/ComponentBuffer.hpp>
 #include <NovelRT/Ecs/ComponentView.hpp>
@@ -9,6 +8,8 @@
 #include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Ecs/IEcsSystem.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
+
+#include <NovelRT/Ecs/Input/Components/InputEventComponent.hpp>
 
 #include <NovelRT/Input/InputProvider.hpp>
 
