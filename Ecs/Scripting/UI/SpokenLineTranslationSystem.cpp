@@ -7,8 +7,12 @@
 #include <NovelRT/Ecs/EntityGraphView.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
 
+#include <NovelRT/Input/KeyState.hpp>
+
 #include <NovelRT/Ecs/Components/EntityGraphComponent.hpp>
 #include <NovelRT/Ecs/Components/TransformComponent.hpp>
+#include <NovelRT/Ecs/Input/Components/InputEventComponent.hpp>
+#include <NovelRT/Ecs/Input/Components/InputMappingComponent.hpp>
 #include <NovelRT/Ecs/Scripting/Components/ActiveDecisionTree.hpp>
 #include <NovelRT/Ecs/Scripting/Components/ContinueDecisionTree.hpp>
 #include <NovelRT/Ecs/Scripting/Components/SpokenLine.hpp>
@@ -17,6 +21,7 @@
 #include <NovelRT/Ecs/UI/Components/UIElement.hpp>
 #include <NovelRT/Ecs/UI/Components/UIText.hpp>
 #include <NovelRT/Ecs/UI/Components/UIWidgetContainer.hpp>
+
 
 #include <NovelRT/Ecs/Scripting/UI/SpokenLineTranslationSystem.hpp>
 
@@ -90,15 +95,40 @@ void NovelRT::Ecs::Scripting::UI::SpokenLineTranslationSystem::IdentifyNewTrees(
 
 void NovelRT::Ecs::Scripting::UI::SpokenLineTranslationSystem::UpdateContainers(Catalogue& catalogue)
 {
-    auto [spokenLines, continues, uiClickEvents, uiElements, uiTexts, uiWidgetContainers] =
+    auto [spokenLines, continues, uiClickEvents, uiElements, uiTexts, uiWidgetContainers, inputEvents, inputMappings] =
         catalogue
             .GetComponentViews<Components::SpokenLine, Components::ContinueDecisionTree,
                                NovelRT::Ecs::UI::Components::UIClickEvent, NovelRT::Ecs::UI::Components::UIElement,
-                               NovelRT::Ecs::UI::Components::UIText, NovelRT::Ecs::UI::Components::UIWidgetContainer>();
+                               NovelRT::Ecs::UI::Components::UIText, NovelRT::Ecs::UI::Components::UIWidgetContainer,
+                               NovelRT::Ecs::Input::Components::InputEventComponent, NovelRT::Ecs::Input::InputMappingComponent>();
+
+    if (!_confirmActionHandle.has_value())
+    {
+        for (auto [entity, mapping] : inputMappings)
+        {
+            if (mapping.GetActionName() == _confirmActionName)
+            {
+                _confirmActionHandle = entity;
+                break;
+            }
+        }
+    }
+
+    bool confirmPressed = false;
+    if (_confirmActionHandle.has_value())
+    {
+        NovelRT::Ecs::Input::Components::InputEventComponent input{};
+        if (inputEvents.TryGetComponent(*_confirmActionHandle, input))
+        {
+            confirmPressed = (input.state == NovelRT::Input::KeyState::KeyDown);
+        }
+    }
 
     for (auto& [entity, info] : _activeTrees)
     {
-        if (spokenLines.HasComponent(entity))
+        bool hasSpokenLines = spokenLines.HasComponent(entity);
+        
+        if (hasSpokenLines)
         {
             uiElements.PushComponentUpdateInstruction(
                 info.container,
@@ -134,9 +164,16 @@ void NovelRT::Ecs::Scripting::UI::SpokenLineTranslationSystem::UpdateContainers(
             uiElements.RemoveComponent(info.next);
         }
 
+        bool continued = false;
         if (uiClickEvents.HasComponent(info.next))
         {
             uiClickEvents.RemoveComponent(info.next);
+            continues.PushComponentUpdateInstruction(entity, Components::ContinueDecisionTree{});
+            continued = true;
+        }
+
+        if (hasSpokenLines && !continued && !continues.HasComponent(entity) && confirmPressed)
+        {
             continues.PushComponentUpdateInstruction(entity, Components::ContinueDecisionTree{});
         }
     }

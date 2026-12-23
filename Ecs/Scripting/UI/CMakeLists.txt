@@ -4,6 +4,7 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Scripting::UI
   DEPENDS
     NovelRT::Ecs::Core
     NovelRT::Ecs::Scripting::Core
+    NovelRT::Ecs::Input
     NovelRT::Ecs::UI
 
   SOURCES
