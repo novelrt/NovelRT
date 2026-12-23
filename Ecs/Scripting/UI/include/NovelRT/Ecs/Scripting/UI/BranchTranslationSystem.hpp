@@ -10,6 +10,7 @@
 #include <NovelRT/ResourceManagement/ResourceLoader.hpp>
 #include <NovelRT/Scripting/DecisionTreeStatus.hpp>
 
+#include <optional>
 #include <unordered_map>
 
 namespace NovelRT::Ecs::Scripting::UI
@@ -21,10 +22,11 @@ namespace NovelRT::Ecs::Scripting::UI
         {
             EntityHandle messageContainer;
             EntityHandle message;
-
             EntityHandle choiceContainer;
+
             std::vector<EntityHandle> choices;
-            size_t selectedIndex = 0;
+            std::optional<size_t> selectedIndex;
+            std::string lastPrompt;
         };
 
         std::unordered_map<EntityHandle, TreeInfo> _activeTrees;

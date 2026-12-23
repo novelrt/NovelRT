@@ -143,7 +143,19 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
         if (branches.HasComponent(entity))
         {
             auto branch = branches.GetComponent(entity);
+            std::string prompt = *branch.prompt;
+            if (prompt != info.lastPrompt)
+            {
+                info.lastPrompt = prompt;
+                info.selectedIndex.reset();
+            }
+
             size_t choiceCount = branch.choices->size();
+
+            if (info.selectedIndex.has_value() && (*info.selectedIndex >= choiceCount))
+            {
+                info.selectedIndex.reset();
+            }
 
             if(choiceCount == 0)
             {
@@ -156,13 +168,15 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
 
             if(choiceCount > 0)
             {
-                if (upPressed)
-                {
-                    info.selectedIndex = (info.selectedIndex + choiceCount - 1) % choiceCount;
-                }
                 if (downPressed)
                 {
-                    info.selectedIndex = (info.selectedIndex + 1) % choiceCount;
+                    info.selectedIndex = info.selectedIndex.has_value() ? 
+                        ((*info.selectedIndex + 1) % choiceCount) : 0;
+                }
+                if (upPressed)
+                {
+                    info.selectedIndex = info.selectedIndex.has_value() ?
+                        ((*info.selectedIndex + choiceCount - 1) % choiceCount) : (choiceCount - 1);
                 }
             }
 
@@ -185,7 +199,6 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
                 info.messageContainer,
                 NovelRT::Ecs::UI::Components::UIWidgetContainer{.title = new std::string("Prompt")});
 
-            std::string prompt = *branch.prompt;
             uiTexts.PushComponentUpdateInstruction(
                 info.message, NovelRT::Ecs::UI::Components::UIText{.textValue = new std::string(prompt),
                                                                    .colour = {255, 255, 255, 255}});
@@ -210,7 +223,7 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
 
             for (size_t i = 0; i < info.choices.size(); i++)
             {
-                bool selected = (i == info.selectedIndex);
+                bool selected = info.selectedIndex.has_value() && (i == info.selectedIndex);
                 uiElements.PushComponentUpdateInstruction(
                     info.choices[i],
                     NovelRT::Ecs::UI::Components::UIElement{.Type = NovelRT::Ecs::UI::UIComponentType::Button});
@@ -234,7 +247,7 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
             {
                 auto button = catalogue.CreateEntity();
                 info.choices.push_back(button);
-                bool selected = (i == info.selectedIndex);
+                bool selected = info.selectedIndex.has_value() && (i == info.selectedIndex);
 
                 uiElements.PushComponentUpdateInstruction(
                     button, NovelRT::Ecs::UI::Components::UIElement{.Type = NovelRT::Ecs::UI::UIComponentType::Button});
@@ -287,9 +300,9 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
         }
 
         if(!continued && branches.HasComponent(entity) && confirmPressed && !continues.HasComponent(entity) &&
-            info.selectedIndex < info.choices.size())
+            info.selectedIndex.has_value() && info.selectedIndex < info.choices.size())
         {
-            branchChoices.PushComponentUpdateInstruction(entity, Components::BranchChoice{.choiceIndex = info.selectedIndex});
+            branchChoices.PushComponentUpdateInstruction(entity, Components::BranchChoice{.choiceIndex = info.selectedIndex.value()});
             continues.PushComponentUpdateInstruction(entity, Components::ContinueDecisionTree{});
         }
     }
