@@ -430,6 +430,12 @@ namespace NovelRT::Ecs::UI
                 return;
             }
 
+            if (_firstSpin)
+            {
+                _firstSpin = false;
+                _uiProvider->InitialiseMouseClickAction();
+            }
+
             ProcessComponents(delta, catalogue);
 
             Render(catalogue);

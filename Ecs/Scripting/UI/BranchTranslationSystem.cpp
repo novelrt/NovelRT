@@ -1,14 +1,19 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include "NovelRT/Graphics/RGBAColour.hpp"
 #include <NovelRT/Ecs/Catalogue.hpp>
 #include <NovelRT/Ecs/ComponentBuffer.hpp>
 #include <NovelRT/Ecs/ComponentView.hpp>
 #include <NovelRT/Ecs/EntityGraphView.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
 
+#include <NovelRT/Input/KeyState.hpp>
+
 #include <NovelRT/Ecs/Components/EntityGraphComponent.hpp>
 #include <NovelRT/Ecs/Components/TransformComponent.hpp>
+#include <NovelRT/Ecs/Input/Components/InputEventComponent.hpp>
+#include <NovelRT/Ecs/Input/Components/InputMappingComponent.hpp>
 #include <NovelRT/Ecs/Scripting/Components/ActiveDecisionTree.hpp>
 #include <NovelRT/Ecs/Scripting/Components/Branch.hpp>
 #include <NovelRT/Ecs/Scripting/Components/BranchChoice.hpp>
@@ -20,6 +25,7 @@
 #include <NovelRT/Ecs/UI/Components/UIWidgetContainer.hpp>
 
 #include <NovelRT/Ecs/Scripting/UI/BranchTranslationSystem.hpp>
+#include <optional>
 
 void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::CleanupInactiveTrees(Catalogue& catalogue)
 {
@@ -64,7 +70,9 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::IdentifyNewTrees(Cata
                                        TreeInfo{.messageContainer = catalogue.CreateEntity(),
                                                 .message = catalogue.CreateEntity(),
                                                 .choiceContainer = catalogue.CreateEntity(),
-                                                .choices = {}});
+                                                .choices = {},
+                                                .selectedIndex = std::nullopt,
+                                                .lastPrompt = {}});
 
         // TODO: this should be set elsewhere
         transforms.PushComponentUpdateInstruction(
@@ -87,19 +95,91 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::IdentifyNewTrees(Cata
 void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Catalogue& catalogue)
 {
     auto [branches, branchChoices, continues, graphComponents, transforms, uiButtons, uiClickEvents, uiElements,
-          uiTexts, uiWidgetContainers] =
-        catalogue
-            .GetComponentViews<Components::Branch, Components::BranchChoice, Components::ContinueDecisionTree,
-                               NovelRT::Ecs::Components::EntityGraphComponent,
-                               NovelRT::Ecs::Components::TransformComponent, NovelRT::Ecs::UI::Components::UIButton,
-                               NovelRT::Ecs::UI::Components::UIClickEvent, NovelRT::Ecs::UI::Components::UIElement,
-                               NovelRT::Ecs::UI::Components::UIText, NovelRT::Ecs::UI::Components::UIWidgetContainer>();
+          uiTexts, uiWidgetContainers, inputEvents, inputMappings] =
+        catalogue.GetComponentViews<
+            Components::Branch, Components::BranchChoice, Components::ContinueDecisionTree,
+            NovelRT::Ecs::Components::EntityGraphComponent, NovelRT::Ecs::Components::TransformComponent,
+            NovelRT::Ecs::UI::Components::UIButton, NovelRT::Ecs::UI::Components::UIClickEvent,
+            NovelRT::Ecs::UI::Components::UIElement, NovelRT::Ecs::UI::Components::UIText,
+            NovelRT::Ecs::UI::Components::UIWidgetContainer, NovelRT::Ecs::Input::Components::InputEventComponent,
+            NovelRT::Ecs::Input::Components::InputMappingComponent>();
+
+    if (!_confirmActionHandle.has_value() || !_upActionHandle.has_value() || !_downActionHandle.has_value())
+    {
+        for (auto [entity, mapping] : inputMappings)
+        {
+            auto name = mapping.GetActionName();
+            if (name == _confirmActionName)
+            {
+                _confirmActionHandle = entity;
+            }
+            if (name == _upActionName)
+            {
+                _upActionHandle = entity;
+            }
+            if (name == _downActionName)
+            {
+                _downActionHandle = entity;
+            }
+        }
+    }
+
+    auto isPressed = [&](const std::optional<EntityHandle>& handle)
+    {
+        if (!handle.has_value())
+        {
+            return false;
+        }
+
+        NovelRT::Ecs::Input::Components::InputEventComponent input{};
+        return inputEvents.TryGetComponent(*handle, input) && input.WasPressedThisFrame();
+    };
+
+    bool upPressed = isPressed(_upActionHandle);
+    bool downPressed = isPressed(_downActionHandle);
+    bool confirmPressed = isPressed(_confirmActionHandle);
 
     for (auto& [entity, info] : _activeTrees)
     {
         if (branches.HasComponent(entity))
         {
             auto branch = branches.GetComponent(entity);
+            std::string prompt = *branch.prompt;
+            if (prompt != info.lastPrompt)
+            {
+                info.lastPrompt = prompt;
+                info.selectedIndex.reset();
+            }
+
+            size_t choiceCount = branch.choices->size();
+
+            if (info.selectedIndex.has_value() && (*info.selectedIndex >= choiceCount))
+            {
+                info.selectedIndex.reset();
+            }
+
+            if (choiceCount == 0)
+            {
+                info.selectedIndex = 0;
+            }
+            else if (info.selectedIndex >= choiceCount)
+            {
+                info.selectedIndex = choiceCount - 1;
+            }
+
+            if (choiceCount > 0)
+            {
+                if (downPressed)
+                {
+                    info.selectedIndex = info.selectedIndex.has_value() ? ((*info.selectedIndex + 1) % choiceCount) : 0;
+                }
+                if (upPressed)
+                {
+                    info.selectedIndex = info.selectedIndex.has_value()
+                                             ? ((*info.selectedIndex + choiceCount - 1) % choiceCount)
+                                             : (choiceCount - 1);
+                }
+            }
 
             uiElements.PushComponentUpdateInstruction(
                 info.messageContainer,
@@ -120,7 +200,6 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
                 info.messageContainer,
                 NovelRT::Ecs::UI::Components::UIWidgetContainer{.title = new std::string("Prompt")});
 
-            std::string prompt = *branch.prompt;
             uiTexts.PushComponentUpdateInstruction(
                 info.message, NovelRT::Ecs::UI::Components::UIText{.textValue = new std::string(prompt),
                                                                    .colour = {255, 255, 255, 255}});
@@ -145,19 +224,21 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
 
             for (size_t i = 0; i < info.choices.size(); i++)
             {
+                bool selected = info.selectedIndex.has_value() && (i == info.selectedIndex);
                 uiElements.PushComponentUpdateInstruction(
                     info.choices[i],
                     NovelRT::Ecs::UI::Components::UIElement{.Type = NovelRT::Ecs::UI::UIComponentType::Button});
 
-                uiButtons.PushComponentUpdateInstruction(info.choices[i],
-                                                         NovelRT::Ecs::UI::Components::UIButton{
-                                                             .label = new std::string(branch.choices->at(i)),
-                                                             .eventId = i,
-                                                             .bgColour = {0, 102, 204, 255},
-                                                             .activeColour = {0, 82, 163, 255},
-                                                             .hoveredColour = {0, 119, 255, 255},
-                                                             .textColour = {255, 255, 255, 255},
-                                                         });
+                uiButtons.PushComponentUpdateInstruction(
+                    info.choices[i], NovelRT::Ecs::UI::Components::UIButton{
+                                         .label = new std::string(branch.choices->at(i)),
+                                         .eventId = i,
+                                         .bgColour = selected ? NovelRT::Graphics::RGBAColour{0, 119, 255, 255}
+                                                              : NovelRT::Graphics::RGBAColour{0, 102, 204, 255},
+                                         .activeColour = {0, 82, 163, 255},
+                                         .hoveredColour = {0, 119, 255, 255},
+                                         .textColour = {255, 255, 255, 255},
+                                     });
 
                 // choiceRelations.AddInsertChildInstruction(info.choices[i]);
             }
@@ -166,19 +247,22 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
             {
                 auto button = catalogue.CreateEntity();
                 info.choices.push_back(button);
+                bool selected = info.selectedIndex.has_value() && (i == info.selectedIndex);
 
                 uiElements.PushComponentUpdateInstruction(
                     button, NovelRT::Ecs::UI::Components::UIElement{.Type = NovelRT::Ecs::UI::UIComponentType::Button});
 
                 std::string text = branch.choices->at(i);
-                uiButtons.PushComponentUpdateInstruction(button, NovelRT::Ecs::UI::Components::UIButton{
-                                                                     .label = new std::string(text),
-                                                                     .eventId = i,
-                                                                     .bgColour = {0, 102, 204, 255},
-                                                                     .activeColour = {0, 82, 163, 255},
-                                                                     .hoveredColour = {0, 119, 255, 255},
-                                                                     .textColour = {255, 255, 255, 255},
-                                                                 });
+                uiButtons.PushComponentUpdateInstruction(
+                    button, NovelRT::Ecs::UI::Components::UIButton{
+                                .label = new std::string(text),
+                                .eventId = i,
+                                .bgColour = selected ? NovelRT::Graphics::RGBAColour{0, 119, 255, 255}
+                                                     : NovelRT::Graphics::RGBAColour{0, 102, 204, 255},
+                                .activeColour = {0, 82, 163, 255},
+                                .hoveredColour = {0, 119, 255, 255},
+                                .textColour = {255, 255, 255, 255},
+                            });
 
                 transforms.PushComponentUpdateInstruction(
                     button, NovelRT::Ecs::Components::TransformComponent{.position = {20.0f, 20.0f + 35.0f * i},
@@ -201,6 +285,7 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
             }
         }
 
+        bool continued = false;
         for (size_t i = 0; i < info.choices.size(); i++)
         {
             if (uiClickEvents.HasComponent(info.choices[i]))
@@ -209,8 +294,17 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
 
                 branchChoices.PushComponentUpdateInstruction(entity, Components::BranchChoice{.choiceIndex = i});
                 continues.PushComponentUpdateInstruction(entity, Components::ContinueDecisionTree{});
+                continued = true;
                 break;
             }
+        }
+
+        if (!continued && branches.HasComponent(entity) && confirmPressed && !continues.HasComponent(entity) &&
+            info.selectedIndex.has_value() && info.selectedIndex < info.choices.size())
+        {
+            branchChoices.PushComponentUpdateInstruction(
+                entity, Components::BranchChoice{.choiceIndex = info.selectedIndex.value()});
+            continues.PushComponentUpdateInstruction(entity, Components::ContinueDecisionTree{});
         }
     }
 }

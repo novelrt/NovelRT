@@ -9,7 +9,7 @@
 #include <NovelRT/ResourceManagement/ResourceLoader.hpp>
 #include <NovelRT/Scripting/DecisionTreeStatus.hpp>
 
-#include <memory>
+#include <optional>
 #include <unordered_map>
 
 namespace NovelRT::Ecs::Scripting::UI
@@ -26,6 +26,8 @@ namespace NovelRT::Ecs::Scripting::UI
         };
 
         std::unordered_map<EntityHandle, TreeInfo> _activeTrees;
+        std::optional<EntityHandle> _confirmActionHandle;
+        std::string _confirmActionName = "Enter";
 
         void CleanupInactiveTrees(Catalogue& catalogue);
         void IdentifyNewTrees(Catalogue& catalogue);
@@ -35,6 +37,6 @@ namespace NovelRT::Ecs::Scripting::UI
     public:
         SpokenLineTranslationSystem();
 
-        void Update(Timing::Timestamp, Timing::Timestamp::duration, Catalogue);
+        void Update(Timing::Timestamp, Timing::Timestamp::duration, Catalogue) override;
     };
 }

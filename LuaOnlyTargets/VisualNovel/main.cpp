@@ -25,6 +25,9 @@
 #include <NovelRT/Ecs/Graphics/RenderPassManager.hpp>
 #include <NovelRT/Ecs/Graphics/SpriteRendererSystem.hpp>
 
+#include <NovelRT/Ecs/Input/EcsInputBuilder.hpp>
+#include <NovelRT/Ecs/Input/InputSystem.hpp>
+
 #include <NovelRT/Ecs/Scripting/Components/ActiveDecisionTree.hpp>
 #include <NovelRT/Ecs/Scripting/Components/DecisionTreeLoadRequest.hpp>
 #include <NovelRT/Ecs/Scripting/Components/LoadedDecisionTree.hpp>
@@ -91,6 +94,7 @@
 
 using namespace NovelRT::Ecs;
 using namespace NovelRT::Ecs::Graphics;
+using namespace NovelRT::Ecs::Input;
 using namespace NovelRT::Ecs::Scripting;
 using namespace NovelRT::Ecs::Scripting::Graphics;
 using namespace NovelRT::Ecs::Scripting::UI;
@@ -363,6 +367,11 @@ int RunVisualNovel()
                     .WithMemoryAllocator(memoryAllocator)
                     .WithDefaultSpriteRendering()
                     .WithDefaultBackgroundColour(0, 0, 0, 255);
+
+    AddInput<NovelRT::Input::Glfw::GlfwInputBackend, NovelRT::Windowing::Glfw::GlfwWindowingBackend>(builder)
+        .WithInputProvider(inputProvider)
+        .WithWindowProvider(wndProvider)
+        .WithDefaultInputSystem();
 
     AddScripting(builder)
         .WithScriptManager(scriptManager)
