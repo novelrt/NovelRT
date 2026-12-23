@@ -5,6 +5,7 @@
 
 #include <NovelRT/Ecs/Catalogue.hpp>
 #include <NovelRT/Ecs/SystemScheduler.hpp>
+#include <NovelRT/Logging/Session.hpp>
 #include <exception>
 
 namespace NovelRT::Ecs
@@ -32,12 +33,20 @@ namespace NovelRT::Ecs
                     {
                         try
                         {
-                            auto result = (*work)();
+                            Logging::TraceAndRethrow(
+                                [&]
+                                {
+                                    auto result = (*work)();
 
-                            _pendingCompletions.push(
-                                [completion, result = std::move(result)](
-                                    Timing::Timestamp now, Timing::Timestamp::duration delta, Catalogue cat) mutable
-                                { (*completion)(now, delta, cat, std::move(result)); });
+                                    _pendingCompletions.push(
+                                        [completion, result = std::move(result)](Timing::Timestamp now,
+                                                                                 Timing::Timestamp::duration delta,
+                                                                                 Catalogue cat) mutable
+                                        {
+                                            Logging::TraceAndRethrow(
+                                                [&] { (*completion)(now, delta, cat, std::move(result)); });
+                                        });
+                                });
                         }
                         catch (...)
                         {
