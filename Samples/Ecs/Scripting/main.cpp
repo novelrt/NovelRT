@@ -27,7 +27,7 @@
 #include <NovelRT/Ecs/Scripting/StepSystems/BranchStepSystem.hpp>
 #include <NovelRT/Ecs/Scripting/StepSystems/SpokenLineStepSystem.hpp>
 
-#include <NovelRT/Ecs/Scripting/Graphics/PoseToSpriteTranslationSystem.hpp>
+#include <NovelRT/Ecs/Scripting/Graphics/ScriptingGraphicsSystem.hpp>
 #include <NovelRT/Ecs/Scripting/UI/BranchTranslationSystem.hpp>
 #include <NovelRT/Ecs/Scripting/UI/SpokenLineTranslationSystem.hpp>
 
@@ -254,7 +254,7 @@ int main()
         [&resourceLoader, &scriptManager](SystemScheduler& scheduler)
         {
             unused(scheduler.RegisterSystem(std::make_shared<InitialisationSystem>(resourceLoader, scriptManager)));
-            unused(scheduler.RegisterSystem(std::make_shared<PoseToSpriteTranslationSystem>(resourceLoader)));
+            unused(scheduler.RegisterSystem(std::make_shared<ScriptingGraphicsSystem>(resourceLoader)));
             unused(scheduler.RegisterSystem(std::make_shared<BranchTranslationSystem>()));
             unused(scheduler.RegisterSystem(std::make_shared<SpokenLineTranslationSystem>()));
         });

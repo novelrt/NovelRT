@@ -10,19 +10,21 @@
 #include <NovelRT/Scripting/DecisionTreeStatus.hpp>
 
 #include <memory>
+#include <optional>
+#include <string>
+#include <tuple>
 #include <unordered_map>
 
 namespace NovelRT::Ecs::Scripting::Graphics
 {
-    class PoseToSpriteTranslationSystem : public NovelRT::Ecs::IEcsSystem
+    class ScriptingGraphicsSystem : public NovelRT::Ecs::IEcsSystem
     {
     private:
         struct CharacterInfo
         {
             std::unordered_map<std::string, uuids::uuid> knownPoses;
+            std::vector<std::tuple<std::optional<std::string>, SystemId>> runningAnimations;
             uuids::uuid activePose;
-            NovelRT::Maths::GeoVector2F position{0, 0};
-            NovelRT::Maths::GeoVector2F scale{1, 1};
             NovelRT::Ecs::EntityHandle sprite;
         };
 
@@ -43,7 +45,7 @@ namespace NovelRT::Ecs::Scripting::Graphics
         void ApplySpriteUpdates(Catalogue& catalogue);
 
     public:
-        PoseToSpriteTranslationSystem(
+        ScriptingGraphicsSystem(
             const std::shared_ptr<NovelRT::ResourceManagement::ResourceLoader>& resourceLoader);
 
         void Update(Timing::Timestamp, Timing::Timestamp::duration, Catalogue);

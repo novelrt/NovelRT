@@ -73,11 +73,6 @@ namespace NovelRT::Ecs::UI
                                   float scaleX,
                                   float scaleY)
         {
-            auto [containers, buttons, textView, transforms, clickEvents] =
-                catalogue.GetComponentViews<Ecs::UI::Components::UIWidgetContainer, Ecs::UI::Components::UIButton,
-                                            Ecs::UI::Components::UIText, Ecs::Components::TransformComponent,
-                                            Ecs::UI::Components::UIClickEvent>();
-
             switch (element.Type)
             {
                 case Ecs::UI::UIComponentType::Container:
@@ -111,10 +106,14 @@ namespace NovelRT::Ecs::UI
                                int32_t currentDepth = 0)
         {
             if (view.HasComponent(graph.GetRawEntityHandle()))
+            {
                 inOrder.emplace_back(graph.GetRawEntityHandle(), currentDepth);
+            }
 
             if (!graph.HasChildren())
+            {
                 return;
+            }
 
             for (const auto& child : graph.GetOriginalChildren())
             {
@@ -139,16 +138,16 @@ namespace NovelRT::Ecs::UI
             {
                 ImGui::SetNextWindowSize(ImVec2(transform.scale.x * scaleX, transform.scale.y * scaleY));
                 ImGui::SetNextWindowPos(ImVec2(transform.position.x * scaleX, transform.position.y * scaleY));
-                
+
                 // Adding ## + the entity handle allows windows to always be unique, even w/o a title defined.
                 std::string imguiTitle = "";
-                if(container.title != nullptr)
+                if (container.title != nullptr)
                 {
                     imguiTitle += *container.title;
                 }
                 imguiTitle += "##";
                 imguiTitle += std::to_string(static_cast<size_t>(entity));
-                
+
                 ImGui::Begin(imguiTitle.c_str(), NULL,
                              ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize);
             }
