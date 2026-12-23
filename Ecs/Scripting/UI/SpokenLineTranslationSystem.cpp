@@ -100,7 +100,8 @@ void NovelRT::Ecs::Scripting::UI::SpokenLineTranslationSystem::UpdateContainers(
             .GetComponentViews<Components::SpokenLine, Components::ContinueDecisionTree,
                                NovelRT::Ecs::UI::Components::UIClickEvent, NovelRT::Ecs::UI::Components::UIElement,
                                NovelRT::Ecs::UI::Components::UIText, NovelRT::Ecs::UI::Components::UIWidgetContainer,
-                               NovelRT::Ecs::Input::Components::InputEventComponent, NovelRT::Ecs::Input::InputMappingComponent>();
+                               NovelRT::Ecs::Input::Components::InputEventComponent, 
+                               NovelRT::Ecs::Input::Components::InputMappingComponent>();
 
     if (!_confirmActionHandle.has_value())
     {
