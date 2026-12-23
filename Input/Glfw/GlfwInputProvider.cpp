@@ -70,28 +70,26 @@ namespace NovelRT::Input
         }
     }
 
-    KeyState GlfwInputProvider::GetKeyState(const std::string& key) noexcept
+    KeyState GlfwInputProvider::GetKeyState(const std::string& actionName) noexcept
     {
+        KeyState result = KeyState::Idle;
+        auto& currentBuffer = _keyStates.at(_currentBufferIndex);
+
         for (auto& action : _mappedActions)
         {
-            if (action.actionName != key)
+            if (action.actionName != actionName)
             {
                 continue;
             }
 
-            auto externalKeyCode = action.pairedKey.GetExternalKeyCode();
-
-            auto& currentBuffer = _keyStates.at(_currentBufferIndex);
-            for (const auto& [currentKey, currentLog] : currentBuffer)
+            auto state = currentBuffer.find(action.pairedKey.GetExternalKeyCode());
+            if (state != currentBuffer.end() && state->second.GetCurrentState() > result)
             {
-                if (currentKey == externalKeyCode)
-                {
-                    return currentLog.GetCurrentState();
-                }
+                result = state->second.GetCurrentState();
             }
         }
 
-        return KeyState::Idle;
+        return result;
     }
 
     bool GlfwInputProvider::IsKeyPressed(const std::string& input) noexcept
@@ -175,20 +173,6 @@ namespace NovelRT::Input
     InputAction& GlfwInputProvider::AddInputAction(const std::string& actionName, const std::string& keyIdentifier)
     {
         NovelKey pairedKey = GetAvailableKey(keyIdentifier);
-
-        // for (size_t index = 0; index < _mappedActions.size(); index++)
-        // {
-        //     if (_mappedActions[index].actionName == actionName)
-        //     {
-        //         _logger.logWarning("Cannot add InputAction as the name \"{}\" has already been mapped!", actionName);
-        //         return _mappedActions[index];
-        //     }
-        //     if (_mappedActions[index].pairedKey == pairedKey)
-        //     {
-        //         _logger.logWarning("Cannot add InputAction as key \"{}\"has already been bound!", keyIdentifier);
-        //         return _mappedActions[index];
-        //     }
-        // }
 
         _logger.logDebug(R"(Mapped "{}" to key "{}")", actionName, keyIdentifier);
         _mappedActions.emplace_back(InputAction{.actionName=actionName, .pairedKey=pairedKey});

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "NovelRT/Ecs/Input/Components/InputMappingComponent.hpp"
 #include <NovelRT/Ecs/Catalogue.hpp>
 #include <NovelRT/Ecs/ComponentBuffer.hpp>
 #include <NovelRT/Ecs/ComponentView.hpp>
@@ -31,10 +32,16 @@ namespace NovelRT::Ecs::Input
     class InputSystem : public NovelRT::Ecs::IEcsSystem
     {
     private:
+        struct ActionRecord
+        {
+            NovelRT::Ecs::EntityHandle handle;
+            Components::InputMappingComponent mapping;
+        };
+
         NovelRT::Logging::LoggingService _logger;
         std::shared_ptr<NovelRT::Input::InputProvider<TInputBackend>> _inputProvider;
         std::shared_ptr<NovelRT::Windowing::WindowProvider<TWindowingBackend>> _windowProvider;
-        std::map<std::string, EntityHandle> _inputMap;
+        std::unordered_map<std::string, ActionRecord> _actions;
         bool _isInitialised = false;
 
     public:
@@ -60,50 +67,69 @@ namespace NovelRT::Ecs::Input
 
             _inputProvider->Update(delta);
 
-            auto inputs = catalogue.GetComponentView<NovelRT::Ecs::Input::Components::InputEventComponent>();
             auto mouse = _inputProvider->GetMousePosition();
-            for (auto&& input : _inputMap)
+            auto events = catalogue.GetComponentView<NovelRT::Ecs::Input::Components::InputEventComponent>();
+            
+            
+            for (auto&& [name, record] : _actions)
             {
-                NovelRT::Ecs::Input::Components::InputEventComponent in;
-                auto state = _inputProvider->GetKeyState(input.first);
-                if (inputs.TryGetComponent(input.second, in))
-                {
-                    switch (state)
-                    {
-                        case NovelRT::Input::KeyState::KeyUp:
-                        case NovelRT::Input::KeyState::KeyDown:
-                        case NovelRT::Input::KeyState::KeyDownHeld:
-                        {
+                auto state = _inputProvider->GetKeyState(name);
+                NovelRT::Ecs::Input::Components::InputEventComponent event{record.handle, state, mouse.x, mouse.y};
 
-                            auto event = InputEventComponent{in.actionHandle, state, mouse.x, mouse.y};
-                            inputs.PushComponentUpdateInstruction(in.actionHandle, event);
-                            break;
-                        }
-                        case NovelRT::Input::KeyState::Idle:
-                        default:
-                        {
-                            inputs.RemoveComponent(input.second);
-                            break;
-                        }
-                    }
-                }
-                else
+                NovelRT::Ecs::Input::Components::InputEventComponent existingEvent{};
+                bool hasExisting = events.TryGetComponent(record.handle, existingEvent);
+                bool changed = !hasExisting ||
+                    existingEvent.state != event.state ||
+                    (state != NovelRT::Input::KeyState::Idle &&
+                        (existingEvent.mousePositionX != event.mousePositionX ||
+                         existingEvent.mousePositionY != event.mousePositionY));
+
+                if (changed)
                 {
-                    if (state != NovelRT::Input::KeyState::Idle)
-                    {
-                        in = InputEventComponent{input.second, state, mouse.x, mouse.y};
-                        inputs.AddComponent(input.second, in);
-                    }
+                    events.PushComponentAssignmentInstruction(record.handle, event);
                 }
             }
         }
 
-        void AddMapping(std::string name, std::string id, NovelRT::Ecs::Catalogue catalogue)
+        void AddMapping(std::string name, std::string key, NovelRT::Ecs::Catalogue catalogue)
         {
-            unused(_inputProvider->AddInputAction(name, id));
+            auto mappings = catalogue.GetComponentView<Components::InputMappingComponent>();
+            auto existing = _actions.find(name);
+
+            if (existing != _actions.end())
+            {
+                auto& record = existing->second;
+                if (record.mapping.HasBinding(key))
+                {
+                    return;
+                }
+
+                if (!record.mapping.AppendBinding(key))
+                {
+                    throw Exceptions::InvalidOperationException(
+                        "Cannot add input binding: action \"" + name + "\" has reached its binding limit or key "
+                        "identifier \"" + key + "\" is too long.");
+                }
+
+                unused(_inputProvider->AddInputAction(name, key));
+                mappings.PushComponentAssignmentInstruction(record.handle, record.mapping);
+                _logger.logDebug("Input Binding Added: \"{}\" -> {}", name, key);
+                return;
+            }
+
+            Components::InputMappingComponent mapping{};
+            if (!mapping.SetActionName(name) || !mapping.AppendBinding(key))
+            {
+                throw Exceptions::InvalidOperationException(
+                    "Cannot add input mapping: action name \"" + name + "\" or key identifier \"" +
+                    key + "\" exceeds the component limits.");
+            }
+
+            unused(_inputProvider->AddInputAction(name, key));
             auto handle = catalogue.CreateEntity();
-            _inputMap.insert(std::pair<std::string, NovelRT::Atom>(name, handle));
-            _logger.logDebug("Input Mapped: \"{}\" to {}", name, id);
+            mappings.PushComponentAssignmentInstruction(handle, mapping);
+            _actions.emplace(name, ActionRecord{handle, mapping});
+            _logger.logDebug("Input Mapped: \"{}\" to {}", name, key);
         }
 
         void AddDefaultKBMMapping(NovelRT::Ecs::Catalogue catalogue)
@@ -112,6 +138,10 @@ namespace NovelRT::Ecs::Input
             AddMapping("Down", "S", catalogue);
             AddMapping("Left", "A", catalogue);
             AddMapping("Right", "D", catalogue);
+            AddMapping("MenuUp", "Up", catalogue);
+            AddMapping("MenuDown", "Down", catalogue);
+            AddMapping("MenuLeft", "Left", catalogue);
+            AddMapping("MenuRight", "Right", catalogue);
             AddMapping("LeftClick", "LeftMouseButton", catalogue);
             AddMapping("A", "K", catalogue);
             AddMapping("B", "L", catalogue);
@@ -121,7 +151,7 @@ namespace NovelRT::Ecs::Input
 
         [[nodiscard]] NovelRT::Ecs::EntityHandle GetMappingHandle(const std::string& mappingName) const
         {
-            return _inputMap.at(mappingName);
+            return _actions.at(mappingName).handle;
         }
     };
 }

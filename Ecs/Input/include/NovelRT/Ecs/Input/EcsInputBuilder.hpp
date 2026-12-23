@@ -4,6 +4,7 @@
 // for more information.
 
 #include "NovelRT/Ecs/Input/Components/InputEventComponent.hpp"
+#include "NovelRT/Ecs/Input/Components/InputMappingComponent.hpp"
 #include <NovelRT/Ecs/SystemSchedulerBuilder.hpp>
 #include <NovelRT/Ecs/Input/InputSystem.hpp>
 #include <NovelRT/Input/InputProvider.hpp>
@@ -67,6 +68,8 @@ _inputProvider, _wndProvider));
 
             cache.RegisterComponentType<NovelRT::Ecs::Input::Components::InputEventComponent>(
                                         "NovelRT::Ecs::Input::InputEventComponent");
+            cache.RegisterComponentType<NovelRT::Ecs::Input::Components::InputMappingComponent>(
+                                        "NovelRT::Ecs::Input::InputMappingComponent");
 
             unused(scheduler.RegisterSystem(_system));
         }

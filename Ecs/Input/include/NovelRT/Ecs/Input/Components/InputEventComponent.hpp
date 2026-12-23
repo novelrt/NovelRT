@@ -27,7 +27,10 @@ namespace NovelRT::Ecs::Input::Components
 
         [[nodiscard]] inline bool operator==(const InputEventComponent& other) const noexcept
         {
-            return actionHandle == other.actionHandle;
+            return actionHandle == other.actionHandle &&
+                   state == other.state &&
+                   mousePositionX == other.mousePositionX &&
+                   mousePositionY == other.mousePositionY;
         }
     };
 }
