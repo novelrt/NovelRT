@@ -9,6 +9,7 @@ NovelRTBuildSystem_DeclareModule(EXECUTABLE NovelRT::Tests
     NovelRT::ResourceManagement
     NovelRT::Timing
     NovelRT::Ecs
+    NovelRT::Logging
 
   SOURCES
     Ecs/Animation/EasingTest.cpp
@@ -31,6 +32,8 @@ NovelRTBuildSystem_DeclareModule(EXECUTABLE NovelRT::Tests
     Maths/GeoVector4Test.cpp
     Maths/QuadTreeTest.cpp
     Maths/UtilitiesTest.cpp
+
+    Logging/SessionTest.cpp
 
     # TODO: Needs porting from LegacySrc
     # Persistence/ChapterTest.cpp

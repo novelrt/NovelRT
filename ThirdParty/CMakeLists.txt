@@ -29,6 +29,10 @@ thirdparty_module(glfw3
   URL https://github.com/glfw/glfw/releases/download/3.4/glfw-3.4.zip
   URL_HASH SHA512=03de56a0599275ff57759ca19e8f69176058252b5e9976193cc3d9bb7b7b78b6a8dac6ed91de483d03c1b4807d21e1302e5e47c2f0c21e63becb4aba9d5affdc
 )
+thirdparty_module(cpptrace
+  URL https://github.com/jeremy-rifkin/cpptrace/archive/refs/tags/v1.0.4.tar.gz
+  URL_HASH SHA256=5c9f5b301e903714a4d01f1057b9543fa540f7bfcc5e3f8bd1748e652e24f9ea
+)
 thirdparty_module(glm
   URL https://github.com/g-truc/glm/archive/2d4c4b4dd31fde06cfffad7915c2b3006402322f.zip
   URL_HASH SHA512=770cb1ab820f8b32e6abc650c254364ae9bf820fe278ad0b082ee4aadcaf084d66da700ee6d18202fc99fe360fc8756ed837e3d9c71dba9ebd6f502bd8011561
@@ -81,6 +85,10 @@ thirdparty_module(PNG
   URL_HASH SHA512=aae6cdd7d55d78aea820165493e31ea7c0de8b2272b709d334dfe7bac96e24099330f0e9049062fde34b6ea926af50987c390dab1b91bdfe3586b2ee4aed8b33
   OVERRIDE_FIND_PACKAGE
 )
+thirdparty_module(portable_file_dialogs
+  URL https://github.com/samhocevar/portable-file-dialogs/archive/c12ea8c9a727f5320a2b4570aee863bbede2a204.tar.gz
+  URL_HASH SHA256=8f06b35c6017e7e6796cf7393815f7ccde2268a9259d553573da78e2a405b1b2
+)
 
 thirdparty_module(samplerate
   URL https://github.com/libsndfile/libsamplerate/archive/15c392d47e71b9395a759544b3818a1235fe1a1d.zip
@@ -128,6 +136,8 @@ foreach(module
   OpenAL
   ZLIB PNG
   spdlog
+  cpptrace
+  portable_file_dialogs
   stduuid
   TBB
   VulkanMemoryAllocator
