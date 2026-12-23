@@ -65,7 +65,7 @@ _inputProvider, _wndProvider));
         {
             auto& cache = scheduler.GetComponentCache();
 
-            cache.RegisterComponentType(NovelRT::Ecs::Input::Components::InputEventComponent{},
+            cache.RegisterComponentType<NovelRT::Ecs::Input::Components::InputEventComponent>(
                                         "NovelRT::Ecs::Input::InputEventComponent");
 
             unused(scheduler.RegisterSystem(_system));
