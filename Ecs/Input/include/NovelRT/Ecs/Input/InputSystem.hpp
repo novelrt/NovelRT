@@ -1,8 +1,8 @@
 #pragma once
 
-#include "NovelRT/Ecs/Input/Components/InputMappingComponent.hpp"
-#include "NovelRT/Input/KeyState.hpp"
-#include "NovelRT/Input/NovelKey.hpp"
+#include <NovelRT/Ecs/Input/Components/InputMappingComponent.hpp>
+#include <NovelRT/Input/KeyState.hpp>
+#include <NovelRT/Input/NovelKey.hpp>
 #include <NovelRT/Ecs/Catalogue.hpp>
 #include <NovelRT/Ecs/ComponentBuffer.hpp>
 #include <NovelRT/Ecs/ComponentView.hpp>

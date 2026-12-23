@@ -3,8 +3,8 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
-#include "NovelRT/Ecs/Input/Components/InputEventComponent.hpp"
-#include "NovelRT/Ecs/Input/Components/InputMappingComponent.hpp"
+#include <NovelRT/Ecs/Input/Components/InputEventComponent.hpp>
+#include <NovelRT/Ecs/Input/Components/InputMappingComponent.hpp>
 #include <NovelRT/Ecs/Input/InputSystem.hpp>
 #include <NovelRT/Ecs/SystemSchedulerBuilder.hpp>
 #include <NovelRT/Input/InputProvider.hpp>
