@@ -6,6 +6,8 @@
 
 #include <cpptrace/from_current.hpp>
 #include <spdlog/async.h>
+#include <spdlog/details/os.h>
+#include <spdlog/pattern_formatter.h>
 #include <spdlog/sinks/basic_file_sink.h>
 #include <spdlog/sinks/dist_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
@@ -18,12 +20,10 @@
 #include <cstdlib>
 #include <ctime>
 #include <exception>
+#include <format>
 #include <fstream>
-#include <iomanip>
 #include <iostream>
 #include <mutex>
-#include <spdlog/details/os.h>
-#include <sstream>
 #include <stdexcept>
 #include <utility>
 
@@ -61,7 +61,9 @@ namespace NovelRT::Logging
 
             SessionState()
             {
-                Output->add_sink(std::make_shared<spdlog::sinks::stdout_color_sink_mt>());
+                auto console = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
+                console->set_formatter(std::make_unique<spdlog::pattern_formatter>(spdlog::pattern_time_type::utc));
+                Output->add_sink(console);
 #ifdef NDEBUG
                 Pool = std::make_shared<spdlog::details::thread_pool>(8192, 1);
 #endif
@@ -194,10 +196,12 @@ namespace NovelRT::Logging
 
         [[nodiscard]] std::string GetTimestamp()
         {
-            const auto local = spdlog::details::os::localtime();
-            std::ostringstream timestamp;
-            timestamp << std::put_time(&local, "%Y-%m-%d-%H-%M-%S");
-            return timestamp.str();
+            // the data this returns has a weird offset in the year for some reason? I'm guessing
+            // it's some stdlib thing but I don't care enough to figure it out right now. - Matt J.
+            const auto utc = spdlog::details::os::gmtime();
+
+            return std::format("{:04}-{:02}-{:02}-{:02}-{:02}-{:02}-UTC", utc.tm_year + 1900, utc.tm_mon + 1,
+                               utc.tm_mday, utc.tm_hour, utc.tm_min, utc.tm_sec);
         }
 
         [[nodiscard]] bool ReserveFile(const std::filesystem::path& path)
@@ -324,6 +328,7 @@ namespace NovelRT::Logging
         {
             const auto path = CreateLogPath(applicationName, logDirectory);
             auto file = std::make_shared<spdlog::sinks::basic_file_sink_mt>(path.native(), false);
+            file->set_formatter(std::make_unique<spdlog::pattern_formatter>(spdlog::pattern_time_type::utc));
             session->Output->add_sink(file);
             session->File = std::move(file);
             session->LogPath = path;
