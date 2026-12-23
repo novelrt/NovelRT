@@ -25,6 +25,7 @@
 #include <NovelRT/Ecs/UI/Components/UIWidgetContainer.hpp>
 
 #include <NovelRT/Ecs/Scripting/UI/BranchTranslationSystem.hpp>
+#include <optional>
 
 void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::CleanupInactiveTrees(Catalogue& catalogue)
 {
@@ -69,7 +70,9 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::IdentifyNewTrees(Cata
                                        TreeInfo{.messageContainer = catalogue.CreateEntity(),
                                                 .message = catalogue.CreateEntity(),
                                                 .choiceContainer = catalogue.CreateEntity(),
-                                                .choices = {}});
+                                                .choices = {},
+                                                .selectedIndex = std::nullopt,
+                                                .lastPrompt = {}});
 
         // TODO: this should be set elsewhere
         transforms.PushComponentUpdateInstruction(
