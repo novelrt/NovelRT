@@ -85,6 +85,10 @@ thirdparty_module(PNG
   URL_HASH SHA512=aae6cdd7d55d78aea820165493e31ea7c0de8b2272b709d334dfe7bac96e24099330f0e9049062fde34b6ea926af50987c390dab1b91bdfe3586b2ee4aed8b33
   OVERRIDE_FIND_PACKAGE
 )
+thirdparty_module(portable_file_dialogs
+  URL https://github.com/samhocevar/portable-file-dialogs/archive/c12ea8c9a727f5320a2b4570aee863bbede2a204.tar.gz
+  URL_HASH SHA256=8f06b35c6017e7e6796cf7393815f7ccde2268a9259d553573da78e2a405b1b2
+)
 
 thirdparty_module(samplerate
   URL https://github.com/libsndfile/libsamplerate/archive/15c392d47e71b9395a759544b3818a1235fe1a1d.zip
@@ -133,6 +137,7 @@ foreach(module
   ZLIB PNG
   spdlog
   cpptrace
+  portable_file_dialogs
   stduuid
   TBB
   VulkanMemoryAllocator

@@ -19,4 +19,6 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Logging
       spdlog::spdlog
       TBB::tbb
     PRIVATE
-      cpptrace::cpptrace)
+      cpptrace::cpptrace
+      portable_file_dialogs
+      )

@@ -11,6 +11,7 @@
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <spdlog/spdlog.h>
 
+#include <portable-file-dialogs.h>
 #include <tbb/mutex.h>
 
 #include <chrono>
@@ -434,8 +435,32 @@ namespace NovelRT::Logging
                 spdlog::logger fatal("Fatal", session->File);
                 fatal.error("Unhandled exception: {}\n{}", message, trace);
                 fatal.flush();
+
+                const auto utf8Path = session->LogPath.u8string();
+                const std::string path(utf8Path.begin(), utf8Path.end());
+
+                pfd::message(
+                    "Fatal error in game",
+                    "We're sorry, something went wrong and NovelRT could not recover! More information below:\n\n" +
+                        message + "\n\nLog file:\n" + path,
+                    pfd::choice::ok, pfd::icon::error)
+                    .result();
             }
+            else
+            {
+                pfd::message(
+                    "Fatal error in game",
+                    "We're sorry, something went wrong and NovelRT could not recover! More information below:\n\n" +
+                        message +
+
+                        "\n\nWe were unable to write a log file on your system at this time to provide more "
+                        "information.",
+                    pfd::choice::ok, pfd::icon::error)
+                    .result();
+            }
+
             std::cerr << "Unhandled exception: " << message << '\n' << trace << '\n';
+
             UnregisterLoggers(session);
         }
     }
