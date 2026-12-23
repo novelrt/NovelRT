@@ -19,8 +19,11 @@
 #include <ctime>
 #include <exception>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <mutex>
+#include <spdlog/details/os.h>
+#include <sstream>
 #include <stdexcept>
 #include <utility>
 
@@ -191,13 +194,10 @@ namespace NovelRT::Logging
 
         [[nodiscard]] std::string GetTimestamp()
         {
-            // this is kind of cursed to read without this. - Matt J.
-            using namespace std::chrono;
-
-            const auto now = floor<seconds>(system_clock::now());
-            const zoned_time local{current_zone(), now};
-
-            return std::format("{:%Y-%m-%d-%H-%M-%S}", local.get_local_time());
+            const auto local = spdlog::details::os::localtime();
+            std::ostringstream timestamp;
+            timestamp << std::put_time(&local, "%Y-%m-%d-%H-%M-%S");
+            return timestamp.str();
         }
 
         [[nodiscard]] bool ReserveFile(const std::filesystem::path& path)

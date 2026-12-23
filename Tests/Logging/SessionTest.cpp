@@ -52,7 +52,7 @@ namespace
         throw std::runtime_error("test exception message");
     }
 
-    void ThrowWorkerException()
+    [[noreturn]] void ThrowWorkerException()
     {
         throw std::runtime_error("worker exception message");
     }
@@ -232,14 +232,10 @@ namespace
                     {
                         if (!scheduled.exchange(true))
                         {
-                            catalogue.ScheduleWithCompletion(
-                                []() -> int
-                                {
-                                    ThrowWorkerException();
-                                    return 0;
-                                },
-                                [](NovelRT::Timing::Timestamp, NovelRT::Timing::Timestamp::duration,
-                                   NovelRT::Ecs::Catalogue, int) {});
+                            catalogue.ScheduleWithCompletion([]() -> int { ThrowWorkerException(); },
+                                                             [](NovelRT::Timing::Timestamp,
+                                                                NovelRT::Timing::Timestamp::duration,
+                                                                NovelRT::Ecs::Catalogue, int) {});
                         }
                     }));
                 for (int iteration = 0; iteration < 2000; ++iteration)
