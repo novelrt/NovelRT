@@ -96,21 +96,21 @@ while true do
   local chosen = choice "This is a choice" { "Option 1", "Option 2" }
   if chosen == 1 then
     narrator "You chose the first option."
-    else
-      narrator "You chose the second option."
-      break
-      end
-      end
+  else
+    narrator "You chose the second option."
+    break
+  end
+end
 
-      enterNovelChan()
-      novelchan "Hi! I'm Novel-chan!"
-      startle()
-      milk "Moooooo...."
-      novelchan "Goodness! I didn't know high quality artwork could speak!"
-      spin()
-      milk "MOOOOOOOOoooooooo...!"
-      novelchan "Uh...?"
-      stopSpin()
-      milk "MOO!"
-      what()
-      novelchan "Well, that was certainly weird!"
+enterNovelChan()
+novelchan "Hi! I'm Novel-chan!"
+startle()
+milk "Moooooo...."
+novelchan "Goodness! I didn't know high quality artwork could speak!"
+spin()
+milk "MOOOOOOOOoooooooo...!"
+novelchan "Uh...?"
+stopSpin()
+milk "MOO!"
+what()
+novelchan "Well, that was certainly weird!"
