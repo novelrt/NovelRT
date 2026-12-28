@@ -264,7 +264,7 @@ The speaker to use
 The property of the speaker to animate. Your options for property are `position`, `scale` and `rotation`.
 
 `easing = "out_sine",`
-The type of easing you want. You can see animated examples of how each of them work [HERE] (https://easings.net/)
+The type of easing you want. You can see animated examples of how each of them work [HERE](https://easings.net/)
 
 Valid values are `linear`, `in_quadratic`, `out_quadratic`, `in_out_quadratic`, `in_cubic`, `out_cubic`, `in_out_cubic`, `in_sine`, `out_sine` and `in_out_sine`.
 
@@ -291,7 +291,7 @@ The actual value. Between one and four numbers are permitted, the number of whic
 
 Animating the position or scale requires two values, while animating the rotation requires one.
 
-The full documentation for these options as written by the Monica, engineer who implemented them can be found here(https://github.com/novelrt/NovelRT/pull/766) 
+The full documentation for these options as written by the Monica, engineer who implemented them can be found [here](https://github.com/novelrt/NovelRT/pull/766) 
 
 ------
 
@@ -546,9 +546,9 @@ To update your project to the latest version of NovelRT:
 
 ### If You're Stuck
 
-Need help? Feel free to join the NovelRT Discord(https://discord.com/invite/V7SgCkm)
+Need help? Feel free to join the NovelRT [Discord](https://discord.com/invite/V7SgCkm)
 
-Want to submit a bug report? You can do so here(https://github.com/novelrt/NovelRT/issues)
+Want to submit a bug report? You can do so [here](https://github.com/novelrt/NovelRT/issues)
 
 Learning to code for the first time can definitely be super intimidating, but speaking as someone who thought she would not be able to do this, it definitely is possible, and not as hard as it looks! Just take things slow, read your crash and error reports, and don't be afraid to ask for help. The devs and maintainers are super friendly and eager to help in the Discord so please reach out if you need anything.
 
