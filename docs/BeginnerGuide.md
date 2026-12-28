@@ -542,3 +542,14 @@ To update your project to the latest version of NovelRT:
 - Copy your **Resources** folder from your current working project folder that's running the previous version of the engine.
 
 - Delete the **Resources** folder in your new project folder running on the new engine, and replace it with your copied Resources folder.
+
+
+### If You're Stuck
+
+Need help? Feel free to join the NovelRT Discord(https://discord.com/invite/V7SgCkm)
+
+Want to submit a bug report? You can do so here(https://github.com/novelrt/NovelRT/issues)
+
+Learning to code for the first time can definitely be super intimidating, but speaking as someone who thought she would not be able to do this, it definitely is possible, and not as hard as it looks! Just take things slow, read your crash and error reports, and don't be afraid to ask for help. The devs and maintainers are super friendly and eager to help in the Discord so please reach out if you need anything.
+
+Good luck, go make games!
