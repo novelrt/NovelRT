@@ -44,7 +44,13 @@ namespace NovelRT::Graphics
 
         [[nodiscard]] inline static RGBAColour FromScalar(Maths::GeoVector4F rgba) noexcept
         {
-            return FromClamped(int(rgba.x * 255.0f), int(rgba.y * 255.0f), int(rgba.z * 255.0f), int(rgba.w * 255.0f));
+            return 
+            {
+                static_cast<uint8_t>(int(rgba.x * 255.0f)), 
+                static_cast<uint8_t>(int(rgba.y * 255.0f)), 
+                static_cast<uint8_t>(int(rgba.z * 255.0f)), 
+                static_cast<uint8_t>(int(rgba.w * 255.0f))
+            };
         }
 
         RGBAColour(uint8_t initialR, uint8_t initialG, uint8_t initialB, uint8_t initialA) noexcept
@@ -84,42 +90,90 @@ namespace NovelRT::Graphics
 
         [[nodiscard]] inline RGBAColour operator+(RGBAColour other) const noexcept
         {
-            return FromClamped(r + other.r, g + other.g, b + other.b, a + other.a);
+            return 
+            {
+                static_cast<uint8_t>(r + other.r), 
+                static_cast<uint8_t>(g + other.g), 
+                static_cast<uint8_t>(b + other.b), 
+                static_cast<uint8_t>(a + other.a)
+            };
         }
 
         [[nodiscard]] inline RGBAColour operator-(RGBAColour other) const noexcept
         {
-            return FromClamped(r - other.r, g - other.g, b - other.b, a - other.a);
+            return 
+            {
+                static_cast<uint8_t>(r - other.r), 
+                static_cast<uint8_t>(g - other.g), 
+                static_cast<uint8_t>(b - other.b), 
+                static_cast<uint8_t>(a - other.a)
+            };
         }
 
         [[nodiscard]] inline RGBAColour operator*(RGBAColour other) const noexcept
         {
-            return FromClamped(r * other.r, g * other.g, b * other.b, a * other.a);
+            return 
+            {
+                static_cast<uint8_t>(r * other.r), 
+                static_cast<uint8_t>(g * other.g), 
+                static_cast<uint8_t>(b * other.b), 
+                static_cast<uint8_t>(a * other.a)
+            };
         }
 
         [[nodiscard]] inline RGBAColour operator/(RGBAColour other) const noexcept
         {
-            return FromClamped(r / other.r, g / other.g, b / other.b, a / other.a);
+            return 
+            {
+                static_cast<uint8_t>(r / other.r), 
+                static_cast<uint8_t>(g / other.g), 
+                static_cast<uint8_t>(b / other.b), 
+                static_cast<uint8_t>(a / other.a)
+            };
         }
 
         [[nodiscard]] inline RGBAColour operator+(float other) const noexcept
         {
-            return FromClamped(r + other, g + other, b + other, a + other);
+            return 
+            {
+                static_cast<uint8_t>(r + other), 
+                static_cast<uint8_t>(g + other), 
+                static_cast<uint8_t>(b + other), 
+                static_cast<uint8_t>(a + other)
+            };
         }
 
         [[nodiscard]] inline RGBAColour operator-(float other) const noexcept
         {
-            return FromClamped(r - other, g - other, b - other, a - other);
+            return 
+            {
+                static_cast<uint8_t>(r - other), 
+                static_cast<uint8_t>(g - other), 
+                static_cast<uint8_t>(b - other), 
+                static_cast<uint8_t>(a - other)
+            };
         }
 
         [[nodiscard]] inline RGBAColour operator*(float other) const noexcept
         {
-            return FromClamped(r * other, g * other, b * other, a * other);
+            return 
+            {
+                static_cast<uint8_t>(r * other), 
+                static_cast<uint8_t>(g * other), 
+                static_cast<uint8_t>(b * other), 
+                static_cast<uint8_t>(a * other)
+            };
         }
 
         [[nodiscard]] inline RGBAColour operator/(float other) const noexcept
         {
-            return FromClamped(r / other, g / other, b / other, a / other);
+            return 
+            {
+                static_cast<uint8_t>(r / other), 
+                static_cast<uint8_t>(g / other), 
+                static_cast<uint8_t>(b / other), 
+                static_cast<uint8_t>(a / other)
+            };
         }
 
         inline RGBAColour& operator+=(RGBAColour other) noexcept

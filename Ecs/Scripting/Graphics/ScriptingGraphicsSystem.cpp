@@ -1,6 +1,7 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include "NovelRT/Graphics/RGBAColour.hpp"
 #include <NovelRT/Exceptions/InvalidOperationException.hpp>
 
 #include <NovelRT/Ecs/Catalogue.hpp>
@@ -368,11 +369,25 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::ApplySpriteUpda
             {
                 NovelRT::Ecs::Graphics::Components::Sprite spriteComp{};
 
-                unused(sprites.TryGetComponent(character.sprite, spriteComp));
-
-                spriteComp.assetId = character.activePose;
-
-                sprites.PushComponentUpdateInstruction(character.sprite, spriteComp);
+                if(!sprites.TryGetComponent(character.sprite, spriteComp))
+                {
+                    sprites.PushComponentUpdateInstruction(character.sprite, 
+                        Ecs::Graphics::Components::Sprite
+                        {
+                            .assetId = character.activePose
+                        }
+                    );
+                }
+                else 
+                {
+                    sprites.PushComponentUpdateInstruction(character.sprite, 
+                        Ecs::Graphics::Components::Sprite
+                        {
+                            .assetId = character.activePose,
+                            .tint = NovelRT::Graphics::RGBAColour{0,0,0,0}
+                        }
+                    );
+                }
             }
 
             if (!transforms.HasComponent(character.sprite))
