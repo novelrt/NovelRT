@@ -36,9 +36,9 @@ local startle = cue.compound({
     easing = "linear",
     duration = 3.0,
     kind = "oneshot",
-    value_kind = "target",
+    value_kind = "offset",
 
-    0.8,
+    0.2,
     0,
     0,
     1,
