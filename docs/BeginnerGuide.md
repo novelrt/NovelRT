@@ -4,7 +4,7 @@
 
 I'm writing this beginner guide for people who, like me, know basically nothing about code and computers, but who want to use this game engine to create visual novels. If you already have an understanding of the above, please instead refer to the [intermediate guide](https://novelrt.readthedocs.io/en/latest/Build.html).
 
-Novel RT does not run like your typical game engine. The biggest difference that you’ll notice straight away is that it doesn't have an editor; there is no program to open in order to make your game, it runs off a series of code scripts that can be written in Notepad (or another coding program), and those scripts run together as a game.
+NovelRT does not run like your typical game engine. The biggest difference that you’ll notice straight away is that it doesn't have an editor; there is no program to open in order to make your game, it runs off a series of code scripts that can be written in Notepad (or another coding program), and those scripts run together as a game.
 
 Much of this will sound intimidating to users who have never touched scripts or code before in their lives, but this guide - written by an artist who had never touched scripts or code before in her life either before now - will hopefully demystify this process, make it seem less intimidating and show NovelRT to be the easy and accessible game engine that it truly is.
 
