@@ -205,7 +205,7 @@ You can repeat this process for as many speakers and characters as you like.
 
 #### Sprites
 
-"Sprite" is a game development word that basically just means 2D image. It is recommended that you don't make your sprites too large, as this can cause latency. NovelRT runs at 1080p so a good size for your sprites would be 1500x1500px and then you can scale as necessary. It is a good idea to create test assets and try out sprite sizes before you commit to final art!
+"Sprite" is a game development word that basically just means 2D image. It is recommended that you don't make your sprites too large, as this can cause latency. NovelRT runs with a reference resolution of 1080p so a good size for your sprites would be 1500x1500px and then you can scale as necessary. It is a good idea to create test assets and try out sprite sizes before you commit to final art!
 
 There is a built-in way to get sprites to disappear from the screen by using the cue.exit command in your script (more on this in another section), but another way to get your characters to disappear from the screen is to create a transparent PNG and save it to the Images folder. You can then create a "disappear" pose and set the sprite to be the transparent PNG, which will make it disappear until you bring it back with another pose change.
 
