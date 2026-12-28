@@ -194,7 +194,7 @@ local flora = speaker "Flora" {
   }
 }
 ```
-The first word in the pose line is what I'm defining as my choice for how I will write it in the script later. You can do whatever you want here, just try to make it memorable so you know which sprite you want to evoke.
+The first word in the pose line is what I'm defining as my choice for how I will write it in the script later. You can do whatever you want here, just try to make it memorable so you know which sprite you want to use.
 
 What you call the pose does not have to match the actual image file name.
 
