@@ -68,7 +68,7 @@ So far, there's not much here:
 ```
 "scriptPath": "Scripts/Sample.lua"
 ```
-This means that the game will read the script "sample.lua" which is within the **Scripts** folder within the Bin.
+This means that the game will read the script "sample.lua" which is within the **Scripts** folder within the **Bin** folder.
 
 ```
 "backgroundImagePath": "Images/SampleBG.png"
