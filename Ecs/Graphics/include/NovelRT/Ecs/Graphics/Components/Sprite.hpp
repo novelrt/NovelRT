@@ -14,7 +14,13 @@ namespace NovelRT::Ecs::Graphics::Components
 
         inline Sprite& operator+=(const Sprite& other)
         {
-            *this = other;
+            if (!other.assetId.is_nil())
+            {
+                assetId = other.assetId;
+            }
+
+            tint += other.tint;
+
             return *this;
         }
 

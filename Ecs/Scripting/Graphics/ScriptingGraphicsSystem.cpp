@@ -1,6 +1,7 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include "NovelRT/Graphics/RGBAColour.hpp"
 #include <NovelRT/Exceptions/InvalidOperationException.hpp>
 
 #include <NovelRT/Ecs/Catalogue.hpp>
@@ -19,9 +20,36 @@
 
 #include <NovelRT/Ecs/Scripting/Graphics/ScriptingGraphicsSystem.hpp>
 
+#include <NovelRT/Utilities/Macros.hpp>
+
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <type_traits>
 #include <variant>
+
+namespace NovelRT::Ecs::Animation
+{
+    template<>
+    struct DefaultTweenInterpolator<NovelRT::Graphics::RGBAColour>
+    {
+        using Colour = NovelRT::Graphics::RGBAColour;
+
+        Colour operator()(const Colour& start, const Colour& target, float progress) const
+        {
+            const auto channel = [progress](uint8_t from, uint8_t to)
+            {
+                const float value =
+                    static_cast<float>(from) + ((static_cast<float>(to) - static_cast<float>(from)) * progress);
+
+                return static_cast<uint8_t>(std::lround(std::clamp(value, 0.0f, 255.0f)));
+            };
+
+            return Colour{channel(start.r, target.r), channel(start.g, target.g), channel(start.b, target.b),
+                          channel(start.a, target.a)};
+        }
+    };
+}
 
 void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::CleanupInactiveTrees(Catalogue& catalogue)
 {
@@ -67,14 +95,15 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
         auto characterIt = info.knownCharacters.find(speaker);
         if (characterIt == info.knownCharacters.end())
         {
-            CharacterInfo characterInfo{.knownPoses = {}, .runningAnimations = {}, .activePose = {}, .sprite = catalogue.CreateEntity()};
+            CharacterInfo characterInfo{
+                .knownPoses = {}, .runningAnimations = {}, .activePose = {}, .sprite = catalogue.CreateEntity()};
             characterIt = info.knownCharacters.emplace_hint(characterIt, speaker, characterInfo);
         }
 
         return characterIt;
     };
 
-    auto updatePoses = [this,getOrCreateCharacter](Catalogue& catalogue, TreeInfo& info, auto* cue)
+    auto updatePoses = [this, getOrCreateCharacter](Catalogue& catalogue, TreeInfo& info, auto* cue)
     {
         auto characterIt = getOrCreateCharacter(catalogue, info, cue->Speaker);
 
@@ -94,9 +123,11 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
         characterInfo.activePose = poseIt->second;
     };
 
-    auto queueAnimation = [getOrCreateCharacter](Catalogue& catalogue, TreeInfo& info, Components::AnimateCue* animation)
+    auto queueAnimation =
+        [getOrCreateCharacter](Catalogue& catalogue, TreeInfo& info, Components::AnimateCue* animation)
     {
-        constexpr auto getTweenMethod = []<auto Member>(NovelRT::Scripting::Cues::ValueKind kind, NovelRT::Scripting::Cues::Easing easing)
+        constexpr auto getTweenMethod =
+            []<auto Member>(NovelRT::Scripting::Cues::ValueKind kind, NovelRT::Scripting::Cues::Easing easing)
         {
             switch (kind)
             {
@@ -104,25 +135,35 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
                     switch (easing)
                     {
                         case NovelRT::Scripting::Cues::Easing::Linear:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::Linear>::ToTarget;
+                            return NovelRT::Ecs::Animation::Tween<Member,
+                                                                  NovelRT::Ecs::Animation::Easing::Linear>::ToTarget;
                         case NovelRT::Scripting::Cues::Easing::InQuadratic:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::InQuadratic>::ToTarget;
+                            return NovelRT::Ecs::Animation::Tween<
+                                Member, NovelRT::Ecs::Animation::Easing::InQuadratic>::ToTarget;
                         case NovelRT::Scripting::Cues::Easing::OutQuadratic:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::OutQuadratic>::ToTarget;
+                            return NovelRT::Ecs::Animation::Tween<
+                                Member, NovelRT::Ecs::Animation::Easing::OutQuadratic>::ToTarget;
                         case NovelRT::Scripting::Cues::Easing::InOutQuadratic:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::InOutQuadratic>::ToTarget;
+                            return NovelRT::Ecs::Animation::Tween<
+                                Member, NovelRT::Ecs::Animation::Easing::InOutQuadratic>::ToTarget;
                         case NovelRT::Scripting::Cues::Easing::InCubic:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::InCubic>::ToTarget;
+                            return NovelRT::Ecs::Animation::Tween<Member,
+                                                                  NovelRT::Ecs::Animation::Easing::InCubic>::ToTarget;
                         case NovelRT::Scripting::Cues::Easing::OutCubic:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::OutCubic>::ToTarget;
+                            return NovelRT::Ecs::Animation::Tween<Member,
+                                                                  NovelRT::Ecs::Animation::Easing::OutCubic>::ToTarget;
                         case NovelRT::Scripting::Cues::Easing::InOutCubic:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::InOutCubic>::ToTarget;
+                            return NovelRT::Ecs::Animation::Tween<
+                                Member, NovelRT::Ecs::Animation::Easing::InOutCubic>::ToTarget;
                         case NovelRT::Scripting::Cues::Easing::InSine:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::InSine>::ToTarget;
+                            return NovelRT::Ecs::Animation::Tween<Member,
+                                                                  NovelRT::Ecs::Animation::Easing::InSine>::ToTarget;
                         case NovelRT::Scripting::Cues::Easing::OutSine:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::OutSine>::ToTarget;
+                            return NovelRT::Ecs::Animation::Tween<Member,
+                                                                  NovelRT::Ecs::Animation::Easing::OutSine>::ToTarget;
                         case NovelRT::Scripting::Cues::Easing::InOutSine:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::InOutSine>::ToTarget;
+                            return NovelRT::Ecs::Animation::Tween<Member,
+                                                                  NovelRT::Ecs::Animation::Easing::InOutSine>::ToTarget;
 
                         default:
                             throw NovelRT::Exceptions::InvalidOperationException("Unknown easing");
@@ -132,25 +173,35 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
                     switch (easing)
                     {
                         case NovelRT::Scripting::Cues::Easing::Linear:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::Linear>::ByOffset;
+                            return NovelRT::Ecs::Animation::Tween<Member,
+                                                                  NovelRT::Ecs::Animation::Easing::Linear>::ByOffset;
                         case NovelRT::Scripting::Cues::Easing::InQuadratic:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::InQuadratic>::ByOffset;
+                            return NovelRT::Ecs::Animation::Tween<
+                                Member, NovelRT::Ecs::Animation::Easing::InQuadratic>::ByOffset;
                         case NovelRT::Scripting::Cues::Easing::OutQuadratic:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::OutQuadratic>::ByOffset;
+                            return NovelRT::Ecs::Animation::Tween<
+                                Member, NovelRT::Ecs::Animation::Easing::OutQuadratic>::ByOffset;
                         case NovelRT::Scripting::Cues::Easing::InOutQuadratic:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::InOutQuadratic>::ByOffset;
+                            return NovelRT::Ecs::Animation::Tween<
+                                Member, NovelRT::Ecs::Animation::Easing::InOutQuadratic>::ByOffset;
                         case NovelRT::Scripting::Cues::Easing::InCubic:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::InCubic>::ByOffset;
+                            return NovelRT::Ecs::Animation::Tween<Member,
+                                                                  NovelRT::Ecs::Animation::Easing::InCubic>::ByOffset;
                         case NovelRT::Scripting::Cues::Easing::OutCubic:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::OutCubic>::ByOffset;
+                            return NovelRT::Ecs::Animation::Tween<Member,
+                                                                  NovelRT::Ecs::Animation::Easing::OutCubic>::ByOffset;
                         case NovelRT::Scripting::Cues::Easing::InOutCubic:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::InOutCubic>::ByOffset;
+                            return NovelRT::Ecs::Animation::Tween<
+                                Member, NovelRT::Ecs::Animation::Easing::InOutCubic>::ByOffset;
                         case NovelRT::Scripting::Cues::Easing::InSine:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::InSine>::ByOffset;
+                            return NovelRT::Ecs::Animation::Tween<Member,
+                                                                  NovelRT::Ecs::Animation::Easing::InSine>::ByOffset;
                         case NovelRT::Scripting::Cues::Easing::OutSine:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::OutSine>::ByOffset;
+                            return NovelRT::Ecs::Animation::Tween<Member,
+                                                                  NovelRT::Ecs::Animation::Easing::OutSine>::ByOffset;
                         case NovelRT::Scripting::Cues::Easing::InOutSine:
-                            return NovelRT::Ecs::Animation::Tween<Member, NovelRT::Ecs::Animation::Easing::InOutSine>::ByOffset;
+                            return NovelRT::Ecs::Animation::Tween<Member,
+                                                                  NovelRT::Ecs::Animation::Easing::InOutSine>::ByOffset;
 
                         default:
                             throw NovelRT::Exceptions::InvalidOperationException("Unknown easing");
@@ -166,47 +217,64 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
             switch (kind)
             {
                 case NovelRT::Scripting::Cues::AnimationKind::OneShot:
-                    return NovelRT::Ecs::Animation::TweenOptions{ .repetition = NovelRT::Ecs::Animation::TweenCycles{1}, .loopMode = NovelRT::Ecs::Animation::TweenLoopMode::Repeat };
+                    return NovelRT::Ecs::Animation::TweenOptions{.repetition = NovelRT::Ecs::Animation::TweenCycles{1},
+                                                                 .loopMode =
+                                                                     NovelRT::Ecs::Animation::TweenLoopMode::Repeat};
                 case NovelRT::Scripting::Cues::AnimationKind::Repeating:
-                    return NovelRT::Ecs::Animation::TweenOptions{ .repetition = NovelRT::Ecs::Animation::TweenForever{}, .loopMode = NovelRT::Ecs::Animation::TweenLoopMode::Repeat };
+                    return NovelRT::Ecs::Animation::TweenOptions{.repetition = NovelRT::Ecs::Animation::TweenForever{},
+                                                                 .loopMode =
+                                                                     NovelRT::Ecs::Animation::TweenLoopMode::Repeat};
                 case NovelRT::Scripting::Cues::AnimationKind::Looping:
-                    return NovelRT::Ecs::Animation::TweenOptions{ .repetition = NovelRT::Ecs::Animation::TweenForever{}, .loopMode = NovelRT::Ecs::Animation::TweenLoopMode::PingPong };
+                    return NovelRT::Ecs::Animation::TweenOptions{.repetition = NovelRT::Ecs::Animation::TweenForever{},
+                                                                 .loopMode =
+                                                                     NovelRT::Ecs::Animation::TweenLoopMode::PingPong};
                 default:
                     throw NovelRT::Exceptions::InvalidOperationException("Unknown animation kind");
             }
         };
 
-
         auto characterIt = getOrCreateCharacter(catalogue, info, animation->Speaker);
         auto& characterInfo = characterIt->second;
-        auto systemId = std::visit([&characterInfo,&animation,&catalogue,getTweenMethod,getTweenOptions](auto&& arg)
-        {
-            auto options = getTweenOptions(animation->AnimationKind);
-            auto duration = std::chrono::duration_cast<NovelRT::Timing::GameClock::duration>(std::chrono::duration<double>(animation->DurationSeconds));
+        auto systemId = std::visit(
+            [&characterInfo, &animation, &catalogue, getTweenMethod, getTweenOptions](auto&& arg)
+            {
+                auto options = getTweenOptions(animation->AnimationKind);
+                auto duration = std::chrono::duration_cast<NovelRT::Timing::GameClock::duration>(
+                    std::chrono::duration<double>(animation->DurationSeconds));
 
-            using T = std::decay_t<decltype(arg)>;
-            if constexpr (std::is_same_v<T, Components::AnimateSpritePositionCue>)
-            {
-                return (getTweenMethod.template operator()<&NovelRT::Ecs::Components::TransformComponent::position>(animation->ValueKind, animation->Easing))(catalogue, characterInfo.sprite, arg.TargetOrOffset, duration, options, {});
-            }
-            else if constexpr (std::is_same_v<T, Components::AnimateSpriteScaleCue>)
-            {
-                return (getTweenMethod.template operator()<&NovelRT::Ecs::Components::TransformComponent::scale>(animation->ValueKind, animation->Easing))(catalogue, characterInfo.sprite, arg.TargetOrOffset, duration, options, {});
-            }
-            else if constexpr (std::is_same_v<T, Components::AnimateSpriteRotationCue>)
-            {
-                return (getTweenMethod.template operator()<&NovelRT::Ecs::Components::TransformComponent::rotationInRadians>(animation->ValueKind, animation->Easing))(catalogue, characterInfo.sprite, (float)arg.TargetOrOffset, duration, options, {});
-            }
-            else if constexpr (std::is_same_v<T, Components::AnimateSpriteTintCue>)
-            {
-                auto colour = NovelRT::Graphics::RGBAColour::FromScalar(arg.TargetOrOffset);
-                return (getTweenMethod.template operator()<&NovelRT::Ecs::Graphics::Components::Sprite::tint>(animation->ValueKind, animation->Easing))(catalogue, characterInfo.sprite, colour, duration, options, {});
-            }
-            else
-            {
-                static_assert(false, "Unhandled type!");
-            }
-        }, animation->Target);
+                using T = std::decay_t<decltype(arg)>;
+                if constexpr (std::is_same_v<T, Components::AnimateSpritePositionCue>)
+                {
+                    return (getTweenMethod.template operator()<&NovelRT::Ecs::Components::TransformComponent::position>(
+                        animation->ValueKind, animation->Easing))(catalogue, characterInfo.sprite, arg.TargetOrOffset,
+                                                                  duration, options, {});
+                }
+                else if constexpr (std::is_same_v<T, Components::AnimateSpriteScaleCue>)
+                {
+                    return (getTweenMethod.template operator()<&NovelRT::Ecs::Components::TransformComponent::scale>(
+                        animation->ValueKind, animation->Easing))(catalogue, characterInfo.sprite, arg.TargetOrOffset,
+                                                                  duration, options, {});
+                }
+                else if constexpr (std::is_same_v<T, Components::AnimateSpriteRotationCue>)
+                {
+                    return (getTweenMethod
+                                .template operator()<&NovelRT::Ecs::Components::TransformComponent::rotationInRadians>(
+                                    animation->ValueKind, animation->Easing))(
+                        catalogue, characterInfo.sprite, (float)arg.TargetOrOffset, duration, options, {});
+                }
+                else if constexpr (std::is_same_v<T, Components::AnimateSpriteTintCue>)
+                {
+                    auto colour = NovelRT::Graphics::RGBAColour::FromScalar(arg.TargetOrOffset);
+                    return (getTweenMethod.template operator()<&NovelRT::Ecs::Graphics::Components::Sprite::tint>(
+                        animation->ValueKind, animation->Easing))(catalogue, characterInfo.sprite, colour, duration,
+                                                                  options, {});
+                }
+                else
+                {
+                    static_assert(false, "Unhandled type!");
+                }
+            },
+            animation->Target);
 
         characterInfo.runningAnimations.emplace_back(animation->Key, systemId);
     };
@@ -227,16 +295,18 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
             return;
         }
 
-        auto animationIt = std::find_if(characterInfo.runningAnimations.begin(), characterInfo.runningAnimations.end(), [&targetKey = cue->Key](const auto& tuple)
-        {
-            auto [key, _] = tuple;
+        auto animationIt = std::find_if(characterInfo.runningAnimations.begin(), characterInfo.runningAnimations.end(),
+                                        [&targetKey = cue->Key](const auto& tuple)
+                                        {
+                                            auto [key, _] = tuple;
 
-            return key == targetKey;
-        });
+                                            return key == targetKey;
+                                        });
 
         if (animationIt == characterInfo.runningAnimations.end())
         {
-            throw NovelRT::Exceptions::InvalidOperationException("Unknown animation with key '" + cue->Key.value() + "'");
+            throw NovelRT::Exceptions::InvalidOperationException("Unknown animation with key '" + cue->Key.value() +
+                                                                 "'");
         }
 
         auto [_, system] = *animationIt;
@@ -244,7 +314,8 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
         characterInfo.runningAnimations.erase(animationIt);
     };
 
-    auto [cueCollections, transforms] = catalogue.GetComponentViews<Components::CueCollection, NovelRT::Ecs::Components::TransformComponent>();
+    auto [cueCollections, transforms] =
+        catalogue.GetComponentViews<Components::CueCollection, NovelRT::Ecs::Components::TransformComponent>();
 
     for (auto& [entity, info] : _activeTrees)
     {
@@ -255,7 +326,7 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
 
         auto cueCollection = cueCollections.GetComponent(entity);
         std::vector<Components::Cue>& cues = *cueCollection.cues;
-        for (auto it = cues.begin(); it != cues.end(); )
+        for (auto it = cues.begin(); it != cues.end();)
         {
             if (Components::AnimateCue* animate = std::get_if<Components::AnimateCue>(&*it))
             {
@@ -273,8 +344,7 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
                                         NovelRT::Ecs::Components::TransformComponent{
                                             .position = enterSpeaker->Position,
                                             .scale = enterSpeaker->Scale,
-                                            .rotationInRadians = float(enterSpeaker->RotationInRadians)
-                                        });
+                                            .rotationInRadians = float(enterSpeaker->RotationInRadians)});
 
                 it = cues.erase(it);
                 continue;
@@ -307,10 +377,10 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
 
 void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::ApplySpriteUpdates(Catalogue& catalogue)
 {
-    auto [sprites, transforms, entityGraph] = catalogue.GetComponentViews<
-        NovelRT::Ecs::Graphics::Components::Sprite,
-        NovelRT::Ecs::Components::TransformComponent,
-        NovelRT::Ecs::Components::EntityGraphComponent>();
+    auto [sprites, transforms, entityGraph] =
+        catalogue
+            .GetComponentViews<NovelRT::Ecs::Graphics::Components::Sprite, NovelRT::Ecs::Components::TransformComponent,
+                               NovelRT::Ecs::Components::EntityGraphComponent>();
 
     for (const auto& [entity, info] : _activeTrees)
     {
@@ -322,19 +392,27 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::ApplySpriteUpda
             }
             else
             {
-                sprites.PushComponentUpdateInstruction(character.sprite,
-                                                       NovelRT::Ecs::Graphics::Components::Sprite{
-                                                           .assetId = character.activePose
-                                                       });
+                NovelRT::Ecs::Graphics::Components::Sprite spriteComp{};
+
+                if (!sprites.TryGetComponent(character.sprite, spriteComp))
+                {
+                    sprites.PushComponentUpdateInstruction(
+                        character.sprite, Ecs::Graphics::Components::Sprite{.assetId = character.activePose});
+                }
+                else
+                {
+                    sprites.PushComponentUpdateInstruction(
+                        character.sprite,
+                        Ecs::Graphics::Components::Sprite{.assetId = character.activePose,
+                                                          .tint = NovelRT::Graphics::RGBAColour{0, 0, 0, 0}});
+                }
             }
 
             if (!transforms.HasComponent(character.sprite))
             {
-                transforms.PushComponentUpdateInstruction(character.sprite,
-                                                          NovelRT::Ecs::Components::TransformComponent{
-                                                              .position = {0, 0},
-                                                              .scale = {1, 1}
-                                                          });
+                transforms.PushComponentUpdateInstruction(
+                    character.sprite,
+                    NovelRT::Ecs::Components::TransformComponent{.position = {0, 0}, .scale = {1, 1}});
             }
 
             if (!entityGraph.HasComponent(character.sprite))
@@ -352,8 +430,8 @@ NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::ScriptingGraphicsSys
 }
 
 void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::Update(Timing::Timestamp /* now */,
-                                                                              Timing::Timestamp::duration /* delta */,
-                                                                              Catalogue catalogue)
+                                                                        Timing::Timestamp::duration /* delta */,
+                                                                        Catalogue catalogue)
 {
     CleanupInactiveTrees(catalogue);
     IdentifyNewTrees(catalogue);
