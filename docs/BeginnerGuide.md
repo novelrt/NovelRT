@@ -348,8 +348,50 @@ Here, we are defining a way to stop the spinning animation, using the key we def
 When it comes to the duration value, the engine does not yet support directly setting a value, so it instead uses a value that will effectively be immediate, which is what `1e-5` means (it's a maths thing). Because this is not a continuous animation, it does not require a key.
 
 
+#### Colour Tint and Sprite Transparency
+
+We can give a character a colour tint and/or alter the sprite's transparency.
+
+```
+  },
+  cue.animate {
+    speaker = novelchan,
+    property = "tint",
+
+    easing = "linear",
+    duration = 0.4,
+    kind = "oneshot",
+    value_kind = "target",
+    0.7, 0, 0, 1
+  }
+```
+
+`0.7, 0, 0, 1` These values represent **red, green, blue** and **alpha (transparency)** in that order. This example creates a slightly desaturated red with no transparency.
+
+If you wanted to add transparency to this value, it would be `0.7, 0, 0, 0.5` which will make the entire sprite 50% transparent and 70% red.
+
+`0,0,0,0.5` would make the sprite 50% transparent without adding any colour tint.
 
 
+#### Stopping the Colour Tint and Sprite Transparency
+
+To stop the colour tint and sprite transparency, we create a new cue.animate which will revert the sprite back to how it was.
+
+```
+local tintrevert = cue.animate {
+    speaker = novelchan,
+    property = "tint",
+    key = "tintrevert",
+    easing = "linear",
+    duration = 0.4,
+    kind = "oneshot",
+    value_kind = "target",
+    1, 1, 1, 1
+}
+```
+"tintrevert" can be anything you like, as long as you define it on the first line after "local". 
+
+`1, 1, 1, 1` will revert the sprite back to its default state without any added tint or transparency.
 
 #### A List of Cue Commands 
 
