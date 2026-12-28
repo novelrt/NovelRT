@@ -264,7 +264,7 @@ The speaker to use
 The property of the speaker to animate. Your options for property are `position`, `scale` and `rotation`.
 
 `easing = "out_sine",`
-The type of easing you want. You can see animated examples of how each of them work [HERE](https://easings.net/)
+The type of easing you want. You can see animated examples of how each of them work [here.](https://easings.net/)
 
 Valid values are `linear`, `in_quadratic`, `out_quadratic`, `in_out_quadratic`, `in_cubic`, `out_cubic`, `in_out_cubic`, `in_sine`, `out_sine` and `in_out_sine`.
 
