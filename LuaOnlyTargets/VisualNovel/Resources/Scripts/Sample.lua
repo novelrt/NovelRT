@@ -33,12 +33,12 @@ local startle = cue.compound({
     speaker = novelchan,
     property = "tint",
 
-    easing = "out_sine",
-    duration = 0.3,
+    easing = "linear",
+    duration = 3.0,
     kind = "oneshot",
-    value_kind = "offset",
+    value_kind = "target",
 
-    1,
+    0.8,
     0,
     0,
     1,

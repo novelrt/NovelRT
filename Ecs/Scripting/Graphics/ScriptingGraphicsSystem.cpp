@@ -23,8 +23,33 @@
 #include <NovelRT/Utilities/Macros.hpp>
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <type_traits>
 #include <variant>
+
+namespace NovelRT::Ecs::Animation
+{
+    template<>
+    struct DefaultTweenInterpolator<NovelRT::Graphics::RGBAColour>
+    {
+        using Colour = NovelRT::Graphics::RGBAColour;
+
+        Colour operator()(const Colour& start, const Colour& target, float progress) const
+        {
+            const auto channel = [progress](uint8_t from, uint8_t to)
+            {
+                const float value =
+                    static_cast<float>(from) + ((static_cast<float>(to) - static_cast<float>(from)) * progress);
+
+                return static_cast<uint8_t>(std::lround(std::clamp(value, 0.0f, 255.0f)));
+            };
+
+            return Colour{channel(start.r, target.r), channel(start.g, target.g), channel(start.b, target.b),
+                          channel(start.a, target.a)};
+        }
+    };
+}
 
 void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::CleanupInactiveTrees(Catalogue& catalogue)
 {
@@ -369,24 +394,17 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::ApplySpriteUpda
             {
                 NovelRT::Ecs::Graphics::Components::Sprite spriteComp{};
 
-                if(!sprites.TryGetComponent(character.sprite, spriteComp))
+                if (!sprites.TryGetComponent(character.sprite, spriteComp))
                 {
-                    sprites.PushComponentUpdateInstruction(character.sprite, 
-                        Ecs::Graphics::Components::Sprite
-                        {
-                            .assetId = character.activePose
-                        }
-                    );
+                    sprites.PushComponentUpdateInstruction(
+                        character.sprite, Ecs::Graphics::Components::Sprite{.assetId = character.activePose});
                 }
-                else 
+                else
                 {
-                    sprites.PushComponentUpdateInstruction(character.sprite, 
-                        Ecs::Graphics::Components::Sprite
-                        {
-                            .assetId = character.activePose,
-                            .tint = NovelRT::Graphics::RGBAColour{0,0,0,0}
-                        }
-                    );
+                    sprites.PushComponentUpdateInstruction(
+                        character.sprite,
+                        Ecs::Graphics::Components::Sprite{.assetId = character.activePose,
+                                                          .tint = NovelRT::Graphics::RGBAColour{0, 0, 0, 0}});
                 }
             }
 
