@@ -65,10 +65,14 @@ If we open up the VNConfig file in Codium (or Notepad, but I'll be saying Codium
 
 So far, there's not much here:
 
-`"scriptPath": "Scripts/Sample.lua"`
+```
+"scriptPath": "Scripts/Sample.lua"
+```
 This means that the game will read the script "sample.lua" which is within the **Scripts** folder within the Bin.
 
-`"backgroundImagePath": "Images/SampleBG.png"`
+```
+"backgroundImagePath": "Images/SampleBG.png"
+```
 This means that background for this script is "SampleBG" which can be found in the **Image** folder within the Bin.
 
 Each script can only have one background, so if you need to change the background, you'll have to create a new script as well.
@@ -130,6 +134,7 @@ Let's look at the code line-by-line and see what it's doing:
 local narrator = speaker "narrator" { }
 ```
 This code creates a narrator, who doesn't have a sprite.
+
 `local narrator` "local" sets up the code to be something that works, "narrator" is what you will type in the script whenever you want this character to begin speaking. You can use any other name here, just whatever you want to use.
 
 `speaker "narrator"` "narrator" is what will appear on-screen to show who is speaking in the game. It's usually a good idea to use a capital letter for names.
@@ -252,26 +257,26 @@ Novel-chan's existing pose
 `cue.animate {`
 This is what we'll use to animate Novel-chan's parameters:
 
-`    speaker = novelchan,`
+`speaker = novelchan,`
 The speaker to use
 
-`    property = "position",`
+`property = "position",`
 The property of the speaker to animate. Your options for property are `position`, `scale` and `rotation`.
 
-`    easing = "out_sine",`
+`easing = "out_sine",`
 The type of easing you want. You can see animated examples of how each of them work [HERE] (https://easings.net/)
 
 Valid values are `linear`, `in_quadratic`, `out_quadratic`, `in_out_quadratic`, `in_cubic`, `out_cubic`, `in_out_cubic`, `in_sine`, `out_sine` and `in_out_sine`.
 
-`    duration = 0.4,`
+`duration = 0.4,`
 The duration of the animation in seconds.
 
-`    kind = "oneshot",`
+`kind = "oneshot",`
 Whether the animation occurs once, jumps back to the beginning and repeats, or cleanly loops back to the beginning.
 
 Valid values are `oneshot`, `repeating` and `looping`.
 
-`    value_kind = "offset",`
+`value_kind = "offset",`
 Whether the value should be interpreted as the final value, or an offset to the current value.
 Valid values are `target` and `offset`.
 
@@ -279,14 +284,14 @@ If it is set to "offset", then the supplied X and Y is treated as a distance to 
 
 If it is set to "target", then the supplied X and Y is treated as a final destination instead, as in, this is where they should be when the animation ends.
 
-`    -0.5, 0`
+`-0.5, 0`
 The amount to either modify it by in the case of offset, or if its a target, the end position on the screen
 
 The actual value. Between one and four numbers are permitted, the number of which depends on which property is being animated:
 
 Animating the position or scale requires two values, while animating the rotation requires one.
 
-The full documentation for these options as written by the Monica, engineer who implemented them can be found [HERE] (https://github.com/novelrt/NovelRT/pull/766) 
+The full documentation for these options as written by the Monica, engineer who implemented them can be found here(https://github.com/novelrt/NovelRT/pull/766) 
 
 ------
 
@@ -314,7 +319,18 @@ local spin = cue.animate {
 }
 ```
 
+This cue for rotation has a `key`, unlike some of the other animations. This exists because, since it is a continuous animation, it will need to be stopped at some point. The key allows us to use `cue.stop_animate`.
 
+#### Stopping an Animation
+
+```
+local stopSpin = cue.compound {
+  cue.stop_animate {
+    speaker = milk,
+    key = "spinning"
+  }
+```
+Here, we are defining a way to stop the spinning animation, using the key we defined above.
 
 #### Rotation Animation
 
@@ -332,19 +348,10 @@ local spin = cue.animate {
   }
 ```
 
-When it comes to the duration value, the engine does not yet support directly setting a value, so it instead uses a value that will effectively be immediate, which is what `1e-5` means (it's a maths thing).
+When it comes to the duration value, the engine does not yet support directly setting a value, so it instead uses a value that will effectively be immediate, which is what `1e-5` means (it's a maths thing). Because this is not a continuous animation, it does not require a key.
 
 
-#### Stopping an Animation
 
-```
-local stopSpin = cue.compound {
-  cue.stop_animate {
-    speaker = milk,
-    key = "spinning"
-  }
-```
-Here, we are defining a way to stop the spinning animation.
 
 
 #### A List of Cue Commands 
@@ -490,28 +497,6 @@ narrator "My favourite!"
 end
 
 narrator "Let's continue..." 
-```
-
-#### Adding Multiple Scripts to VNConfig
-
-As mentioned earlier, all of the scripts will run through VNConfig.json which is in the Bin folder. If you want to add more scenes to it, you change the script, change the image, and make sure there's a comma after the last } before the next script. The final script has no } because it's the last one.
-
-```
-
-[
-  {
-    "scriptPath": "Scripts/Scene1.lua",
-    "backgroundImagePath": "Images/BG1.png"
-  },
-  {
-    "scriptPath": "Scripts/Scene2.lua",
-    "backgroundImagePath": "Images/BG2.png"
-  },
-  {
-    "scriptPath": "Scripts/Scene3.lua",
-    "backgroundImagePath": "Images/BG3.png"
-  }
-]
 ```
 
 #### General Lua Things
