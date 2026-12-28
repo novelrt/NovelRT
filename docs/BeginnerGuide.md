@@ -291,7 +291,7 @@ The actual value. Between one and four numbers are permitted, the number of whic
 
 Animating the position or scale requires two values, while animating the rotation requires one.
 
-The full documentation for these options as written by the Monica, engineer who implemented them can be found [here](https://github.com/novelrt/NovelRT/pull/766) 
+The full documentation for these options as written by the Monica, the engineer who implemented them, can be found [here.](https://github.com/novelrt/NovelRT/pull/766) 
 
 ------
 
