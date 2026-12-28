@@ -285,11 +285,10 @@ If it is set to "offset", then the supplied X and Y is treated as a distance to 
 If it is set to "target", then the supplied X and Y is treated as a final destination instead, as in, this is where they should be when the animation ends.
 
 `-0.5, 0`
-The amount to either modify it by in the case of offset, or if its a target, the end position on the screen
+The amount to either modify it by in the case of offset, or if its a target, the end position on the screen.
 
-The actual value. Between one and four numbers are permitted, the number of which depends on which property is being animated:
 
-Animating the position or scale requires two values, while animating the rotation requires one.
+Position requires two values. Rotation needs one value. Colour tinting requires four values.
 
 The full documentation for these options as written by the Monica, the engineer who implemented them, can be found [here.](https://github.com/novelrt/NovelRT/pull/766) 
 
