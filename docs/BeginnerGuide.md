@@ -503,7 +503,7 @@ narrator "Let's continue..."
 
 You would be able to get very far by just copying, pasting and changing the sample script; however if you want to get deeper into lua, I recommend checking out the official language documentation [here](https://www.lua.org/manual/5.4/manual.html).
 
-Something worth noting is that the line indentation does not affect code, it's purely for readability, if you want to write it in your own way, that's fine. Ditto leaving spaces in between chunks of code, it won't affect your function.
+Something worth noting is that the line indentation does not affect code, it's purely for readability. If you want to write it in your own way, that's fine. Ditto leaving spaces in between chunks of code, it won't affect your function.
 
 The squiggly brackets `{}` tell lua that you are making a table, which is basically a box that you can store stuff in. You can put tables inside tables and it's a very flexible feature of lua. If your bracket is open, it must close!
 
