@@ -21,6 +21,7 @@ TOC = """
 :maxdepth: 1
 :caption: Getting Started
 
+Beginner's Guide <BeginnerGuide>
 Building NovelRT <Build>
 Contributing Guide <Contributing>
 NovelRT's Licence <Licence>
