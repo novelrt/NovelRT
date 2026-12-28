@@ -212,6 +212,9 @@ public:
                 return;
             }
 
+            // A bit overkill but in the context of this target it's fine. - Matt J.
+            loadedDecisionTreesView.RemoveAllComponents();
+
             spritesView.PushComponentUpdateInstruction(
                 _backgroundSprite.value(),
                 NovelRT::Ecs::Graphics::Components::Sprite{.assetId = _sceneData.at(_index).backgroundImage});
