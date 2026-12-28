@@ -14,6 +14,8 @@
 #include <memory>
 #include <tuple>
 
+#include <iostream>
+
 using namespace NovelRT::Scripting::Cues;
 
 static std::string GetSpeakerName(lua_State* L, int arg)
@@ -77,8 +79,9 @@ static std::optional<std::string> GetKey(lua_State* L, int arg)
     return result;
 }
 
-template <typename TEnum>
-static std::optional<TEnum> ToOption(lua_State* L, int idx,
+template<typename TEnum>
+static std::optional<TEnum> ToOption(lua_State* L,
+                                     int idx,
                                      std::initializer_list<std::string> names,
                                      std::initializer_list<TEnum> values)
 {
@@ -95,7 +98,8 @@ static std::optional<TEnum> ToOption(lua_State* L, int idx,
     for (const std::string& name : names)
     {
         int current = index++;
-        if (name != given) continue;
+        if (name != given)
+            continue;
         return *std::next(values.begin(), current);
     }
 
@@ -103,17 +107,11 @@ static std::optional<TEnum> ToOption(lua_State* L, int idx,
 }
 
 static std::initializer_list<std::string> EasingNames = {
-    "linear",
-    "in_quadratic", "out_quadratic", "in_out_quadratic",
-    "in_cubic", "out_cubic", "in_out_cubic",
-    "in_sine", "out_sine", "in_out_sine"
-};
+    "linear",    "in_quadratic", "out_quadratic", "in_out_quadratic", "in_cubic",
+    "out_cubic", "in_out_cubic", "in_sine",       "out_sine",         "in_out_sine"};
 static std::initializer_list<Easing> EasingValues = {
-    Easing::Linear,
-    Easing::InQuadratic, Easing::OutQuadratic, Easing::InOutQuadratic,
-    Easing::InCubic, Easing::OutCubic, Easing::InOutCubic,
-    Easing::InSine, Easing::OutSine, Easing::InOutSine
-};
+    Easing::Linear,   Easing::InQuadratic, Easing::OutQuadratic, Easing::InOutQuadratic, Easing::InCubic,
+    Easing::OutCubic, Easing::InOutCubic,  Easing::InSine,       Easing::OutSine,        Easing::InOutSine};
 
 static Easing GetEasing(lua_State* L, int arg)
 {
@@ -153,16 +151,9 @@ static float GetDuration(lua_State* L, int arg)
     return result.value();
 }
 
-static std::initializer_list<std::string> AnimationKindNames = {
-    "oneshot",
-    "repeating",
-    "looping"
-};
-static std::initializer_list<AnimationKind> AnimationKindValues = {
-    AnimationKind::OneShot,
-    AnimationKind::Repeating,
-    AnimationKind::Looping
-};
+static std::initializer_list<std::string> AnimationKindNames = {"oneshot", "repeating", "looping"};
+static std::initializer_list<AnimationKind> AnimationKindValues = {AnimationKind::OneShot, AnimationKind::Repeating,
+                                                                   AnimationKind::Looping};
 
 static AnimationKind GetAnimationKind(lua_State* L, int arg)
 {
@@ -183,14 +174,8 @@ static AnimationKind GetAnimationKind(lua_State* L, int arg)
     return result.value();
 }
 
-static std::initializer_list<std::string> ValueKindNames = {
-    "target",
-    "offset"
-};
-static std::initializer_list<ValueKind> ValueKindValues = {
-    ValueKind::Target,
-    ValueKind::Offset
-};
+static std::initializer_list<std::string> ValueKindNames = {"target", "offset"};
+static std::initializer_list<ValueKind> ValueKindValues = {ValueKind::Target, ValueKind::Offset};
 
 static ValueKind GetValueKind(lua_State* L, int arg)
 {
@@ -235,7 +220,8 @@ int CreateAnimateCue(lua_State* L)
             }
 
             double value = lua_tonumber(L, -1);
-            return CreateCue(L, std::make_unique<AnimateCue<double>>(speakerName, property, key, easing, duration, kind, value, valueKind));
+            return CreateCue(L, std::make_unique<AnimateCue<double>>(speakerName, property, key, easing, duration, kind,
+                                                                     value, valueKind));
         }
         case 2:
         {
@@ -246,13 +232,15 @@ int CreateAnimateCue(lua_State* L)
                 if (lua_rawgeti(L, 1, i + 1) != LUA_TNUMBER)
                 {
                     int valueIdx = lua_absindex(L, -1);
-                    return NovelRT::FieldTypeError(L, 1, valueIdx, lua_pushfstring(L, "[%d]", i + 1), lua_typename(L, LUA_TNUMBER));
+                    return NovelRT::FieldTypeError(L, 1, valueIdx, lua_pushfstring(L, "[%d]", i + 1),
+                                                   lua_typename(L, LUA_TNUMBER));
                 }
 
                 *(reinterpret_cast<float*>(&value.x) + i) = float(lua_tonumber(L, -1));
             }
 
-            return CreateCue(L, std::make_unique<AnimateCue<NovelRT::Maths::GeoVector2F>>(speakerName, property, key, easing, duration, kind, value, valueKind));
+            return CreateCue(L, std::make_unique<AnimateCue<NovelRT::Maths::GeoVector2F>>(
+                                    speakerName, property, key, easing, duration, kind, value, valueKind));
         }
         case 3:
         {
@@ -263,13 +251,15 @@ int CreateAnimateCue(lua_State* L)
                 if (lua_rawgeti(L, 1, i + 1) != LUA_TNUMBER)
                 {
                     int valueIdx = lua_absindex(L, -1);
-                    return NovelRT::FieldTypeError(L, 1, valueIdx, lua_pushfstring(L, "[%d]", i + 1), lua_typename(L, LUA_TNUMBER));
+                    return NovelRT::FieldTypeError(L, 1, valueIdx, lua_pushfstring(L, "[%d]", i + 1),
+                                                   lua_typename(L, LUA_TNUMBER));
                 }
 
                 *(reinterpret_cast<float*>(&value.x) + i) = float(lua_tonumber(L, -1));
             }
 
-            return CreateCue(L, std::make_unique<AnimateCue<NovelRT::Maths::GeoVector3F>>(speakerName, property, key, easing, duration, kind, value, valueKind));
+            return CreateCue(L, std::make_unique<AnimateCue<NovelRT::Maths::GeoVector3F>>(
+                                    speakerName, property, key, easing, duration, kind, value, valueKind));
         }
         case 4:
         {
@@ -280,13 +270,17 @@ int CreateAnimateCue(lua_State* L)
                 if (lua_rawgeti(L, 1, i + 1) != LUA_TNUMBER)
                 {
                     int valueIdx = lua_absindex(L, -1);
-                    return NovelRT::FieldTypeError(L, 1, valueIdx, lua_pushfstring(L, "[%d]", i + 1), lua_typename(L, LUA_TNUMBER));
+                    return NovelRT::FieldTypeError(L, 1, valueIdx, lua_pushfstring(L, "[%d]", i + 1),
+                                                   lua_typename(L, LUA_TNUMBER));
                 }
 
                 *(reinterpret_cast<float*>(&value.x) + i) = float(lua_tonumber(L, -1));
             }
 
-            return CreateCue(L, std::make_unique<AnimateCue<NovelRT::Maths::GeoVector4F>>(speakerName, property, key, easing, duration, kind, value, valueKind));
+            std::cout << "Found four arguments!\n";
+
+            return CreateCue(L, std::make_unique<AnimateCue<NovelRT::Maths::GeoVector4F>>(
+                                    speakerName, property, key, easing, duration, kind, value, valueKind));
         }
         default:
         {
