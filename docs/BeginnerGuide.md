@@ -182,7 +182,7 @@ You can string together as many poses as you like, here's an example from my own
 local flora = speaker "Flora" {
    poses = {
    default = { sprite = "Images/01.png" },
-   gone = { sprite = "Images/floragone" },
+   gone = { sprite = "Images/floragone.png" },
    happyhandhip = { sprite = "Images/02.png" },
    shylaugh = { sprite = "Images/03.png" },
    excited = { sprite = "Images/05.png" },
