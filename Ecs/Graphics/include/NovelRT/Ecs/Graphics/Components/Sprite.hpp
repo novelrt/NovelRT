@@ -19,7 +19,7 @@ namespace NovelRT::Ecs::Graphics::Components
                 assetId = other.assetId;
             }
 
-            tint += other.tint;
+            tint = other.tint;
 
             return *this;
         }
