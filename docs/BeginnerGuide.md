@@ -363,7 +363,7 @@ When it comes to the duration value, the engine does not yet support directly se
 - cue.compound
 
 
-As discussed, cue.compound can be used to string multiple different cues together:
+As discussed, cue.compound can be used to combine multiple different cues together:
 
 ```
 }
