@@ -8,6 +8,7 @@
 #include <NovelRT/Input/Glfw/GlfwInputProvider.hpp>
 #include <NovelRT/Logging/BuiltInLogSections.hpp>
 #include <NovelRT/Windowing/Glfw/GlfwWindowProvider.hpp>
+#include <algorithm>
 
 namespace NovelRT::Input
 {
@@ -69,28 +70,26 @@ namespace NovelRT::Input
         }
     }
 
-    KeyState GlfwInputProvider::GetKeyState(const std::string& key) noexcept
+    KeyState GlfwInputProvider::GetKeyState(const std::string& actionName) noexcept
     {
+        KeyState result = KeyState::Idle;
+        auto& currentBuffer = _keyStates.at(_currentBufferIndex);
+
         for (auto& action : _mappedActions)
         {
-            if (action.actionName != key)
+            if (action.actionName != actionName)
             {
                 continue;
             }
 
-            auto externalKeyCode = action.pairedKey.GetExternalKeyCode();
-
-            auto& currentBuffer = _keyStates.at(_currentBufferIndex);
-            for (const auto& [currentKey, currentLog] : currentBuffer)
+            auto state = currentBuffer.find(action.pairedKey.GetExternalKeyCode());
+            if (state != currentBuffer.end() && state->second.GetCurrentState() > result)
             {
-                if (currentKey == externalKeyCode)
-                {
-                    return currentLog.GetCurrentState();
-                }
+                result = state->second.GetCurrentState();
             }
         }
 
-        return KeyState::Idle;
+        return result;
     }
 
     bool GlfwInputProvider::IsKeyPressed(const std::string& input) noexcept
@@ -173,35 +172,11 @@ namespace NovelRT::Input
 
     InputAction& GlfwInputProvider::AddInputAction(const std::string& actionName, const std::string& keyIdentifier)
     {
-        bool nameExists = false;
-        bool keyBoundAlready = false;
         NovelKey pairedKey = GetAvailableKey(keyIdentifier);
 
-        for (auto existingAction : _mappedActions)
-        {
-            if (existingAction.actionName == actionName)
-            {
-                nameExists = true;
-            }
-            if (existingAction.pairedKey == pairedKey)
-            {
-                keyBoundAlready = true;
-            }
-        }
-
-        if (nameExists)
-        {
-            throw Exceptions::InvalidOperationException("Cannot add InputAction as the name has already been mapped!");
-        }
-        else if (keyBoundAlready)
-        {
-            throw Exceptions::InvalidOperationException("Cannot add InputAction as key has already been bound!");
-        }
-        else
-        {
-            _mappedActions.emplace_back(InputAction{actionName, pairedKey});
-            return _mappedActions.back();
-        }
+        _logger.logDebug(R"(Mapped "{}" to key "{}")", actionName, keyIdentifier);
+        _mappedActions.emplace_back(InputAction{.actionName = actionName, .pairedKey = pairedKey});
+        return _mappedActions.back();
     }
 
     NovelKey& GlfwInputProvider::GetAvailableKey(const std::string& keyRequested)
@@ -225,17 +200,21 @@ namespace NovelRT::Input
 
     InputAction* GlfwInputProvider::FindInputActionForKey(const std::string& keyRequested)
     {
-        auto key = std::find_if(_availableKeys.begin(), _availableKeys.end(),
-                                [&keyRequested](const auto& it) { return it.first == keyRequested; });
+        auto key =
+            std::ranges::find_if(_availableKeys, [&keyRequested](const auto& it) { return it.first == keyRequested; });
 
         if (key == _availableKeys.end())
+        {
             return nullptr;
+        }
 
-        auto action = std::find_if(_mappedActions.begin(), _mappedActions.end(),
-                                   [&key = key->second](const auto& it) { return key == it.pairedKey; });
+        auto action =
+            std::ranges::find_if(_mappedActions, [&key = key->second](const auto& it) { return key == it.pairedKey; });
 
         if (action == _mappedActions.end())
+        {
             return nullptr;
+        }
 
         return &*action;
     }
@@ -361,10 +340,9 @@ namespace NovelRT::Input
         currentBuffer.insert_or_assign(key, changeLogObject);
     }
 
-    NovelRT::Maths::GeoVector2F GlfwInputProvider::DetermineMouseScreenPosition(NovelRT::Maths::GeoVector2F& pos)
+    NovelRT::Maths::GeoVector2F GlfwInputProvider::DetermineMouseScreenPosition(NovelRT::Maths::GeoVector2F& pos) const
     {
-        return NovelRT::Maths::GeoVector2F(static_cast<float>(pos.x - (_windowDimensions.x / 2)),
-                                           static_cast<float>(-pos.y + (_windowDimensions.y / 2)));
+        return {(pos.x - (_windowDimensions.x / 2)), (-pos.y + (_windowDimensions.y / 2))};
     }
 
     KeyStateFrameChangeLog GlfwInputProvider::GetCurrentChangeLog(const std::string& key)
@@ -378,10 +356,12 @@ namespace NovelRT::Input
 
             auto stateList = _keyStates.at(_currentBufferIndex);
             if (stateList.size() > 0)
+            {
                 return stateList.at(action.pairedKey.GetExternalKeyCode());
+            }
         }
 
-        return KeyStateFrameChangeLog();
+        return {};
     }
 
     KeyStateFrameChangeLog GlfwInputProvider::GetPreviousChangeLog(const std::string& key)
@@ -396,7 +376,7 @@ namespace NovelRT::Input
             return _keyStates.at(_previousBufferIndex).at(action.pairedKey.GetExternalKeyCode());
         }
 
-        return KeyStateFrameChangeLog();
+        return {};
     }
 
     NovelRT::Utilities::Span<std::unordered_map<int32_t, KeyStateFrameChangeLog>> GlfwInputProvider::GetAllChangeLogs()

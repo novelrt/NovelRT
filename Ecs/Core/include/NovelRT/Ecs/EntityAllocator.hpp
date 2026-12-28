@@ -8,7 +8,7 @@
 #include <memory>
 #include <vector>
 
-#include <tbb/mutex.h>
+#include <tbb/rw_mutex.h>
 
 #include <NovelRT/Ecs/EcsUtils.hpp>
 #include <NovelRT/Ecs/EntityHandle.hpp>
@@ -27,7 +27,7 @@ namespace NovelRT::Ecs
 
         std::map<uint32_t, GenerationAllocationState> _generationStates;
         std::vector<uint32_t> _freedEntities;
-        std::unique_ptr<tbb::mutex> _accessMutex;
+        std::unique_ptr<tbb::rw_mutex> _accessMutex;
 
         [[nodiscard]] const GenerationAllocationState* GetGenerationIfTracked(uint32_t entity) const noexcept;
         [[nodiscard]] GenerationAllocationState* GetGenerationIfTracked(uint32_t entity) noexcept;

@@ -14,6 +14,8 @@
 namespace NovelRT::Ecs::Scripting::Components
 {
     struct DecisionTreeLoadRequest;
+    struct LoadingDecisionTree;
+    struct LoadedDecisionTree;
 }
 
 namespace NovelRT::Ecs::Scripting
@@ -29,7 +31,9 @@ namespace NovelRT::Ecs::Scripting
         struct LoadRequest;
         struct LoadResult;
 
-        std::vector<LoadRequest> GetLoadRequests(ComponentView<Components::DecisionTreeLoadRequest>& requests);
+        std::vector<LoadRequest> GetLoadRequests(ComponentView<Components::DecisionTreeLoadRequest>& requests,
+                                                 ComponentView<Components::LoadingDecisionTree>& loadingTrees,
+                                                 ComponentView<Components::LoadedDecisionTree>& loadedTrees);
 
     public:
         DecisionTreeLoadingSystem(const std::shared_ptr<NovelRT::Scripting::ScriptManager>& manager,

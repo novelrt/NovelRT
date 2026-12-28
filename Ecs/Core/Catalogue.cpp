@@ -6,7 +6,6 @@
 #include <NovelRT/Ecs/EntityAllocator.hpp>
 #include <NovelRT/Ecs/EntityCache.hpp>
 #include <NovelRT/Ecs/SystemScheduler.hpp>
-#include <NovelRT/Ecs/UnsafeComponentView.hpp>
 #include <NovelRT/Exceptions/KeyNotFoundException.hpp>
 
 #include <utility>
@@ -15,49 +14,44 @@ namespace NovelRT::Ecs
 {
     Catalogue::Catalogue(size_t poolId, SystemScheduler& scheduler) noexcept
         : _poolId(poolId),
-          _componentCache(scheduler.GetComponentCache()),
-          _entityCache(scheduler.GetEntityCache()),
-          _scheduler(scheduler),
-          _entityAllocator(scheduler.GetEntityAllocator())
+          _componentCache(&scheduler.GetComponentCache()),
+          _entityCache(&scheduler.GetEntityCache()),
+          _scheduler(&scheduler),
+          _entityAllocator(&scheduler.GetEntityAllocator())
     {
     }
 
     EntityHandle Catalogue::CreateEntity()
     {
-        EntityHandle newHandle = _entityAllocator.Allocate();
-        _entityCache.AddEntity(_poolId, newHandle);
+        EntityHandle newHandle = _entityAllocator->Allocate();
+        _entityCache->AddEntity(_poolId, newHandle);
 
         return newHandle;
     }
 
     void Catalogue::DeleteEntity(EntityHandle entity)
     {
-        if (!_entityAllocator.IsValid(entity))
+        if (!_entityAllocator->IsValid(entity))
         {
             throw Exceptions::KeyNotFoundException();
         }
 
-        _entityCache.RemoveEntity(_poolId, entity);
+        _entityCache->RemoveEntity(_poolId, entity);
     }
 
     bool Catalogue::IsEntityValid(EntityHandle entity) const noexcept
     {
-        return _entityAllocator.IsValid(entity);
-    }
-
-    UnsafeComponentView Catalogue::GetComponentViewById(ComponentTypeId componentTypeId)
-    {
-        return {_poolId, _componentCache.GetComponentBufferById(componentTypeId)};
+        return _entityAllocator->IsValid(entity);
     }
 
     SystemId Catalogue::ScheduleSystemJob(
         std::function<bool(Timing::Timestamp, Timing::Timestamp::duration, Catalogue)> jobFnPtr)
     {
-        return _scheduler.ScheduleSystemJob(std::move(jobFnPtr));
+        return _scheduler->ScheduleSystemJob(std::move(jobFnPtr));
     }
 
     void Catalogue::CancelSystemJob(SystemId jobId) noexcept
     {
-        _scheduler.CancelSystemJob(jobId);
+        _scheduler->CancelSystemJob(jobId);
     }
 } // namespace NovelRT::Ecs

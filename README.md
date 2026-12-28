@@ -20,6 +20,13 @@ There is two main ways to use the engine:
 In both cases it is recommended you use the designated releases, please see the [releases page](https://github.com/novelrt/NovelRT/releases) to view and download versions.
 
 
+## Documentation
+
+NovelRT's official documentation is hosted on [Read the Docs](https://novelrt.readthedocs.io/).<br />
+<br />
+It is maintained by the NovelRT community as part of this repository using auto-generated API documentation (generated with Doxygen), as well as manually crafted markdown documents in the [`docs`](docs/) folder.
+
+
 ## Licence
 Unless otherwise specified, all files are copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT).
 

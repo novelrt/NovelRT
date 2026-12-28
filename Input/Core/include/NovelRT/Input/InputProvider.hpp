@@ -12,7 +12,6 @@
 #include <NovelRT/Utilities/Span.hpp>
 #include <NovelRT/Windowing/WindowProvider.hpp>
 
-#include <memory>
 #include <string>
 #include <unordered_map>
 

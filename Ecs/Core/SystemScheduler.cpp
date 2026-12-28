@@ -1,13 +1,15 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
-#include "NovelRT/Timing/Timestamp.hpp"
 #include <NovelRT/Ecs/Catalogue.hpp>
 #include <NovelRT/Ecs/ComponentCache.hpp>
 #include <NovelRT/Ecs/EntityCache.hpp>
 #include <NovelRT/Ecs/IEcsSystem.hpp>
 #include <NovelRT/Ecs/SystemScheduler.hpp>
+#include <NovelRT/Exceptions/InvalidOperationException.hpp>
+#include <NovelRT/Logging/Session.hpp>
 #include <NovelRT/Maths/Utilities.hpp>
+#include <NovelRT/Timing/Timestamp.hpp>
 #include <NovelRT/Utilities/Macros.hpp>
 
 #include <algorithm>
@@ -378,10 +380,13 @@ namespace NovelRT::Ecs
                         _ecsTasks->run(
                             [&systemJob, this]()
                             {
-                                auto poolId = static_cast<size_t>(tbb::this_task_arena::current_thread_index());
-                                systemJob.isDone =
-                                    systemJob.jobFnPtr(_currentTimestamp, _currentDelta, Catalogue(poolId, *this));
-                                systemJob.lastExecutedFrame = _frameCounter;
+                                Logging::TraceAndRethrow([&]
+                                {
+                                    auto poolId = static_cast<size_t>(tbb::this_task_arena::current_thread_index());
+                                    systemJob.isDone =
+                                        systemJob.jobFnPtr(_currentTimestamp, _currentDelta, Catalogue(poolId, *this));
+                                    systemJob.lastExecutedFrame = _frameCounter;
+                                });
                             });
                     }
 
@@ -426,8 +431,11 @@ namespace NovelRT::Ecs
                         _ecsTasks->run(
                             [&, systemId]()
                             {
-                                auto poolId = static_cast<size_t>(tbb::this_task_arena::current_thread_index());
-                                _systems[systemId](_currentTimestamp, _currentDelta, Catalogue(poolId, *this));
+                                Logging::TraceAndRethrow([&]
+                                {
+                                    auto poolId = static_cast<size_t>(tbb::this_task_arena::current_thread_index());
+                                    _systems[systemId](_currentTimestamp, _currentDelta, Catalogue(poolId, *this));
+                                });
                             });
                     }
 
@@ -447,6 +455,11 @@ namespace NovelRT::Ecs
                     _entityCache.ProcessEntityRegistrationRequestsFromThreads();
                     _entityCache.ProcessEntityDeletionRequestsFromThreads();
                     _entityCache.ApplyEntityDeletionRequestsToRegisteredEntities();
+
+                    for (const EntityHandle handle : idsToDelete)
+                    {
+                        _entityAllocator.Free(handle);
+                    }
                 }
             });
     }

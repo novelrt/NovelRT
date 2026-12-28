@@ -111,4 +111,21 @@ namespace NovelRT::ResourceManagement
 
         return returnOptional;
     }
+
+    std::vector<uuids::uuid> ResourceLoader::GetAssetIdsByExtension(const std::filesystem::path& extension) const
+    {
+        std::lock_guard guard(*_diskOperationMutex);
+
+        std::vector<uuids::uuid> assetIds{};
+
+        for (const auto& [assetId, path] : _guidsToFilePathsMap)
+        {
+            if (path.extension() == extension)
+            {
+                assetIds.push_back(assetId);
+            }
+        }
+
+        return assetIds;
+    }
 }

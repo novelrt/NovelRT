@@ -7,6 +7,7 @@
 #include <NovelRT/Ecs/Graphics/Components/Camera.hpp>
 #include <NovelRT/Ecs/Graphics/Components/RenderPass.hpp>
 #include <NovelRT/Ecs/Graphics/Components/Sprite.hpp>
+#include <NovelRT/Ecs/Graphics/Components/SpriteLoadRequest.hpp>
 #include <NovelRT/Ecs/Graphics/Components/TrackedSemaphore.hpp>
 #include <NovelRT/Ecs/Graphics/Components/Viewport.hpp>
 
@@ -169,9 +170,31 @@ namespace NovelRT::Ecs::Graphics
                                                         { return pending.UploadIndex <= lastCompletedUpload; }),
                                          _pendingStagingBuffers.end());
 
-            auto spriteView = catalogue.GetComponentView<Components::Sprite>();
+            auto [spriteView, loadRequestsView] =
+                catalogue.GetComponentViews<Components::Sprite, Components::SpriteLoadRequest>();
 
             std::vector<uuids::uuid> assetIds = {};
+
+            const auto lastCompleted = _uploadSemaphore->GetValue();
+            for (auto [entityId, loadRequest] : loadRequestsView)
+            {
+                bool isLoadedAlready = _textureCache.find(loadRequest.AssetId) != _textureCache.end();
+
+                if (isLoadedAlready || (loadRequest.HasBeenLoadedFromDisk && loadRequest.UploadIndex < lastCompleted))
+                {
+                    loadRequestsView.RemoveComponent(entityId);
+                    continue;
+                }
+
+                if (_pendingLoads.contains(loadRequest.AssetId))
+                {
+                    continue;
+                }
+
+                _pendingLoads.insert(loadRequest.AssetId);
+
+                assetIds.push_back(loadRequest.AssetId);
+            }
 
             for (auto [entityId, sprite] : spriteView)
             {
@@ -237,6 +260,17 @@ namespace NovelRT::Ecs::Graphics
 
                         std::lock_guard guard(*_textureUploadMutex);
 
+                        auto [semaphoresView, loadRequestsView] =
+                            completionCatalogue.GetComponentViews<Components::TrackedSemaphore<TGraphicsBackend>,
+                                                                  Components::SpriteLoadRequest>();
+
+                        const auto uploadIndex = ++_submittedUploads;
+
+                        Components::TrackedSemaphore<TGraphicsBackend> newUploadTracker{
+                            .semaphore = new std::shared_ptr<NovelRT::Graphics::GraphicsSemaphore<TGraphicsBackend>>(
+                                _uploadSemaphore),
+                            .signalValue = uploadIndex};
+
                         for (auto [texture, texture2D] : newTextures)
                         {
 
@@ -265,14 +299,26 @@ namespace NovelRT::Ecs::Graphics
                                                                     static_cast<float>(texture.height))});
 
                             _pendingLoads.erase(texture.databaseHandle);
+
+                            for (auto [loadRequestEntity, loadRequestComp] : loadRequestsView)
+                            {
+                                if (loadRequestComp.AssetId == texture.databaseHandle)
+                                {
+                                    auto compCopy = loadRequestComp;
+                                    compCopy.HasBeenLoadedFromDisk = true;
+                                    compCopy.UploadIndex = uploadIndex;
+                                    loadRequestsView.PushComponentAssignmentInstruction(loadRequestEntity, compCopy);
+                                    continue;
+                                }
+                            }
                         }
+
                         uploadCmdList->End();
 
                         std::vector<std::shared_ptr<NovelRT::Graphics::GraphicsCmdList<TGraphicsBackend>>> list{
                             uploadCmdList};
 
                         _pendingStagingBuffers.reserve(_pendingStagingBuffers.size() + stagingBufferRegions.size());
-                        const auto uploadIndex = ++_submittedUploads;
                         std::vector<std::pair<std::shared_ptr<NovelRT::Graphics::GraphicsSemaphore<TGraphicsBackend>>,
                                               uint64_t>>
                             signalSemaphores{std::make_pair(_uploadSemaphore, uploadIndex)};
@@ -284,22 +330,17 @@ namespace NovelRT::Ecs::Graphics
                                 {uploadIndex, textureStagingBuffer, region, gfxContext, uploadCmdList});
                         }
 
-                        Components::TrackedSemaphore<TGraphicsBackend> newUploadTracker{
-                            .semaphore = new std::shared_ptr<NovelRT::Graphics::GraphicsSemaphore<TGraphicsBackend>>(
-                                _uploadSemaphore),
-                            .signalValue = uploadIndex};
-
                         auto id = completionCatalogue.CreateEntity();
 
-                        completionCatalogue.GetComponentView<Components::TrackedSemaphore<TGraphicsBackend>>()
-                            .AddComponent(id, newUploadTracker);
+                        semaphoresView.AddComponent(id, newUploadTracker);
                     });
             }
         }
 
         [[nodiscard]] Maths::GeoMatrix4x4F GetGlobalTransform(Catalogue& catalogue,
                                                               EntityHandle spriteEntity,
-                                                              std::map<EntityHandle, Maths::GeoMatrix4x4F>& cache)
+                                                              std::map<EntityHandle, Maths::GeoMatrix4x4F>& cache,
+                                                              float aspectRatio)
         {
             if (cache.contains(spriteEntity))
             {
@@ -311,22 +352,28 @@ namespace NovelRT::Ecs::Graphics
                     .GetComponentViews<Ecs::Components::TransformComponent, Ecs::Components::EntityGraphComponent>();
 
             auto graphComponent = graphView.GetComponent(spriteEntity);
-
             auto transform = Maths::GeoMatrix4x4F::GetDefaultIdentity();
 
             if (graphComponent.parent != std::numeric_limits<EntityHandle>::max())
             {
-                transform = GetGlobalTransform(catalogue, graphComponent.parent, cache);
+                transform = GetGlobalTransform(catalogue, graphComponent.parent, cache, aspectRatio);
             }
 
             auto transformComponent = transformView.GetComponent(spriteEntity);
 
             transform.Translate(Ecs::Components::TransformComponent::TransformToVector3F(transformComponent, 0.0f));
+
+            // This code is for handling the aspect ratio;
+            // we have to scale it based on aspect first, THEN rotate it
+            // then scale it back. - Matt J.
+            transform.Scale(Maths::GeoVector2F(1.0f / aspectRatio, 1.0f));
             transform.Rotate(transformComponent.rotationInRadians);
+            transform.Scale(Maths::GeoVector2F(aspectRatio, 1.0f));
+
+            // Apply the real scale again.
             transform.Scale(transformComponent.scale);
 
             cache[spriteEntity] = transform;
-
             return transform;
         }
 
@@ -334,14 +381,9 @@ namespace NovelRT::Ecs::Graphics
         {
             auto lastSubmittedFrame = _orchestratorSubmissionSemaphore->GetValue();
 
-            if (lastSubmittedFrame > 0)
-            {
-                lastSubmittedFrame -= 1;
-            }
-
             _pendingContexts.erase(std::remove_if(_pendingContexts.begin(), _pendingContexts.end(),
                                                   [lastSubmittedFrame](const auto& pending)
-                                                  { return pending.FrameIndex <= lastSubmittedFrame; }),
+                                                  { return pending.FrameIndex < lastSubmittedFrame; }),
                                    _pendingContexts.end());
 
             auto [renderPassView, cmdListView, spriteView, transformView, trackedSemaphoresView, cameraView,
@@ -363,7 +405,8 @@ namespace NovelRT::Ecs::Graphics
 
             for (auto [cameraEntityHandle, camera] : cameraView)
             {
-                if (camera.isScreenSpace)
+                if (camera.isScreenSpace || camera.referenceResolutionWidth <= 0 ||
+                    camera.referenceResolutionHeight <= 0)
                 {
                     continue;
                 }
@@ -410,7 +453,7 @@ namespace NovelRT::Ecs::Graphics
 
             trackedSemaphoresView.AddComponent(_orchestratorSubmissionSemaphoreEntity.value(), signalSemaComponent);
 
-            std::map<EntityHandle, Maths::GeoMatrix4x4F> globalTransforms{};
+            std::vector<std::map<EntityHandle, Maths::GeoMatrix4x4F>> transformCaches(worldSpaceCameras.size());
 
             for (auto [entityId, sprite] : spriteView)
             {
@@ -441,9 +484,14 @@ namespace NovelRT::Ecs::Graphics
                     NovelRT::Graphics::GraphicsDescriptorSet<TGraphicsBackend>>[worldSpaceCameras.size()];
                 size_t descriptorSetIndex = 0;
 
-                for (auto& cameraData : worldSpaceCameras)
+                for (size_t camIndex = 0; camIndex < worldSpaceCameras.size(); camIndex++)
                 {
-                    auto model = GetGlobalTransform(catalogue, entityId, globalTransforms);
+                    auto& cameraData = worldSpaceCameras[camIndex];
+
+                    const float aspectRatio = static_cast<float>(cameraData.Camera.referenceResolutionWidth) /
+                                              static_cast<float>(cameraData.Camera.referenceResolutionHeight);
+
+                    auto model = GetGlobalTransform(catalogue, entityId, transformCaches[camIndex], aspectRatio);
 
                     auto finalScale = Maths::GeoVector2F(
                         (texture.TextureSize.x / static_cast<float>(cameraData.Camera.referenceResolutionWidth)),

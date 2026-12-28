@@ -6,10 +6,12 @@
 #include <NovelRT/Ecs/ComponentView.hpp>
 #include <NovelRT/Ecs/EcsDefaultsBuilder.hpp>
 #include <NovelRT/Ecs/Graphics/Components/Sprite.hpp>
+#include <NovelRT/Ecs/Graphics/Components/SpriteLoadRequest.hpp>
 #include <NovelRT/Ecs/IEcsSystem.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
 #include <NovelRT/Ecs/SystemSchedulerBuilder.hpp>
 #include <NovelRT/Exceptions/FileNotFoundException.hpp>
+#include <NovelRT/Logging/Session.hpp>
 #include <NovelRT/Maths/GeoVector2F.hpp>
 #include <nlohmann/json_fwd.hpp>
 
@@ -23,6 +25,9 @@
 #include <NovelRT/Ecs/Graphics/RenderPassManager.hpp>
 #include <NovelRT/Ecs/Graphics/SpriteRendererSystem.hpp>
 
+#include <NovelRT/Ecs/Input/EcsInputBuilder.hpp>
+#include <NovelRT/Ecs/Input/InputSystem.hpp>
+
 #include <NovelRT/Ecs/Scripting/Components/ActiveDecisionTree.hpp>
 #include <NovelRT/Ecs/Scripting/Components/DecisionTreeLoadRequest.hpp>
 #include <NovelRT/Ecs/Scripting/Components/LoadedDecisionTree.hpp>
@@ -32,8 +37,9 @@
 #include <NovelRT/Ecs/Scripting/EcsScriptingBuilder.hpp>
 #include <NovelRT/Ecs/Scripting/StepSystems/BranchStepSystem.hpp>
 #include <NovelRT/Ecs/Scripting/StepSystems/SpokenLineStepSystem.hpp>
+#include <NovelRT/Ecs/Scripting/StepSystems/TriggerCueStepSystem.hpp>
 
-#include <NovelRT/Ecs/Scripting/Graphics/PoseToSpriteTranslationSystem.hpp>
+#include <NovelRT/Ecs/Scripting/Graphics/ScriptingGraphicsSystem.hpp>
 #include <NovelRT/Ecs/Scripting/UI/BranchTranslationSystem.hpp>
 #include <NovelRT/Ecs/Scripting/UI/SpokenLineTranslationSystem.hpp>
 
@@ -88,6 +94,7 @@
 
 using namespace NovelRT::Ecs;
 using namespace NovelRT::Ecs::Graphics;
+using namespace NovelRT::Ecs::Input;
 using namespace NovelRT::Ecs::Scripting;
 using namespace NovelRT::Ecs::Scripting::Graphics;
 using namespace NovelRT::Ecs::Scripting::UI;
@@ -118,6 +125,7 @@ private:
     std::optional<EntityHandle> _backgroundSprite;
     size_t _index;
     std::shared_ptr<WindowProvider<NovelRT::Windowing::Glfw::GlfwWindowingBackend>> _wndProvider;
+    bool _isInitFrame = true;
 
 public:
     SceneManagementSystem(
@@ -152,14 +160,23 @@ public:
 
     void Update(Timestamp /* now */, Timestamp::duration /* delta */, Catalogue catalogue) final
     {
-        auto [spritesView, transformsView, decisionTreeLoadRequestView, activeDecisionTreesView,
+        auto [spritesView, loadRequestsView, transformsView, decisionTreeLoadRequestView, activeDecisionTreesView,
               loadedDecisionTreesView, entityGraphView] =
             catalogue.GetComponentViews<NovelRT::Ecs::Graphics::Components::Sprite,
+                                        NovelRT::Ecs::Graphics::Components::SpriteLoadRequest,
                                         NovelRT::Ecs::Components::TransformComponent,
                                         NovelRT::Ecs::Scripting::Components::DecisionTreeLoadRequest,
                                         NovelRT::Ecs::Scripting::Components::ActiveDecisionTree,
                                         NovelRT::Ecs::Scripting::Components::LoadedDecisionTree,
                                         NovelRT::Ecs::Components::EntityGraphComponent>();
+
+        // FIXME: I have put in the skipFirstFrame stuff so that the initialisation system gets
+        // a frame to itself so it can do its stuff with setup and assets. - Matt J.
+        if (loadRequestsView.GetImmutableDataLength() > 0 || _isInitFrame)
+        {
+            _isInitFrame = false;
+            return;
+        }
 
         if (!_backgroundSprite.has_value())
         {
@@ -210,8 +227,14 @@ class InitialisationSystem : public IEcsSystem
 {
 private:
     bool _initialized = false;
+    std::shared_ptr<DesktopResourceLoader> _resourceLoader;
 
 public:
+    explicit InitialisationSystem(std::shared_ptr<DesktopResourceLoader> resourceLoader)
+        : _resourceLoader(std::move(resourceLoader))
+    {
+    }
+
     void Update(Timestamp /* now */, Timestamp::duration /* delta */, Catalogue catalogue) final
     {
         if (_initialized)
@@ -221,11 +244,9 @@ public:
 
         _initialized = true;
 
-        auto [cameras, viewports, transforms, loadRequests] =
-            catalogue.GetComponentViews<NovelRT::Ecs::Graphics::Components::Camera,
-                                        NovelRT::Ecs::Graphics::Components::Viewport,
-                                        NovelRT::Ecs::Components::TransformComponent,
-                                        NovelRT::Ecs::Scripting::Components::DecisionTreeLoadRequest>();
+        auto [cameras, viewports, transforms, loadRequestsView] = catalogue.GetComponentViews<
+            NovelRT::Ecs::Graphics::Components::Camera, NovelRT::Ecs::Graphics::Components::Viewport,
+            NovelRT::Ecs::Components::TransformComponent, NovelRT::Ecs::Graphics::Components::SpriteLoadRequest>();
 
         auto worldCameraEntity = catalogue.CreateEntity();
         auto screenCameraEntity = catalogue.CreateEntity();
@@ -257,6 +278,16 @@ public:
 
         viewports.PushComponentUpdateInstruction(worldCameraEntity, NovelRT::Ecs::Graphics::Components::Viewport{});
         viewports.PushComponentUpdateInstruction(screenCameraEntity, NovelRT::Ecs::Graphics::Components::Viewport{});
+
+        // we literally only support PNGs at the moment anyway. - Matt J.
+        auto assets = _resourceLoader->GetAssetIdsByExtension(".png");
+
+        for (const auto& id : assets)
+        {
+            loadRequestsView.AddComponent(catalogue.CreateEntity(),
+                                          NovelRT::Ecs::Graphics::Components::SpriteLoadRequest{
+                                              .AssetId = id, .HasBeenLoadedFromDisk = false, .UploadIndex = 0ULL});
+        }
     }
 };
 
@@ -294,7 +325,7 @@ public:
     }
 };
 
-int main()
+int RunVisualNovel()
 {
     SystemSchedulerBuilder builder{};
     SpriteRendererSystem<VulkanGraphicsBackend>::SpritePass passData{};
@@ -337,6 +368,11 @@ int main()
                     .WithDefaultSpriteRendering()
                     .WithDefaultBackgroundColour(0, 0, 0, 255);
 
+    AddInput<NovelRT::Input::Glfw::GlfwInputBackend, NovelRT::Windowing::Glfw::GlfwWindowingBackend>(builder)
+        .WithInputProvider(inputProvider)
+        .WithWindowProvider(wndProvider)
+        .WithDefaultInputSystem();
+
     AddScripting(builder)
         .WithScriptManager(scriptManager)
         .WithDecisionTreeLoadingSystem([&resourceLoader](auto& manager)
@@ -345,6 +381,8 @@ int main()
                             { return std::make_shared<BranchStepSystem>(manager, scheduler); })
         .RegisterStepSystem([](auto& manager, auto& scheduler)
                             { return std::make_shared<SpokenLineStepSystem>(manager, scheduler); })
+        .RegisterStepSystem([](auto& manager, auto& scheduler)
+                            { return std::make_shared<TriggerCueStepSystem>(manager, scheduler); })
         .RegisterStepSystem([](auto& manager, auto&) { return std::make_shared<BeginDecisionTreeSystem>(manager); });
 
     AddUI<Vulkan::VulkanGraphicsBackend, NovelRT::Input::Glfw::GlfwInputBackend,
@@ -364,8 +402,8 @@ int main()
     builder.Configure(
         [&wndProvider, &resourceLoader](SystemScheduler& scheduler)
         {
-            unused(scheduler.RegisterSystem(std::make_shared<InitialisationSystem>()));
-            unused(scheduler.RegisterSystem(std::make_shared<PoseToSpriteTranslationSystem>(resourceLoader)));
+            unused(scheduler.RegisterSystem(std::make_shared<InitialisationSystem>(resourceLoader)));
+            unused(scheduler.RegisterSystem(std::make_shared<ScriptingGraphicsSystem>(resourceLoader)));
             unused(scheduler.RegisterSystem(std::make_shared<BranchTranslationSystem>()));
             unused(scheduler.RegisterSystem(std::make_shared<SpokenLineTranslationSystem>()));
             unused(scheduler.RegisterSystemDependsOnAll(
@@ -387,4 +425,13 @@ int main()
     gfxDevice->WaitForIdle();
 
     return 0;
+}
+
+int main()
+{
+    // TODO: Make it so we can change the application based on game name. - Matt J.
+    unused(NovelRT::Logging::InitialiseLogging("VisualNovel"));
+    const int result = NovelRT::Logging::RunWithExceptionLogging(RunVisualNovel);
+    NovelRT::Logging::ShutdownLogging();
+    return result;
 }

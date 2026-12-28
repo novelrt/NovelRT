@@ -10,125 +10,77 @@
 namespace NovelRT::Logging
 {
 
-#ifndef NDEBUG
-    typedef spdlog::synchronous_factory spdlog_factory;
-#else
-    typedef spdlog::async_factory spdlog_factory;
-#endif
-
-    LoggingService::LoggingService() noexcept
+    LoggingService::LoggingService() noexcept : LoggingService(Logging::CONSOLE_LOG_GENERIC)
     {
-        try
-        {
-            _logger = spdlog::get(Logging::CONSOLE_LOG_GENERIC);
-            if (_logger == nullptr)
-            {
-                _logger = spdlog::stdout_color_mt<spdlog_factory>(Logging::CONSOLE_LOG_GENERIC);
-            }
-
-#ifndef NDEBUG
-            setLogLevel(LogLevel::Debug);
-#else
-            setLogLevel(LogLevel::Info);
-#endif
-
-            // Set spdlog's error handler in case it fails.
-            spdlog::set_error_handler([](const std::string& msg)
-                                      { std::cerr << "SPDLOG ERROR: " << msg << std::endl; });
-        }
-        catch (const spdlog::spdlog_ex& ex)
-        {
-            std::cout << "Log System failed to initialize: " << ex.what() << std::endl;
-        }
     }
 
     LoggingService::LoggingService(const std::string& core) noexcept
-    {
-        try
-        {
-            _logger = spdlog::get(core);
-            if (_logger == nullptr)
-            {
-                _logger = spdlog::stdout_color_mt<spdlog_factory>(core);
-            }
-
 #ifndef NDEBUG
-            setLogLevel(LogLevel::Debug);
+        : LoggingService(core, LogLevel::Debug)
 #else
-            setLogLevel(LogLevel::Info);
+        : LoggingService(core, LogLevel::Info)
 #endif
-
-            // Set spdlog's error handler in case it fails.
-            spdlog::set_error_handler([](const std::string& msg)
-                                      { std::cerr << "SPDLOG ERROR: " << msg << std::endl; });
-        }
-        catch (const spdlog::spdlog_ex& ex)
-        {
-            std::cout << "Log System failed to initialize: " << ex.what() << std::endl;
-        }
+    {
     }
 
     LoggingService::LoggingService(const std::string& core, LogLevel level) noexcept
     {
         try
         {
-            _logger = spdlog::get(core);
-            if (_logger == nullptr)
-            {
-                _logger = spdlog::stdout_color_mt<spdlog_factory>(core);
-            }
-
+            auto binding = Detail::GetLogger(core);
+            _logger = std::move(binding.Logger);
+            _gate = std::move(binding.Gate);
             setLogLevel(level);
-
-            // Set spdlog's error handler in case it fails.
-            spdlog::set_error_handler([](const std::string& msg)
-                                      { std::cerr << "SPDLOG ERROR: " << msg << std::endl; });
         }
-        catch (const spdlog::spdlog_ex& ex)
+        catch (const std::exception& ex)
         {
-            std::cout << "Log System failed to initialize: " << ex.what() << std::endl;
+            std::cerr << "Log System failed to initialize: " << ex.what() << std::endl;
         }
     }
 
     void LoggingService::log(const std::string& message, LogLevel level) const
     {
-        switch (level)
-        {
-            case LogLevel::Debug:
-                _logger->debug(message);
-                break;
-            case LogLevel::Info:
-                _logger->info(message);
-                break;
-            case LogLevel::Warn:
-                _logger->warn(message);
-                break;
-            case LogLevel::Err:
-                _logger->error(message);
-                break;
-            case LogLevel::Off:
-                break;
-        }
+        write(
+            [&]
+            {
+                switch (level)
+                {
+                    case LogLevel::Debug:
+                        _logger->debug("{}", message);
+                        break;
+                    case LogLevel::Info:
+                        _logger->info("{}", message);
+                        break;
+                    case LogLevel::Warn:
+                        _logger->warn("{}", message);
+                        break;
+                    case LogLevel::Err:
+                        _logger->error("{}", message);
+                        break;
+                    case LogLevel::Off:
+                        break;
+                }
+            });
     }
 
     void LoggingService::logInfoLine(const std::string& message) const
     {
-        _logger->info(message);
+        write([&] { _logger->info("{}", message); });
     }
 
     void LoggingService::logErrorLine(const std::string& message) const
     {
-        _logger->error(message);
+        write([&] { _logger->error("{}", message); });
     }
 
     void LoggingService::logWarningLine(const std::string& message) const
     {
-        _logger->warn(message);
+        write([&] { _logger->warn("{}", message); });
     }
 
     void LoggingService::logDebugLine(const std::string& message) const
     {
-        _logger->debug(message);
+        write([&] { _logger->debug("{}", message); });
     }
 
     void LoggingService::logInternal(const std::string& message, LogLevel level)
@@ -143,6 +95,8 @@ namespace NovelRT::Logging
 
     void LoggingService::setLogLevel(LogLevel level)
     {
+        if (_logger == nullptr)
+            return;
         switch (level)
         {
             case LogLevel::Debug:

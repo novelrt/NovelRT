@@ -71,6 +71,8 @@ namespace NovelRT::ResourceManagement
             return _resourcesRootDirectory;
         }
 
+        [[nodiscard]] std::vector<uuids::uuid> GetAssetIdsByExtension(const std::filesystem::path& extension) const;
+
         [[nodiscard]] virtual bool GetIsAssetDBInitialised() const noexcept = 0;
 
         virtual void InitAssetDatabase() = 0;

@@ -2,8 +2,8 @@
 // for more information.
 
 #include <NovelRT/Ecs/EcsUtils.hpp>
+#include <NovelRT/Ecs/EntityHandle.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
-#include <NovelRT/Ecs/SparseSetMemoryContainer.hpp>
 #include <NovelRT/Exceptions/DuplicateKeyException.hpp>
 #include <NovelRT/Exceptions/KeyNotFoundException.hpp>
 #include <NovelRT/Maths/GeoVector3F.hpp>
@@ -13,6 +13,64 @@
 
 using namespace NovelRT;
 using namespace NovelRT::Ecs;
+
+TEST(SparseSetTest, InsertAndRetrieveAdjacentEntityHandlesWorksCorrectly)
+{
+    SparseSet<EntityHandle, int32_t> testSet;
+    constexpr EntityHandle first{42, 7};
+    constexpr EntityHandle next{43, 7};
+    constexpr EntityHandle maximum{0xFFFFFFFFULL, 0xFFFFFFFFULL};
+    constexpr size_t firstKey = static_cast<size_t>(first);
+
+    EXPECT_EQ(firstKey, (size_t{7} << 32) | size_t{42});
+    EXPECT_EQ(static_cast<size_t>(next), firstKey + 1);
+    EXPECT_EQ(EntityHandle(firstKey), first);
+    EXPECT_EQ(EntityHandle(static_cast<size_t>(maximum)), maximum);
+
+    testSet.Insert(first, 10);
+    testSet.Insert(next, 20);
+    testSet.Insert(maximum, 30);
+
+    ASSERT_EQ(testSet.Length(), 3);
+    ASSERT_TRUE(testSet.ContainsKey(first));
+    ASSERT_TRUE(testSet.ContainsKey(next));
+    ASSERT_TRUE(testSet.ContainsKey(maximum));
+    EXPECT_EQ(testSet[first], 10);
+    EXPECT_EQ(testSet[next], 20);
+    EXPECT_EQ(testSet[maximum], 30);
+}
+
+TEST(SparseSetTest, EntityHandlesWithDifferentGenerationsAreStoredAndRemovedSeparately)
+{
+    SparseSet<EntityHandle, int32_t> testSet;
+    const EntityHandle handles[] = {{42, 3}, {42, 4}};
+    const int32_t values[] = {10, 20};
+
+    ASSERT_EQ(testSet.TryInsert(handles[0], values[0]), SparseSetInsertResult::Inserted);
+    ASSERT_EQ(testSet.TryInsert(handles[1], values[1]), SparseSetInsertResult::Inserted);
+    EXPECT_EQ(testSet.TryInsert(handles[0], values[1]), SparseSetInsertResult::AlreadyExists);
+    ASSERT_EQ(testSet.Length(), 2);
+    EXPECT_EQ(testSet.CopyKeyBasedOnDenseIndex(0), handles[0]);
+    EXPECT_EQ(testSet.CopyKeyBasedOnDenseIndexUnsafe(1), handles[1]);
+
+    size_t index = 0;
+    for (auto [key, value] : testSet)
+    {
+        ASSERT_LT(index, size_t{2});
+        EXPECT_EQ(key, handles[index]);
+        EXPECT_EQ(value, values[index]);
+        ++index;
+    }
+    EXPECT_EQ(index, 2);
+
+    testSet.Remove(handles[0]);
+    EXPECT_FALSE(testSet.ContainsKey(handles[0]));
+    ASSERT_TRUE(testSet.ContainsKey(handles[1]));
+    EXPECT_EQ(testSet[handles[1]], values[1]);
+    EXPECT_TRUE(testSet.TryRemove(handles[1]));
+    EXPECT_FALSE(testSet.TryRemove(handles[1]));
+    EXPECT_EQ(testSet.Length(), 0);
+}
 
 TEST(SparseSetTest, InsertDoesNotThrowWhenAddingValidItemToCollection)
 {

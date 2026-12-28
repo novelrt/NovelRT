@@ -154,6 +154,7 @@ internal/dist*
 ### KDevelop ###
 .kdev4/*
 *.kdev4
+*.kate-swp
 
 ## Sphinx and other doc-generated stuffs
 docs/_generated/

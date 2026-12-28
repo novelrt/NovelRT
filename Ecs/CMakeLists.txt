@@ -10,6 +10,7 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs
     NovelRT::Ecs::Graphics
     NovelRT::Ecs::Scripting
     NovelRT::Ecs::UI
+    NovelRT::Ecs::Input
 )
 
 # Ordered this to reflect the DeclareModule declaration above. OPTIONAL_DEPENDS is ordered based on the folder order.
@@ -19,3 +20,4 @@ add_subdirectory(Audio)
 add_subdirectory(Graphics)
 add_subdirectory(Scripting)
 add_subdirectory(UI)
+add_subdirectory(Input)

@@ -31,10 +31,10 @@ namespace NovelRT::Ecs
     {
     private:
         size_t _poolId;
-        ComponentCache& _componentCache;
-        EntityCache& _entityCache;
-        SystemScheduler& _scheduler;
-        EntityAllocator& _entityAllocator;
+        ComponentCache* _componentCache;
+        EntityCache* _entityCache;
+        SystemScheduler* _scheduler;
+        EntityAllocator* _entityAllocator;
 
     public:
         /**
@@ -59,7 +59,7 @@ namespace NovelRT::Ecs
         template<typename TComponent>
         [[nodiscard]] ComponentView<TComponent> GetComponentView() noexcept
         {
-            return ComponentView<TComponent>(_poolId, _componentCache.GetComponentBuffer<TComponent>(),
+            return ComponentView<TComponent>(_poolId, _componentCache->GetComponentBuffer<TComponent>(),
                                              _entityAllocator);
         }
 
@@ -79,23 +79,8 @@ namespace NovelRT::Ecs
         [[nodiscard]] std::tuple<ComponentView<TComponents>...> GetComponentViews() noexcept
         {
             return std::make_tuple(ComponentView<TComponents>(
-                _poolId, _componentCache.GetComponentBuffer<TComponents>(), _entityAllocator)...);
+                _poolId, _componentCache->GetComponentBuffer<TComponents>(), _entityAllocator)...);
         }
-
-        /**
-         * @brief Gets a typeless view into a memory container.
-         *
-         * The returned type, UnsafeComponentView, is considered an unsafe type by nature. Only call this in contexts
-         * where interop is required.
-         *
-         * @param componentTypeId The component ID to search for.
-         *
-         * @return A typeless component view into the ComponentBuffer's inner memory container, represented as an
-         * UnsafeComponentView.
-         *
-         * @exception std::out_of_range if the supplied ID is not present within the container.
-         */
-        [[nodiscard]] UnsafeComponentView GetComponentViewById(ComponentTypeId componentTypeId);
 
         /**
          * @brief Allocates a new entity and queues its registration with the ECS.

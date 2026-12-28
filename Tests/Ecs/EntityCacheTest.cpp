@@ -3,7 +3,6 @@
 
 #include <NovelRT/Ecs/EntityCache.hpp>
 #include <NovelRT/Ecs/SparseSet.hpp>
-#include <NovelRT/Ecs/SparseSetMemoryContainer.hpp>
 #include <atomic>
 #include <gtest/gtest.h>
 
@@ -27,9 +26,9 @@ TEST_F(EntityCacheTest, AddEntityAddsEntityCorrectly)
     cache.AddEntity(0, EntityHandle(10, 0));
     cache.ProcessEntityRegistrationRequestsFromThreads();
 
-    EXPECT_NE(std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(),
-                        EntityHandle(10, 0)),
-              cache.GetRegisteredEntities().end());
+    EXPECT_NE(
+        std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(), EntityHandle(10, 0)),
+        cache.GetRegisteredEntities().end());
 }
 
 TEST_F(EntityCacheTest, AddEntityAddsEntityCorrectlyMultipleTimes)
@@ -40,13 +39,13 @@ TEST_F(EntityCacheTest, AddEntityAddsEntityCorrectlyMultipleTimes)
     cache.AddEntity(0, EntityHandle(20, 0));
     cache.ProcessEntityRegistrationRequestsFromThreads();
 
-    EXPECT_NE(std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(),
-                        EntityHandle(10, 0)),
-              cache.GetRegisteredEntities().end());
+    EXPECT_NE(
+        std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(), EntityHandle(10, 0)),
+        cache.GetRegisteredEntities().end());
 
-    EXPECT_NE(std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(),
-                        EntityHandle(20, 0)),
-              cache.GetRegisteredEntities().end());
+    EXPECT_NE(
+        std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(), EntityHandle(20, 0)),
+        cache.GetRegisteredEntities().end());
 }
 
 TEST_F(EntityCacheTest, ProcessEntityDeletionRequestsFromThreadsDoesNotThrow)
@@ -75,15 +74,15 @@ TEST_F(EntityCacheTest, ApplyEntityDeletionRequestsToRegisteredEntitiesAppliesEn
     cache.ProcessEntityDeletionRequestsFromThreads();
     cache.ApplyEntityDeletionRequestsToRegisteredEntities();
 
-    ASSERT_EQ(std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(),
-                        EntityHandle(10, 0)),
-              cache.GetRegisteredEntities().end());
+    ASSERT_EQ(
+        std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(), EntityHandle(10, 0)),
+        cache.GetRegisteredEntities().end());
 
-    EXPECT_NE(std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(),
-                        EntityHandle(20, 0)),
-              cache.GetRegisteredEntities().end());
+    EXPECT_NE(
+        std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(), EntityHandle(20, 0)),
+        cache.GetRegisteredEntities().end());
 
-    EXPECT_NE(std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(),
-                        EntityHandle(30, 0)),
-              cache.GetRegisteredEntities().end());
+    EXPECT_NE(
+        std::find(cache.GetRegisteredEntities().begin(), cache.GetRegisteredEntities().end(), EntityHandle(30, 0)),
+        cache.GetRegisteredEntities().end());
 }

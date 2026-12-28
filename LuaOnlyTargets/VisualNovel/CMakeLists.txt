@@ -7,6 +7,7 @@ NovelRTBuildSystem_DeclareModule(EXECUTABLE NovelRT::LuaOnlyTargets::VisualNovel
     NovelRT::Ecs
     NovelRT::Ecs::Graphics
     NovelRT::Ecs::Scripting
+    NovelRT::Logging
     NovelRT::ResourceManagement::Desktop
 
   SOURCES
@@ -54,7 +55,7 @@ if(APPLE AND NOVELRT_INSTALL)
     if(novelrtCodesignIdentity MATCHES "^Developer ID Application")
       # we have the right identity to enable hardended runtime and timestamping
       # the sig for notarization purposes.
-      list(APPEND novelrtCodesignArgs --options runtime --timestamp) 
+      list(APPEND novelrtCodesignArgs --options runtime --timestamp)
     endif()
 
     file(GLOB_RECURSE novelrtFrameworkItems LIST_DIRECTORIES false

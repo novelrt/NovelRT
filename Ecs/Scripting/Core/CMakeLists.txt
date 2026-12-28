@@ -3,12 +3,14 @@ include(NovelRTBuildSystem)
 NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Scripting::Core
   DEPENDS
     NovelRT::Ecs::Core
+    NovelRT::Ecs::Animation
     NovelRT::ResourceManagement::Desktop
     NovelRT::Scripting
 
   SOURCES
     StepSystems/BranchStepSystem.cpp
     StepSystems/SpokenLineStepSystem.cpp
+    StepSystems/TriggerCueStepSystem.cpp
 
     DecisionTreeLoadingSystem.cpp
     DecisionTreeStateManager.cpp
@@ -22,11 +24,12 @@ NovelRTBuildSystem_DeclareModule(LIBRARY NovelRT::Ecs::Scripting::Core
     include/NovelRT/Ecs/Scripting/Components/ContinueDecisionTree.hpp
     include/NovelRT/Ecs/Scripting/Components/DecisionTreeLoadRequest.hpp
     include/NovelRT/Ecs/Scripting/Components/LoadedDecisionTree.hpp
-    include/NovelRT/Ecs/Scripting/Components/Pose.hpp
+    include/NovelRT/Ecs/Scripting/Components/LoadingDecisionTree.hpp
     include/NovelRT/Ecs/Scripting/Components/SpokenLine.hpp
 
     include/NovelRT/Ecs/Scripting/StepSystems/BranchStepSystem.hpp
     include/NovelRT/Ecs/Scripting/StepSystems/SpokenLineStepSystem.hpp
+    include/NovelRT/Ecs/Scripting/StepSystems/TriggerCueStepSystem.hpp
 
     include/NovelRT/Ecs/Scripting/DecisionTreeLoadingSystem.hpp
     include/NovelRT/Ecs/Scripting/DecisionTreeStateManager.hpp
