@@ -354,6 +354,8 @@ void NovelRT::Ecs::Scripting::Graphics::ScriptingGraphicsSystem::UpdateCharacter
                 auto characterIt = getOrCreateCharacter(catalogue, info, exitSpeaker->Speaker);
                 auto& characterInfo = characterIt->second;
 
+                transforms.RemoveComponent(characterInfo.sprite);
+
                 characterInfo.activePose = uuids::uuid{};
                 it = cues.erase(it);
                 continue;
