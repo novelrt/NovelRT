@@ -14,23 +14,6 @@ set(SOURCES
   Ecs/SystemSchedulerTest.cpp
   Ecs/SparseSetMemoryContainerTest.cpp
 
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/NovelRTInteropUtilsTest.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/Ecs/NrtCatalogueTest.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/Ecs/NrtComponentBufferMemoryContainerTest.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/Ecs/NrtComponentCacheTest.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/Ecs/NrtEntityCacheTest.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/Ecs/NrtSparseSetMemoryContainerTest.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/Ecs/NrtSystemSchedulerTest.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/Maths/GeoBoundsTest.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/Maths/GeoMatrix4x4Test.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/Maths/GeoVector2FTest.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/Maths/GeoVector3FTest.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/Maths/GeoVector4FTest.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/Maths/QuadTreePointTest.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/Maths/QuadTreeTest.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/ResourceManagement/BinaryMemberMetadataTest.cpp>
-  $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop/Timing/NovelRTTimestampTest.cpp>
-
   Maths/GeoBoundsTest.cpp
   Maths/GeoMatrix4x4Test.cpp
   Maths/GeoVector2Test.cpp
@@ -113,17 +96,6 @@ if(MSVC)
   get_target_property(opts Engine_Tests COMPILE_OPTIONS)
 endif()
 
-if(NOVELRT_BUILD_INTEROP)
-  copy_runtime_dependencies(Engine_Tests
-    DEPENDENCY Engine
-    DEPENDENCY Interop
-  )
-else()
-  copy_runtime_dependencies(Engine_Tests
-    DEPENDENCY Engine
-  )
-endif()
-
 if(APPLE)
   copy_runtime_dependencies(Engine_Tests
     LIBRARY GTest::gtest_main
@@ -141,7 +113,6 @@ endif()
 target_link_libraries(Engine_Tests
   PUBLIC
     Engine
-    $<$<BOOL:${NOVELRT_BUILD_INTEROP}>:Interop>
     GTest::gtest_main
 )
 
