@@ -3,6 +3,8 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include "NovelRT/Exceptions/DuplicateKeyException.hpp"
+#include "NovelRT/Exceptions/InvalidOperationException.hpp"
 #include <NovelRT/Ecs/CommandList.hpp>
 #include <NovelRT/Ecs/EcsUtils.hpp>
 #include <NovelRT/Ecs/EntityAllocator.hpp>
@@ -104,6 +106,13 @@ namespace NovelRT::Ecs
          */
         void AddComponent(EntityHandle entity, TComponent initialValue = TComponent{})
         {
+            if ((_componentBuffer->HasComponent(entity) && !_componentBuffer->IsContextuallyRemoved(_poolId, entity)) ||
+                _componentBuffer->IsContextuallyAdded(_poolId, entity))
+            {
+                throw Exceptions::InvalidOperationException(
+                    "Cannot add a component instance to an entity that already has an instance of the given type.");
+            }
+
             if constexpr (AccumulatableComponent<TComponent>)
             {
                 PushComponentUpdateInstruction(entity, initialValue);
