@@ -2,7 +2,7 @@
 name: Bug Report
 about: Create a report to help us improve NovelRT
 title: ''
-labels: bug
+type: Bug
 assignees: ''
 
 ---
@@ -25,7 +25,7 @@ A clear and concise description of what the the current behaviour is.
 A clear and concise description of what you expected to happen.
 
 
-**Please tell us about your environment:**  
+**Please tell us about your environment:**
   - Engine Version: [v0.00]
   - Configuration: [Release | Debug | Other (please specify)]
   - OS Version: [Windows 10 Version XXXX | Ubuntu 20.04 | macOS 12.0]
