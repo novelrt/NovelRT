@@ -33,7 +33,3 @@
 
 # Windowing
 /include/NovelRT/Windowing/  @RubyNova @tannergooding
-
-# NovelRT.Interop
-/include/NovelRT.Interop/    @RubyNova @capnkenny
-/src/NovelRT.Interop/        @RubyNova @capnkenny

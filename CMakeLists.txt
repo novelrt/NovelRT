@@ -33,7 +33,6 @@ option(NOVELRT_FETCH_DEPENDENCIES "Fetch and build NovelRT dependencies instead 
 option(NOVELRT_BUILD_SAMPLES "Build NovelRT samples" ON)
 option(NOVELRT_BUILD_DOCUMENTATION "Build NovelRT documentation" OFF)
 option(NOVELRT_BUILD_TESTS "Build NovelRT tests" ON)
-option(NOVELRT_BUILD_INTEROP "Build NovelRT's Interop library" ON)
 option(NOVELRT_INSTALL "Generate installation targets" ON)
 option(NOVELRT_DOCUMENTATION_ONLY "Build NovelRT documentation ONLY and not engine/test code" OFF)
 
