@@ -30,6 +30,7 @@
 #include <NovelRT/Ecs/UI/UIComponentType.hpp>
 
 #include <algorithm>
+#include <imgui.h>
 #include <map>
 #include <set>
 #include <utility>
@@ -148,8 +149,14 @@ namespace NovelRT::Ecs::UI
                 imguiTitle += "##";
                 imguiTitle += std::to_string(static_cast<size_t>(entity));
 
+                auto containerFlags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize;
+                if (!container.backgroundVisible)
+                {
+                    containerFlags |= ImGuiWindowFlags_NoBackground;
+                }
+
                 ImGui::Begin(imguiTitle.c_str(), NULL,
-                             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize);
+                             containerFlags);
             }
         }
 
