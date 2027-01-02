@@ -20,15 +20,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, ubuntu-24.04, macos-15, macos-26]
+        os: [windows-2025, ubuntu-24.04, macos-26]
         vulkan: [1.4.313.0]
         include:
         - os: windows-2025
           title: Windows
         - os: ubuntu-24.04
           title: Ubuntu 24.04
-        - os: macos-15
-          title: MacOS 15
         - os: macos-26
           title: MacOS 26
 
@@ -101,11 +99,14 @@ jobs:
         if: ${{ runner.os == 'macOS' }}
         run: |
           APP="artefacts/apps/VisualNovel.app"
-          xcrun notarytool submit "$APP" \
-            --apple-id "APPLE_ID" \
-            --team-id "TEAM_ID" \
-            --password "APP_PASSWORD" \
+          APP_ZIP="$RUNNER_TEMP/VisualNovel-notary.zip"
+          ditto -c -k --keepParent "$APP" "$APP_ZIP"
+          xcrun notarytool submit "$APP_ZIP" \
+            --apple-id "$APPLE_ID" \
+            --team-id "$TEAM_ID" \
+            --password "$APP_PASSWORD" \
             --wait
+          rm -f "$APP_ZIP"
           xcrun stapler staple "$APP"
           xcrun stapler validate "$APP"
           test -f "$APP/Contents/CodeResources"
