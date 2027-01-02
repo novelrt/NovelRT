@@ -194,7 +194,7 @@ void NovelRT::Ecs::Scripting::UI::BranchTranslationSystem::UpdateContainers(Cata
 
             uiWidgetContainers.PushComponentUpdateInstruction(
                 info.choiceContainer,
-                NovelRT::Ecs::UI::Components::UIWidgetContainer{.title = new std::string("Choices")});
+                NovelRT::Ecs::UI::Components::UIWidgetContainer{.title = new std::string("Choices"), .closeable = false, .backgroundVisible = false});
 
             uiWidgetContainers.PushComponentUpdateInstruction(
                 info.messageContainer,

@@ -13,6 +13,7 @@ namespace NovelRT::Ecs::UI::Components
     {
         std::string* title;
         bool closeable = false;
+        bool backgroundVisible = true;
 
         inline UIWidgetContainer& operator+=(const UIWidgetContainer& other)
         {
@@ -24,7 +25,7 @@ namespace NovelRT::Ecs::UI::Components
 
         [[nodiscard]] inline bool operator==(const UIWidgetContainer& other) const noexcept
         {
-            return title == other.title && closeable == other.closeable; // && flags == other.flags;
+            return title == other.title && closeable == other.closeable && backgroundVisible == other.backgroundVisible;
         }
     };
 }
