@@ -3,6 +3,8 @@
 // Copyright © Matt Jones and Contributors. Licensed under the MIT Licence (MIT). See LICENCE.md in the repository root
 // for more information.
 
+#include "NovelRT/Exceptions/DuplicateKeyException.hpp"
+#include "NovelRT/Exceptions/InvalidOperationException.hpp"
 #include <NovelRT/Ecs/CommandList.hpp>
 #include <NovelRT/Ecs/EcsUtils.hpp>
 #include <NovelRT/Ecs/EntityAllocator.hpp>
@@ -91,19 +93,24 @@ namespace NovelRT::Ecs
         }
 
         /**
-         * @brief A small helper method for adding a component instance in its default state to the given entity.
-         *
-         * Queues a merge update when supported, or an assignment otherwise. A component removal queued in the same
-         * frame takes precedence, even if this operation is queued afterwards.
+         * @brief Adds a new isntance of TComponent to the target EntityHandle.
          *
          * @param entity The handle to add the component to.
          * @param initialValue The optional component state to be applied.
          *
          * @exception Exceptions::KeyNotFoundException if the ID is not currently allocated by this ECS instance.
+         * @exception Exceptions::InvalidOperationException if the entity already has this component.
          * @exception std::bad_alloc if memory fails to be allocated as part of this operation.
          */
         void AddComponent(EntityHandle entity, TComponent initialValue = TComponent{})
         {
+            if ((_componentBuffer->HasComponent(entity) && !_componentBuffer->IsContextuallyRemoved(_poolId, entity)) ||
+                _componentBuffer->IsContextuallyAdded(_poolId, entity))
+            {
+                throw Exceptions::InvalidOperationException(
+                    "Cannot add a component instance to an entity that already has an instance of the given type.");
+            }
+
             if constexpr (AccumulatableComponent<TComponent>)
             {
                 PushComponentUpdateInstruction(entity, initialValue);

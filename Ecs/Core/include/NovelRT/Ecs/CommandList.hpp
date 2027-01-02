@@ -118,6 +118,27 @@ namespace NovelRT::Ecs
         }
 
         /**
+         * @brief Returns true if the given entity is queued to be added.
+         *
+         * @param entity The entity that is being removed.
+         */
+        [[nodiscard]] bool IsAdded(TEntity entity) const
+        {
+            for (const auto& instruction : std::ranges::reverse_view(_instructions))
+            {
+                const auto* updateIt = std::get_if<UpdateInstruction>(&instruction);
+                const auto* assignIt = std::get_if<AssignInstruction>(&instruction);
+                if ((updateIt != nullptr && updateIt->Entity == entity) ||
+                    (assignIt != nullptr && assignIt->Entity == entity))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /**
          * @brief Returns true if the given entity is queued to be removed.
          *
          * @param entity The entity that is being removed.

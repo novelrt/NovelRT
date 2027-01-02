@@ -145,6 +145,42 @@ namespace NovelRT::Ecs
         }
 
         /**
+         * @brief Checks if an entity has had a component contextually added to the component buffer, based on a
+         * given pool.
+         *
+         * This is a pure method. Calling this without using the result has no effect and introduces overhead for
+         * calling a method.
+         *
+         * @param poolId the pool ID associated with the thread attempting to make the contextual query.
+         * @param entity the target entity within this particular ECS instance.
+         *
+         * @return true if it has been contextually added.
+         * @return false if it hasn't.
+         */
+        [[nodiscard]] bool IsContextuallyAdded(size_t poolId, EntityHandle entity) const
+        {
+            return _instructions.at(poolId).IsAdded(entity);
+        }
+
+        /**
+         * @brief Checks if an entity has had a component contextually removed from the component buffer, based on a
+         * given pool.
+         *
+         * This is a pure method. Calling this without using the result has no effect and introduces overhead for
+         * calling a method.
+         *
+         * @param poolId the pool ID associated with the thread attempting to make the contextual query.
+         * @param entity the target entity within this particular ECS instance.
+         *
+         * @return true if it has been contextually removed.
+         * @return false if it hasn't.
+         */
+        [[nodiscard]] bool IsContextuallyRemoved(size_t poolId, EntityHandle entity) const
+        {
+            return _instructions.at(poolId).IsRemoved(entity);
+        }
+
+        /**
          * @brief Pushes in an update instruction for the given entity, component and thread pool ID.
          *
          * @param poolId The pool ID associated with the thread attempting to push the update instruction.
@@ -152,8 +188,8 @@ namespace NovelRT::Ecs
          * @param component The instruction as a component state. This should represent the modification you wish to
          * make, as opposed to a final state.
          *
-         * @exception Exceptions::DuplicateKeyException if multiple updates to the same entity are pushed.
          * @exception std::out_of_range if an invalid poolId is provided.
+         * @exception std::bad_alloc if memory allocation fails.
          */
         void PushComponentUpdateInstruction(size_t poolId,
                                             EntityHandle entity,
@@ -172,7 +208,6 @@ namespace NovelRT::Ecs
          * @param entity The target entity within this particular ECS instance.
          * @param component The component state to assign.
          *
-         * @exception Exceptions::InvalidOperationException if the component type does not support assignment.
          * @exception std::out_of_range if an invalid poolId is provided.
          * @exception std::bad_alloc if memory allocation fails.
          */
